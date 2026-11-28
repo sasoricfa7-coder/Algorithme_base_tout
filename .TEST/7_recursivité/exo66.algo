@@ -1,3 +1,10 @@
+%
+Ecrire un Algorithme qui contient
+les deux procedures recursives suivantes:
+	Procedure montee qui affiche les entiers de 1 à n, dans l'ordre croissant
+	Procedure descente qui affiche les entiers de 1 à n, dans l'ordre decroissant
+%
+
 Algorithme croissant_decroissant %La recursivité%
 	
 	Procedure ordre_croissant(x: entier)

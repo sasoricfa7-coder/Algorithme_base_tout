@@ -1,3 +1,9 @@
+%
+Ecrire une fonction recursive qui
+calcule le PGCD de deux nombres entiers
+positifs.
+%
+
 Algorithme PGCD %La recursivité%
 
 	Fonction calcul_pgcd(S: entier, T: entier): entier

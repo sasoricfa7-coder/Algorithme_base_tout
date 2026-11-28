@@ -1,3 +1,9 @@
+%
+En utilisant la recursivité ecrire un
+Algorithme qui permet d'afficher la somme
+des elements d'un tableau de taille 5. 
+%
+
 Algorithme somme_tableau %Recursiviter%
 Fonction somme(TAB: Tableau entier, j: entier) : entier
 Debut
@@ -14,7 +20,7 @@ Variables
 
 Debut 
 	Pour i ← 0 à 4 pas 1 faire
-		T(i) ← 1
+		Lire(t(i))
 	fin Pour
 	Ecrire("somme = ", somme(T, 5))
 Fin 

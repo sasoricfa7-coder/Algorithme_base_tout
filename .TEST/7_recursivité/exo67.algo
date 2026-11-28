@@ -1,4 +1,10 @@
-Algorithme conversion_entier_en_binaire %La recursivité%
+%
+Ecrire un Algorithme recursif
+qui convertit un nombre decimal
+en binaire.
+%
+
+Algorithme conversion_entier_en_binaire
 	Procedure convertir(x: entier)
 		Debut
 			Si x div 2 <> 0 alors

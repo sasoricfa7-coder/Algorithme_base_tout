@@ -1,4 +1,18 @@
-Algorithme combinaison_p_parmi_n %La recursivité%
+%
+Ecrire un Algorithme qui
+permet de determiner le nombre
+de combinaisons possibles de p
+elements parmi n sachant que:
+C exposant p et sous exposant n
+peut être calculer par :
+
+*C exposant p et sous exposant n = (C exposant p-1 et sous exposant n-1) + (C exposant p et sous exposant n-1)
+*C exposant n et sous exposant n = 1
+*C exposant 1 et sous exposant n = n
+%
+
+
+Algorithme combinaison_p_parmi_n
 Fonction combinaison(x%p%: entier, y%n%: entier) : entier
 debut
 	Si x = y alors

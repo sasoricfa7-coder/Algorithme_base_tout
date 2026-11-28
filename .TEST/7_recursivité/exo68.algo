@@ -1,9 +1,15 @@
+%
+En utilisant la Recursivité, ecrire 
+un Algorithme qui permet d'afficher 
+les elements d'un tableau de taille 5.
+%
+
 Algorithme affichage_tableau %Recursiviter%
 Procedure afficher(TAB: Tableau entier, j: entier)
 Debut
 	Si j > 0 alors
-		Ecrire("TAB(", j - 1,") = ", TAB(j - 1))
 		afficher(TAB, j - 1)
+		Ecrire("TAB(", j - 1,") = ", TAB(j - 1))
 	fin Si
 Fin
 

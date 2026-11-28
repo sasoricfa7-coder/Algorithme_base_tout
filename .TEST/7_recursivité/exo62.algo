@@ -1,4 +1,10 @@
-Algorithme somme %En utilisant la recursiviter%
+%
+Ecrire un Algorithme recursif qui 
+fait la somme des entiers de 1 à n.
+s = 1 + 2 + 3 + ... + n
+%
+
+Algorithme somme
 Fonction calcul_somme(X: entier) : entier
 debut
 	Si X = 0 alors

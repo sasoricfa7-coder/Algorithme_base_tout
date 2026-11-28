@@ -1,4 +1,11 @@
-Algorithme puissance_sans_chapeau_ni_boucle %En utilisant la recursiviter%
+%
+Ecrire un Algorithme recursif
+qui calcule la puissance X^n
+d'un entier X par un entier
+n positif.
+%
+
+Algorithme puissance_sans_chapeau_ni_boucle
 Fonction calcul_puissance(X: entier, puissance: entier) : entier
 debut
 	Si puissance = 0 alors
