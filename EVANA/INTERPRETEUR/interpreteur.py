@@ -236,7 +236,7 @@ class Interpreteur:
             case "ou": resultat = gauche or droite
         return resultat
 
-    def tableau_trop_grand(nbr_case: int, nom: str, ligne: int):
+    def tableau_trop_grand(self, nom: str, nbr_case: int, ligne: int) -> None:
         if nbr_case <= 0 or not isinstance(nbr_case, float):
             self.gestion_erreur(f"La dimension du tableau '{nom}' doit être un entier strictement positif // Array dimension must be a positive integer", ligne)
 
@@ -275,7 +275,11 @@ class Interpreteur:
                 elif len(inst.dimensions) == 2:
                     dim1 = self.evaluer_expression(inst.dimensions[0])
                     dim2 = self.evaluer_expression(inst.dimensions[1])
+
+                    self.tableau_trop_grand(inst.nom, dim1, inst.ligne)
+                    self.tableau_trop_grand(inst.nom, dim2, inst.ligne)
                     self.tableau_trop_grand(inst.nom, dim1*dim2, inst.ligne)
+
                     tableau = [[valeur for _ in range(dim2)] for _ in range(dim1)]
                 else:
                     self.gestion_erreur("Tableaux de plus de 2 dimensions non supportés", inst.ligne)

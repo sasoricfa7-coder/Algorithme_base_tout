@@ -527,24 +527,24 @@ class Parseur:
         
     def parse_multiplicatif(self) -> Expression:
         token_debut = self.token_courant()
-        gauche: Expression = self.parse_puissance()
+        gauche: Expression = self.parse_unaire()
         while  self.token_courant()["type"] == "operateurs_arihmetiques" and self.token_courant()["valeur"] in ("*", "/", "mod", "div") :
             operateur: str = self.token_courant()["valeur"]
             self.consommer("operateurs_arihmetiques")
-            droite: Expression = self.parse_puissance()
+            droite: Expression = self.parse_unaire()
             gauche = OperationBinaire(operateur, gauche, droite, token_debut["ligne"])
         return gauche
         
     def parse_puissance(self) -> Expression:
         token_debut = self.token_courant()
-        gauche: Expression = self.parse_unaire()
+        gauche: Expression = self.parse_primaire()
         if  self.token_courant()["type"] == "operateurs_arihmetiques" and self.token_courant()["valeur"] == "^" :
             operateur: str = str(self.token_courant()["valeur"])
             self.consommer("operateurs_arihmetiques", "^")
-            droite: Expression = self.parse_puissance()  # Récursion à droite
+            droite: Expression = self.parse_unaire()  # exposant : accepte 2^-1, récursion à droite
             return OperationBinaire(operateur, gauche, droite, token_debut["ligne"])
         return gauche
-        
+
     def parse_unaire(self) -> Expression:
         token_debut = self.token_courant()
         if  self.token_courant()["type"] == "operateurs_arihmetiques" and self.token_courant()["valeur"] in ("+", "-") :
@@ -552,7 +552,7 @@ class Parseur:
             self.consommer("operateurs_arihmetiques")
             operande: Expression = self.parse_unaire()
             return OperationUnaire(operateur, operande, token_debut["ligne"])
-        return self.parse_primaire()
+        return self.parse_puissance()
 
     def parse_primaire(self) -> Expression:
         token: Token = self.token_courant()
