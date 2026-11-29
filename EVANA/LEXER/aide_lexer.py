@@ -146,7 +146,7 @@ class AideLexer:
 
             if self.index_Error(1):#bizare ici je dit valeur_deux + self.code_source[self.index] or
                 #quand valeur_deux je l'ai créer je n'ai plus bouger l'index
-                valeur_trois: str = valeur_deux + self.code_source[self.index]
+                valeur_trois: str = valeur_deux + self.code_source[self.index + 1]
                 valide, type_ = self.verificateur(valeur_trois)
                 if valide:
                     self.index += 2
