@@ -6,7 +6,7 @@ import os, re, subprocess, sys, glob, importlib.util
 from concurrent.futures import ThreadPoolExecutor
 from collections import defaultdict
 
-RACINE = os.path.abspath(".")
+RACINE = os.path.dirname(os.path.abspath(__file__))   # fonctionne depuis n'importe quel dossier
 EVANA = os.path.join(RACINE, "EVANA")
 TESTS = os.path.join(RACINE, ".TEST")
 TIMEOUT = 5

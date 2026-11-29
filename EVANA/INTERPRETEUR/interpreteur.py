@@ -313,18 +313,22 @@ class Interpreteur:
             for cible in inst.cibles:
                 nom = cible.nom
                 saisie = input()
-                if not saisie.isascii():
-                    self.gestion_erreur(f"{nom} : la saisie ne doit contenir que des caractères ASCII (reçu : '{saisie}') // Input must contain ASCII characters only", inst.ligne)
                 
                 match self.tout_type[nom]:
 
                     case "entier":
+
+                        if not saisie.isascii():
+                            self.gestion_erreur(f"{nom} : un nombre ne doit contenir que des chiffres ASCII (reçu : '{saisie}') // A number must contain ASCII digits only", inst.ligne)
                         try:
                             saisie = int(saisie)
                         except ValueError:
                             self.gestion_erreur(f"{nom} est un entier et ne peut pas recevoir '{saisie}'", inst.ligne)
 
                     case "reel":
+
+                        if not saisie.isascii():
+                            self.gestion_erreur(f"{nom} : un nombre ne doit contenir que des chiffres ASCII (reçu : '{saisie}') // A number must contain ASCII digits only", inst.ligne)
 
                         try:
                             saisie = float(saisie)

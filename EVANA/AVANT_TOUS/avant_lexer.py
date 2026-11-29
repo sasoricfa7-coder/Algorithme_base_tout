@@ -12,7 +12,15 @@ def verificateur() -> str:
     if len(sys.argv) < 2:
         erreur("Aucun fichier indiqué // No file provided 📁")
     guide: str = sys.argv[1]
-    
+
+    # Commande "evana test" : lance tous les tests depuis n'importe quel dossier
+    if guide == "test" and len(sys.argv) == 2:
+        import subprocess
+        script_test = Path(__file__).resolve().parent.parent.parent / "lance_test.py"
+        if not script_test.is_file():
+            erreur(f"Script de test introuvable : {script_test} // Test script not found 🔍")
+        sys.exit(subprocess.call([sys.executable, str(script_test)]))
+
     # ✅ Convertit en chemin absolu
     nom = os.path.abspath(guide)
 
