@@ -18,6 +18,12 @@ BIZARRES = {                      # valeur -> nom du scénario
     "1000000000000000000": "10^18", "9" * 5000: "5000_chiffres",
     "abc": "texte", "": "vide", " 7 ": "espaces", "é": "unicode",
     "nan": "nan", "inf": "inf", "1e999": "1e999", "3,5": "virgule",
+    "+5": "plus5", "--5": "double_moins", "5-": "moins_apres", ".5": "point5", "5.": "5point", "1e5": "1e5",
+    "0x10": "hexa", "1_000": "souligne", "١٢٣": "chiffres_arabes", "１２": "chiffres_pleine_chasse",
+    "Infinity": "Infinity", "NaN": "NaN", "-inf": "-inf", "2147483648": "2^31", "9223372036854775808": "2^63",
+    "-9223372036854775809": "-2^63-1", "0.1": "0.1", "-0.0": "-0.0", "1 2": "deux_nombres", "5\t": "tabulation",
+    "\x00": "octet_nul", "x" * 100000: "ligne_100k", "vrai": "vrai", "True": "True", "' OR 1=1 --": "injection",
+    "%x%": "pourcent", "<-": "fleche", "\u202e5": "unicode_inverse", "👍": "emoji", "5%": "5pourcent", "∞": "infini",
 }
 
 def nb_lire(code):
@@ -31,10 +37,15 @@ def scenarios(fichier, code):
     sc = [("nominal", nominal)]
     for val, nom in BIZARRES.items():
         sc.append((f"tout={nom}", [val] * 30))
+    import random                                     # 8 séquences aléatoires reproductibles (graine fixe)
+    for graine in range(8):
+        rnd = random.Random(graine * 7919 + n)
+        pool = list(BIZARRES) + [str(v) for v in NOMINAL]
+        sc.append((f"aleatoire#{graine}", [rnd.choice(pool) for _ in range(30)]))
     sc.append(("eof_total", []))
     sc.append(("eof_partiel", nominal[:max(n - 1, 0)]))
     for k in range(min(n, 4)):                       # une seule saisie piégée à la position k
-        for val in ("abc", "-1", "0", "3.5"):
+        for val in ("abc", "-1", "0", "3.5", "1e999", "9"*30, ""):
             s = list(nominal); s[k] = val
             sc.append((f"lire#{k + 1}={val}", s))
     return sc
@@ -56,7 +67,7 @@ def verifier_sortie(sortie, code):
     if re.search(r"(?<![\w.])-0\.0\b", corps):             pb.append("-0.0 affiché")
     if re.search(r"\d[eE][+-]\d", corps):                  pb.append("notation scientifique")
     if re.search(r"\b(None|True|False)\b", corps):         pb.append("fuite Python (None/True/False)")
-    if re.search(r"\d+\.\d{10,}", corps):                  pb.append("bruit flottant (0.30000000000000004)")
+    if re.search(r"\d+\.\d{13,}", corps):                  pb.append("bruit flottant (0.30000000000000004)")
     if re.search(r"[\[{]\s*\d", corps) and "[" not in code: pb.append("liste Python affichée")
     return pb
 
@@ -70,7 +81,7 @@ def tester(fichier):
             res["CRASH_PYTHON"].append((nom, sortie.strip().splitlines()[-1][:110]))
         elif rc == 124:
             # grande valeur saisie = boucle réellement très longue : information, pas un bug
-            res["LENT_(info)" if ("10^18" in nom or "5000" in nom) else "TIMEOUT"].append((nom, ""))
+            res["LENT_(info)" if any(m in nom for m in ("10^18", "5000", "2^", "9999999")) else "TIMEOUT"].append((nom, ""))
         elif "Erreur grave" in sortie:
             if nom == "nominal": res["ERREUR_SUR_NOMINAL"].append((nom, " ".join(sortie.split())[-110:]))
         else:

@@ -53,6 +53,10 @@ class Interpreteur:
             valeur = float(f"{valeur:.12g}")   # 1.7999999999999998 -> 1.8
             if valeur == 0:
                 valeur = 0.0                   # évite -0.0
+            elif abs(valeur) >= 1e16:
+                return f"{valeur:_.0f}"        # 1e+18 -> 1_000_000_000_000_000_000
+            elif abs(valeur) < 1e-4:
+                return f"{valeur:.15f}".rstrip("0")   # 2.5e-07 -> 0.00000025
         try:
             return f"{valeur:_}"
         except ValueError:                     # entier de plus de 4300 chiffres
@@ -237,7 +241,7 @@ class Interpreteur:
         return resultat
 
     def tableau_trop_grand(self, nom: str, nbr_case: int, ligne: int) -> None:
-        if nbr_case <= 0 or not isinstance(nbr_case, float):
+        if isinstance(nbr_case, bool) or not isinstance(nbr_case, int) or nbr_case <= 0:
             self.gestion_erreur(f"La dimension du tableau '{nom}' doit être un entier strictement positif // Array dimension must be a positive integer", ligne)
 
         if nbr_case > 10_000_000 :
@@ -309,6 +313,8 @@ class Interpreteur:
             for cible in inst.cibles:
                 nom = cible.nom
                 saisie = input()
+                if not saisie.isascii():
+                    self.gestion_erreur(f"{nom} : la saisie ne doit contenir que des caractères ASCII (reçu : '{saisie}') // Input must contain ASCII characters only", inst.ligne)
                 
                 match self.tout_type[nom]:
 
@@ -319,13 +325,14 @@ class Interpreteur:
                             self.gestion_erreur(f"{nom} est un entier et ne peut pas recevoir '{saisie}'", inst.ligne)
 
                     case "reel":
+
+                        if not math.isfinite(saisie):
+                            self.gestion_erreur(f"{nom} est un réel et ne peut pas recevoir 'nan' ou 'inf'", inst.ligne)
+
                         try:
                             saisie = float(saisie)
                         except ValueError:
                             self.gestion_erreur(f"{nom} est un réel et ne peut pas recevoir '{saisie}'", inst.ligne)
-
-                        except math.isfinite(saisie):
-                            self.gestion_erreur(f"{nom} est un réel et ne peut pas recevoir 'nan' ou 'inf'", inst.ligne)
 
                     case "booleen":
                         self.gestion_erreur("On ne peut pas affecter un contenu à un booléen: non pris en charge dans le langage EVA", inst.ligne)
