@@ -8,6 +8,7 @@ from UTILS.erreur import erreur
 
 #FICHIER PYTHON
 import sys
+sys.setrecursionlimit(5000)
 
 def stopper(n: int = 1):
     sys.exit(n)

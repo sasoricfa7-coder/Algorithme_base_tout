@@ -25,8 +25,11 @@ def verificateur() -> str:
 
 
 def charger_code(nom: str) -> str:
-    with open(nom, "r", encoding="utf-8") as f:
-        return f.read()
+    try:
+        with open(nom, "r", encoding="utf-8-sig") as f:
+            return f.read()
+    except UnicodeDecodeError:
+        erreur("Le fichier doit être enregistré en UTF-8 // The file must be saved as UTF-8")
 
 
 def charger_json(nom: str) -> dict:

@@ -207,6 +207,10 @@ class AnalyseurSemantique:
                     # Tableau standard déclaré avec des dimensions
                     nb_dim = len(decl.dimensions)
                     for dim in decl.dimensions:
+
+                        if isinstance(dim, OperationUnaire) and dim.operateur == "-" and isinstance(dim.operande, Nombre):
+                            self.tables.erreur(f"Les dimensions du tableau {decl.nom} doivent etre > 1", decl.ligne)
+                    
                         if isinstance(dim, Nombre):
                             dims_statiques.append(int(dim.valeur))
                             if int(dim.valeur) <= 1:
@@ -319,7 +323,9 @@ class AnalyseurSemantique:
 
     def visiter_ecrire(self, instruction: Ecrire) -> None:
         for element in instruction.arguments :
-            self.obtenir_type_expression(element)
+            type_element = self.obtenir_type_expression(element)
+            if type_element.startswith("tableau"):
+                self.tables.erreur("Impossible d'afficher un tableau entier : affichez ses éléments un par un // Cannot print a whole array: print its elements one by one 🚫", instruction.ligne)
 
     def visiter_lire(self, instruction: Lire) -> None:
         for element in instruction.cibles :
@@ -419,6 +425,14 @@ class AnalyseurSemantique:
         for nom, est_init in etat_initial.items():
             self.tables.pile[-1][nom].est_initialise = est_init
 
+    def valeur_constante(self, expr):
+        """Valeur d'un nombre littéral (éventuellement signé : -1), sinon None."""
+        if isinstance(expr, Nombre):
+            return expr.valeur
+        if isinstance(expr, OperationUnaire) and expr.operateur in ("+", "-") and isinstance(expr.operande, Nombre):
+            return -expr.operande.valeur if expr.operateur == "-" else expr.operande.valeur
+        return None
+
     def visiter_pour(self, instruction: Pour) -> None:
         symbole: Symbole = self.tables.rechercher(instruction.indice.nom, instruction.ligne)
         
@@ -440,13 +454,18 @@ class AnalyseurSemantique:
         type_fin = self.obtenir_type_expression(instruction.fin)
         type_pas = self.obtenir_type_expression(instruction.pas)
 
-        if isinstance(instruction.pas, Nombre) and instruction.pas.valeur <= 0:
-            self.tables.erreur("Le pas d'une boucle 'pour' doit être strictement positif // The 'pour' loop step must be strictly positive 🚫", instruction.ligne) 
+        debut = self.valeur_constante(instruction.debut)
+        fin = self.valeur_constante(instruction.fin)
+        pas = self.valeur_constante(instruction.pas)
 
-        if isinstance(instruction.debut, Nombre) and isinstance(instruction.fin, Nombre):
-            if not (instruction.debut.valeur <= instruction.fin.valeur):
-                self.tables.erreur("Boucle 'pour' impossible : début > fin, la boucle ne s'exécutera jamais // Impossible 'pour' loop: start > end, loop will never run 🚫", instruction.ligne)
+        if pas is not None and pas == 0:
+            self.tables.erreur("Le pas d'une boucle 'pour' ne peut pas être nul // The 'pour' loop step cannot be zero 🚫", instruction.ligne)
 
+        if debut is not None and fin is not None:
+            descendante = pas is not None and pas < 0
+            if (not descendante and debut > fin) or (descendante and debut < fin):
+                self.tables.erreur("Boucle 'pour' impossible : avec ce pas, la boucle ne s'exécutera jamais // Impossible 'pour' loop: with this step, the loop will never run 🚫", instruction.ligne)
+        
         if type_debut != "entier" or type_fin != "entier" or type_pas != "entier":
             self.tables.erreur("Les bornes (début, fin) et le pas d'une boucle 'pour' doivent tous être de type entier. 🚫", instruction.ligne)
 
@@ -608,8 +627,12 @@ class AnalyseurSemantique:
 
             # ✅ CAS 2 : C'est une fonction → c'est un appel
             if symbole.nature == "fonction":
-                for arg in expr.arguments:
-                    self.obtenir_type_expression(arg, est_condition=False)
+                types_args = [self.obtenir_type_expression(arg, est_condition=False) for arg in expr.arguments]
+                if len(types_args) != len(symbole.parametres):
+                    self.tables.erreur(f"La fonction '{expr.nom}' attend {len(symbole.parametres)} argument(s), mais en reçoit {len(types_args)} // Function '{expr.nom}' expects {len(symbole.parametres)} argument(s), got {len(types_args)} 🚫", expr.ligne)
+                for position, (recu, attendu) in enumerate(zip(types_args, symbole.parametres), start=1):
+                    if recu != attendu and not (recu == "entier" and attendu == "reel"):
+                        self.tables.erreur(f"Argument {position} de '{expr.nom}' : type '{attendu}' attendu, '{recu}' reçu // Argument {position} of '{expr.nom}': expected '{attendu}', got '{recu}' 🚫", expr.ligne)
                 return symbole.type
 
             self.tables.erreur(f"'{expr.nom}' n'est ni une fonction ni un tableau. Impossible d'utiliser des parenthèses. 🚫", expr.ligne)
@@ -622,25 +645,39 @@ class AnalyseurSemantique:
             type_d = self.obtenir_type_expression(expr.droite, est_condition)
             
             if expr.operateur in ("=", "<>", "<", ">", "<=", ">="):
+                numeriques = ("entier", "reel")
+                textes = ("caractere", "chaine")
+                if type_g.startswith("tableau") or type_d.startswith("tableau"):
+                    self.tables.erreur("Un tableau ne peut pas être comparé directement : comparez ses éléments // An array cannot be compared directly 🚫", expr.ligne)
+                memes_familles = (type_g in numeriques and type_d in numeriques) or (type_g in textes and type_d in textes) or type_g == type_d
+                if not memes_familles:
+                    self.tables.erreur(f"Comparaison impossible entre '{type_g}' et '{type_d}' // Cannot compare '{type_g}' with '{type_d}' 🚫", expr.ligne)
+                if expr.operateur in ("<", ">", "<=", ">=") and type_g == "booleen":
+                    self.tables.erreur("Les opérateurs <, >, <= et >= ne s'appliquent pas aux booléens // Ordering operators do not apply to booleans 🚫", expr.ligne)
                 return "booleen"
+
             elif expr.operateur in ("et", "ou"):
                 if type_g != "booleen" or type_d != "booleen":
                     self.tables.erreur(f"Les opérateurs 'et'/'ou' exigent des booléens, pas '{type_g}' et '{type_d}'.", expr.ligne)
                 return "booleen"
+
             elif expr.operateur in ("+", "-", "*", "/", "div", "mod", "^"):
+                if type_g not in ("entier", "reel") or type_d not in ("entier", "reel"):
+                    self.tables.erreur(f"L'opérateur '{expr.operateur}' exige deux nombres, pas '{type_g}' et '{type_d}' // Operator '{expr.operateur}' requires two numbers 🚫", expr.ligne)
                 if expr.operateur == "/":
                     return "reel"
-                if expr.operateur in ("div", "mod"): # return toujours des entiers même si des réels les appels.
-                    if not (type_g in ("entier", "reel")) or not (type_d in ("entier", "reel")):
-                        self.tables.erreur(f"L'opérateur '{expr.operateur}' exige deux nombres.", expr.ligne)
+                if expr.operateur in ("div", "mod"):
                     return "entier"
                 return "entier" if type_g != "reel" and type_d != "reel" else "reel"
+
         elif isinstance(expr, OperationUnaire):
             type_op = self.obtenir_type_expression(expr.operande, est_condition)
             if expr.operateur == "non":
                 if type_op != "booleen":
                     self.tables.erreur("L'opérateur 'non' s'applique uniquement à un booléen.", expr.ligne)
                 return "booleen"
+            if type_op not in ("entier", "reel"):
+                self.tables.erreur(f"L'opérateur unaire '{expr.operateur}' exige un nombre, pas '{type_op}' // Unary '{expr.operateur}' requires a number 🚫", expr.ligne)
             return type_op
         
         self.tables.erreur("Inconnu", expr.ligne)

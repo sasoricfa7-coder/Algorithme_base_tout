@@ -1,4 +1,5 @@
 from __future__ import annotations
+import math
 from UTILS.environnement import Environnement
 from UTILS.erreur import erreur
 from TYPES_CREER.__parseur import (
@@ -48,7 +49,14 @@ class Interpreteur:
         self.env_courant.definir(nom, valeur)
 
     def formater(self, valeur: int | float) -> str:
-        return f"{valeur:_}"
+        if isinstance(valeur, float):
+            valeur = float(f"{valeur:.12g}")   # 1.7999999999999998 -> 1.8
+            if valeur == 0:
+                valeur = 0.0                   # évite -0.0
+        try:
+            return f"{valeur:_}"
+        except ValueError:                     # entier de plus de 4300 chiffres
+            self.gestion_erreur("Entier trop grand pour être affiché (plus de 4300 chiffres) // Integer too large to display")
 
     def lire_tableau(self, tableau: list, indices: list[int], ligne: int = -1):
         if len(indices) == 1:
@@ -186,6 +194,11 @@ class Interpreteur:
         if droite == 0 or droite == 0.0:
             self.gestion_erreur("Division par zéro détectée à l'exécution", ligne)
 
+    def diviser_entier(self, gauche, droite):
+        """Division entière par troncature vers zéro."""
+        quotient = abs(gauche) // abs(droite)
+        return int(quotient) if (gauche >= 0) == (droite > 0) else -int(quotient)
+
     def operation_binaire(self, gauche, droite, operateur, ligne: int = -1):
         match operateur:
             case "+": resultat = gauche + droite
@@ -194,13 +207,25 @@ class Interpreteur:
             case "/": 
                 self.verifie_zero(droite, ligne)
                 resultat = gauche / droite
-            case "^": resultat = gauche ** droite
-            case "div": 
+            case "^":
+                if gauche < 0 and isinstance(droite, float) and not droite.is_integer():
+                    self.gestion_erreur("Puissance impossible : base négative avec un exposant non entier // Negative base with a non-integer exponent", ligne)
+                if gauche == 0 and droite < 0:
+                    self.gestion_erreur("Division par zéro détectée à l'exécution (0 puissance négative) // Division by zero (0 to a negative power)", ligne)
+                if isinstance(gauche, int) and isinstance(droite, int) and abs(gauche) > 1 and droite > 20_000:
+                    self.gestion_erreur("Résultat de la puissance trop grand // Power result too large", ligne)
+                try:
+                    resultat = gauche ** droite
+                except OverflowError:
+                    self.gestion_erreur("Résultat trop grand pour être représenté // Result too large to represent", ligne)
+
+            case "div":
                 self.verifie_zero(droite, ligne)
-                resultat = gauche // droite
-            case "mod": 
+                resultat = self.diviser_entier(gauche, droite)
+            case "mod":
                 self.verifie_zero(droite, ligne)
-                resultat = gauche % droite
+                resultat = gauche - droite * self.diviser_entier(gauche, droite)
+
             case "=": resultat = gauche == droite
             case "<": resultat = gauche < droite
             case "<=": resultat = gauche <= droite
@@ -210,6 +235,13 @@ class Interpreteur:
             case "et": resultat = gauche and droite
             case "ou": resultat = gauche or droite
         return resultat
+
+    def tableau_trop_grand(nbr_case: int, nom: str, ligne: int):
+        if nbr_case <= 0 or not isinstance(nbr_case, float):
+            self.gestion_erreur(f"La dimension du tableau '{nom}' doit être un entier strictement positif // Array dimension must be a positive integer", ligne)
+
+        if nbr_case > 10_000_000 :
+            self.gestion_erreur(f"Le tableau '{nom}' est trop grand (maximum 10 000 000 cases) // Array too large", ligne)
 
     def executer_instruction(self, inst: Instruction) -> None:
         def aide_moi(type):
@@ -238,10 +270,12 @@ class Interpreteur:
                 valeur = aide_moi(inst.type)
                 if len(inst.dimensions) == 1:
                     dim1 = self.evaluer_expression(inst.dimensions[0])
+                    self.tableau_trop_grand(inst.nom, dim1, inst.ligne)
                     tableau = [valeur for _ in range(dim1)]
                 elif len(inst.dimensions) == 2:
                     dim1 = self.evaluer_expression(inst.dimensions[0])
                     dim2 = self.evaluer_expression(inst.dimensions[1])
+                    self.tableau_trop_grand(inst.nom, dim1*dim2, inst.ligne)
                     tableau = [[valeur for _ in range(dim2)] for _ in range(dim1)]
                 else:
                     self.gestion_erreur("Tableaux de plus de 2 dimensions non supportés", inst.ligne)
@@ -285,6 +319,9 @@ class Interpreteur:
                             saisie = float(saisie)
                         except ValueError:
                             self.gestion_erreur(f"{nom} est un réel et ne peut pas recevoir '{saisie}'", inst.ligne)
+
+                        except math.isfinite(saisie):
+                            self.gestion_erreur(f"{nom} est un réel et ne peut pas recevoir 'nan' ou 'inf'", inst.ligne)
 
                     case "booleen":
                         self.gestion_erreur("On ne peut pas affecter un contenu à un booléen: non pris en charge dans le langage EVA", inst.ligne)
@@ -340,12 +377,15 @@ class Interpreteur:
             val_fin = self.evaluer_expression(inst.fin)
             val_pas = self.evaluer_expression(inst.pas)
 
-            if val_pas <= 0:
-                self.gestion_erreur(f"Le pas d'une boucle 'pour' doit être strictement positif (reçu : {val_pas})", inst.ligne)
+            if val_pas == 0:
+                self.gestion_erreur("Le pas d'une boucle 'pour' ne peut pas être nul // The 'pour' loop step cannot be zero", inst.ligne)
 
             self.env_courant.definir(nom_indice, val_debut)
 
-            while self.env_courant.obtenir(nom_indice, inst.ligne) <= val_fin:
+            while True:
+                courant = self.env_courant.obtenir(nom_indice, inst.ligne)
+                if (val_pas > 0 and courant > val_fin) or (val_pas < 0 and courant < val_fin):
+                    break
                 for sub_inst in inst.corps:
                     self.executer_instruction(sub_inst)
                 courant = self.env_courant.obtenir(nom_indice, inst.ligne)
