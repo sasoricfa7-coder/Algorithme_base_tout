@@ -326,13 +326,13 @@ class Interpreteur:
 
                     case "reel":
 
-                        if not math.isfinite(saisie):
-                            self.gestion_erreur(f"{nom} est un réel et ne peut pas recevoir 'nan' ou 'inf'", inst.ligne)
-
                         try:
                             saisie = float(saisie)
                         except ValueError:
                             self.gestion_erreur(f"{nom} est un réel et ne peut pas recevoir '{saisie}'", inst.ligne)
+
+                        if not math.isfinite(saisie):
+                            self.gestion_erreur(f"{nom} est un réel et ne peut pas recevoir 'nan' ou 'inf'", inst.ligne)
 
                     case "booleen":
                         self.gestion_erreur("On ne peut pas affecter un contenu à un booléen: non pris en charge dans le langage EVA", inst.ligne)
