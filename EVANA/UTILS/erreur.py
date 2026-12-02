@@ -1,13 +1,5 @@
-import sys
-
-ROUGE = "\033[1m\033[91m"
-VERT = "\033[1m\033[92m"
-RESET = "\033[0m"
-JAUNE = "\033[1m\033[93m"
-
-
-def arret() -> None:
-    sys.exit(1)
+from TYPES_CREER.__couleur import *
+from UTILS.arret import arret
 
 def aide_remonter(index: int, code_source: str, ligne: int, message: str) -> None:
     ligne_depart: int = ligne

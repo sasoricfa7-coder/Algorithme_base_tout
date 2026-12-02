@@ -5,13 +5,11 @@ from PARSEUR.parseur import Parseur
 from SEMANTIQUE.analyseur_semantique import AnalyseurSemantique
 from INTERPRETEUR.interpreteur import Interpreteur
 from UTILS.erreur import erreur
+from UTILS.arret import arret as stopper
 
 #FICHIER PYTHON
 import sys
 sys.setrecursionlimit(5000)
-
-def stopper(n: int = 1):
-    sys.exit(n)
 
 """LANGAGE EVANA"""
 try:

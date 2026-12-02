@@ -1,25 +1,55 @@
 #FICHIER EXTERNE
 from UTILS.erreur import aide_remonter, erreur
 from UTILS.utils import sans_accents
+from TYPES_CREER.__couleur import *
+from TYPES_CREER.__avant_lexer import *
+from UTILS.arret import arret as stopper
 
-#IMPORTATION PYTHON
+
+#IMPORtATION PYTHON
 import os
 import json
 import sys
 from pathlib import Path
 
+
 def verificateur() -> str:
     if len(sys.argv) < 2:
-        erreur("Aucun fichier indiqué // No file provided 📁")
+        erreur(
+f"""
+Aucun fichier indiqué // No file provided 📁
+taper {ROUGE} evana aide{RESET} pour voir les commandes disponibles
+"""
+        )
     guide: str = sys.argv[1]
 
     # Commande "evana test" : lance tous les tests depuis n'importe quel dossier
-    if guide == "test" and len(sys.argv) == 2:
+    if guide.lower() in complet["test"] and len(sys.argv) == 2:
         import subprocess
         script_test = Path(__file__).resolve().parent.parent.parent / "lance_test.py"
         if not script_test.is_file():
             erreur(f"Script de test introuvable : {script_test} // Test script not found 🔍")
         sys.exit(subprocess.call([sys.executable, str(script_test)]))
+
+    elif guide.lower() in complet["aide"] and len(sys.argv) == 2:
+        print(
+            f"""
+{VERT}evana <nom_du_fichier.algo>{RESET}  --> lancement du programme
+
+{VERT}evana version{RESET}                --> Voir la version du langage
+
+{VERT}evana test{RESET}                   --> Lancer les tests sur l'interpreteur 
+
+{VERT}evana aide{RESET}                   --> Voir toutes les commandes
+            """
+        )
+        stopper()
+
+    elif guide.lower() in complet["version"] and len(sys.argv) == 2:
+        print(
+            f"{JAUNE}v0.0.0-PreAlpha{RESET}"
+        )
+        stopper()
 
     # ✅ Convertit en chemin absolu
     nom = os.path.abspath(guide)
