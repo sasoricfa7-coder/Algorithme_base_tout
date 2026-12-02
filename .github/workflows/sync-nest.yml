@@ -47,7 +47,7 @@ jobs:
       - name: Vérification de sécurité avant d'écraser
         run: |
           # Évite de vider GitHub si le clone est vide ou cassé
-          test -f "$RUNNER_TEMP/nest/main.py" || { echo "main.py absent du clone Nest : abandon"; exit 1; }
+          test -f "$RUNNER_TEMP/nest/EVANA/main.py" || { echo "main.py absent du clone Nest : abandon"; exit 1; }
 
       - name: Écraser le contenu de GitHub par celui de Nest
         run: |
