@@ -15,3 +15,12 @@ from .parse_si import Parse_Si
 from .parse_cas import Parse_Cas
 from .parse_pour import Parse_Pour
 from .parse_tant_que import Parse_Tant_Que
+from .parse_repeter import Parse_Repeter
+from .parse_ou import Parse_Ou_Expr
+from .parse_et import Parse_Et_Expr
+from .parse_non import Parse_Non_Expr
+from .parse_comparaison import Parse_Comparaison
+from .parse_additif import Parse_Additif
+from .parse_multiplicatif import Parse_Multiplicatif
+from .parse_unaire import Parse_Unaire
+from .parse_primaire import Parse_Primaire

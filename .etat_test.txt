@@ -1,3 +1,0 @@
-TITRE : exo49.algo
-
-Lecture : lexer : Aide lexer : alpha

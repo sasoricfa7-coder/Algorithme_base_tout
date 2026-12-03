@@ -25,3 +25,8 @@ class Parse_Fonction:
     
         return Fonction(nom, parametre, type_retour, declaration, corps_complet, retour_est_tableau, token_debut["ligne"])
 
+    def parse_retourne(self) -> Retourne:
+        token_debut = self.token_courant()
+        self.consommer("mots_cles", "retourne")
+        valeur: Expression = self.parse_expression()
+        return Retourne(valeur, token_debut["ligne"])
