@@ -1,0 +1,104 @@
+from TYPES_CREER.__parseur import *
+
+class Parse_Variable:
+
+    def parse_bloc_variables(self) -> list[Declaration]:
+        token_debut = self.token_courant()
+        self.consommer("mots_cles", "variable")
+        resultats: list[Declaration] = []
+        while self.token_courant()["valeur"] == "tableau" or self.token_courant()["type"] == "identifiant" :
+            if self.token_courant()["valeur"] == "tableau" :
+                resultats += self.parse_aide_tableau()
+            else :
+                resultats.extend(self.parse_aide_variable())
+
+        if not resultats:
+            self.erreur("Un bloc 'variable' doit contenir au moins une déclaration 🚫", token_debut["ligne"])
+
+        return resultats
+
+    def parse_aide_variable(self) -> list[DeclarationVariable]:
+        token_debut = self.token_courant()
+        noms: list[str] = []
+        noms.append(self.token_courant()["valeur"])
+        self.consommer("identifiant")
+        while self.token_courant()["type"] == "separateur" :
+            self.consommer("separateur")
+            noms.append(self.token_courant()["valeur"])
+            self.consommer("identifiant")
+        self.consommer("declaration_type")
+        type_: str = self.token_courant()["valeur"]
+        if type_ not in LES_TYPES_PRIS :
+            self.erreur(f"{type_} non pris en charge dans le langage EVA", token_debut["ligne"])
+        self.consommer("mots_cles")
+        
+        return [DeclarationVariable(nom, type_, token_debut["ligne"]) for nom in noms]
+
+    def parse_aide_tableau(self) -> list[Declaration]:
+        token_debut = self.token_courant()
+        self.consommer("mots_cles", "tableau")
+        
+        tableaux: list[tuple[str, list[Expression]]] = []
+        
+        # 1. Premier tableau
+        nom: str = self.token_courant()["valeur"]
+        self.consommer("identifiant")
+        self.consommer("PAREN_OUVRANT")
+        dimensions: list[Expression] = [self.parse_expression()]
+        if self.token_courant()["type"] == "separateur":
+            self.consommer("separateur")
+            dimensions.append(self.parse_expression())
+        self.consommer("PAREN_FERMANT")
+        
+        nb_dim = len(dimensions)
+        tableaux.append((nom, dimensions))
+        
+        # 2. Tableaux suivants
+        while self.token_courant()["type"] == "separateur":
+            self.consommer("separateur")
+            
+            # On s'attend obligatoirement à un autre tableau
+            if self.token_courant()["type"] == "identifiant" and self.token_suivant()["type"] == "PAREN_OUVRANT":
+                nom2: str = self.token_courant()["valeur"]
+                self.consommer("identifiant")
+                self.consommer("PAREN_OUVRANT")
+                dims2: list[Expression] = [self.parse_expression()]
+                if self.token_courant()["type"] == "separateur":
+                    self.consommer("separateur")
+                    dims2.append(self.parse_expression())
+                self.consommer("PAREN_FERMANT")
+                
+                # ✅ Vérification de la dimension avec message détaillé
+                if len(dims2) != nb_dim:
+                    self.erreur(
+                        f"Impossible de mélanger des dimensions différentes : "
+                        f"le tableau '{nom}' est en {nb_dim}D, "
+                        f"mais '{nom2}' est en {len(dims2)}D. "
+                        f"Tous les tableaux d'une même ligne doivent avoir la même dimension. 🚫",
+                        token_debut["ligne"],
+                    )
+                
+                tableaux.append((nom2, dims2))
+            else:
+                # ✅ Si ce n'est pas un tableau, on bloque avec message détaillé
+                val = self.token_courant()["valeur"]
+                self.erreur(
+                    f"Impossible de mélanger tableaux et variables : "
+                    f"le tableau '{nom}' ne peut pas être déclaré sur la même ligne que '{val}'. "
+                    f"Déclarez les tableaux et les variables sur des lignes séparées. 🚫",
+                    token_debut["ligne"],
+                )
+
+        # 3. Le type commun
+        self.consommer("declaration_type")
+        type_: str = self.token_courant()["valeur"]
+        if type_ not in LES_TYPES_PRIS:
+            self.erreur(f"{type_} non pris en charge dans le langage EVA", token_debut["ligne"])
+        self.consommer("mots_cles")
+
+        # 4. On construit le résultat
+        resultats: list[Declaration] = []
+        for t_nom, t_dims in tableaux:
+            resultats.append(DeclarationTableau(nom=t_nom, type=type_, dimensions=t_dims, ligne=token_debut["ligne"]))
+
+        return resultats

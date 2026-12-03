@@ -8,6 +8,16 @@ from PARSEUR.parse_fonction import Parse_Fonction
 from PARSEUR.parse_procedure import Parse_Procedure
 from PARSEUR.parse_parametres import Parse_Parametres
 from PARSEUR.parse_declaration import Parse_Declaration
+from PARSEUR.parse_constante import Parse_Constante
+from PARSEUR.parse_variable import Parse_Variable
+from PARSEUR.parse_affectation import Parse_Affectation
+from PARSEUR.parse_instruction import Parse_Instruction
+from PARSEUR.parse_ecrire import Parse_Ecrire
+from PARSEUR.parse_lire import Parse_Lire
+from PARSEUR.parse_si import Parse_Si
+from PARSEUR.parse_cas import Parse_Cas
+from PARSEUR.parse_pour import Parse_Pour
+from PARSEUR.parse_tant_que import Parse_Tant_Que
 
 #------------PARSEUR-------------------------------------------
 class Parseur(
@@ -17,6 +27,16 @@ class Parseur(
     Parse_Procedure,
     Parse_Parametres,
     Parse_Declaration,
+    Parse_Constante,
+    Parse_Variable,
+    Parse_Affectation,
+    Parse_Instruction,
+    Parse_Ecrire,
+    Parse_Lire,
+    Parse_Si,
+    Parse_Cas,
+    Parse_Pour,
+    Parse_Tant_Que,
 ):
 
     def __init__(self, tokens: list[Token]) -> None :
@@ -26,145 +46,6 @@ class Parseur(
 
     def parse_programme(self) -> Algorithme:
         return self.parse_algorithme()
-
-    def parse_bloc_constantes(self) -> list[Declaration]:
-        token_debut = self.token_courant()
-        self.consommer("mots_cles", "constante")
-        resultats: list[Declaration] = []
-        while self.token_courant()["valeur"] == "tableau" or self.token_courant()["type"] == "identifiant" :
-            if self.token_courant()["valeur"] == "tableau" :
-                resultats.append(self.aide_constante_tableau())
-            else :
-                resultats.append(self.parse_aide_constante())
-
-        if not resultats:
-            self.erreur("Un bloc 'constante' doit contenir au moins une déclaration 🚫", token_debut["ligne"])
-
-        return resultats
-
-    def parse_aide_constante(self) -> DeclarationConstante:
-        token_debut = self.token_courant()
-        nom: str = self.token_courant()["valeur"]
-        self.consommer("identifiant")
-        self.consommer("operateurs_affectation")
-        valeur: Expression = self.parse_expression()
-
-        self.fin_de_ligne()
-        # ✅ Déléguer le type de la constante à l'analyseur sémantique
-        return DeclarationConstante(nom, valeur, None, token_debut["ligne"])
-
-    def aide_constante_tableau(self) -> DeclarationTableau:
-        token_debut = self.token_courant()
-        self.consommer("mots_cles", "tableau")
-        nom: str = self.token_courant()["valeur"]
-        self.consommer("identifiant")
-        self.consommer("operateurs_affectation")
-        les_arguments = self.parse_arguments()
-
-        self.fin_de_ligne()
-        return DeclarationTableau(nom, None, None, les_arguments, token_debut["ligne"])
-        
-
-    def parse_bloc_variables(self) -> list[Declaration]:
-        token_debut = self.token_courant()
-        self.consommer("mots_cles", "variable")
-        resultats: list[Declaration] = []
-        while self.token_courant()["valeur"] == "tableau" or self.token_courant()["type"] == "identifiant" :
-            if self.token_courant()["valeur"] == "tableau" :
-                resultats += self.parse_aide_tableau()
-            else :
-                resultats.extend(self.parse_aide_variable())
-
-        if not resultats:
-            self.erreur("Un bloc 'variable' doit contenir au moins une déclaration 🚫", token_debut["ligne"])
-
-        return resultats
-
-    def parse_aide_variable(self) -> list[DeclarationVariable]:
-        token_debut = self.token_courant()
-        noms: list[str] = []
-        noms.append(self.token_courant()["valeur"])
-        self.consommer("identifiant")
-        while self.token_courant()["type"] == "separateur" :
-            self.consommer("separateur")
-            noms.append(self.token_courant()["valeur"])
-            self.consommer("identifiant")
-        self.consommer("declaration_type")
-        type_: str = self.token_courant()["valeur"]
-        if type_ not in LES_TYPES_PRIS :
-            self.erreur(f"{type_} non pris en charge dans le langage EVA", token_debut["ligne"])
-        self.consommer("mots_cles")
-        
-        return [DeclarationVariable(nom, type_, token_debut["ligne"]) for nom in noms]
-
-    def parse_aide_tableau(self) -> list[Declaration]:
-        token_debut = self.token_courant()
-        self.consommer("mots_cles", "tableau")
-        
-        tableaux: list[tuple[str, list[Expression]]] = []
-        
-        # 1. Premier tableau
-        nom: str = self.token_courant()["valeur"]
-        self.consommer("identifiant")
-        self.consommer("PAREN_OUVRANT")
-        dimensions: list[Expression] = [self.parse_expression()]
-        if self.token_courant()["type"] == "separateur":
-            self.consommer("separateur")
-            dimensions.append(self.parse_expression())
-        self.consommer("PAREN_FERMANT")
-        
-        nb_dim = len(dimensions)
-        tableaux.append((nom, dimensions))
-        
-        # 2. Tableaux suivants
-        while self.token_courant()["type"] == "separateur":
-            self.consommer("separateur")
-            
-            # On s'attend obligatoirement à un autre tableau
-            if self.token_courant()["type"] == "identifiant" and self.token_suivant()["type"] == "PAREN_OUVRANT":
-                nom2: str = self.token_courant()["valeur"]
-                self.consommer("identifiant")
-                self.consommer("PAREN_OUVRANT")
-                dims2: list[Expression] = [self.parse_expression()]
-                if self.token_courant()["type"] == "separateur":
-                    self.consommer("separateur")
-                    dims2.append(self.parse_expression())
-                self.consommer("PAREN_FERMANT")
-                
-                # ✅ Vérification de la dimension avec message détaillé
-                if len(dims2) != nb_dim:
-                    self.erreur(
-                        f"Impossible de mélanger des dimensions différentes : "
-                        f"le tableau '{nom}' est en {nb_dim}D, "
-                        f"mais '{nom2}' est en {len(dims2)}D. "
-                        f"Tous les tableaux d'une même ligne doivent avoir la même dimension. 🚫",
-                        token_debut["ligne"],
-                    )
-                
-                tableaux.append((nom2, dims2))
-            else:
-                # ✅ Si ce n'est pas un tableau, on bloque avec message détaillé
-                val = self.token_courant()["valeur"]
-                self.erreur(
-                    f"Impossible de mélanger tableaux et variables : "
-                    f"le tableau '{nom}' ne peut pas être déclaré sur la même ligne que '{val}'. "
-                    f"Déclarez les tableaux et les variables sur des lignes séparées. 🚫",
-                    token_debut["ligne"],
-                )
-
-        # 3. Le type commun
-        self.consommer("declaration_type")
-        type_: str = self.token_courant()["valeur"]
-        if type_ not in LES_TYPES_PRIS:
-            self.erreur(f"{type_} non pris en charge dans le langage EVA", token_debut["ligne"])
-        self.consommer("mots_cles")
-
-        # 4. On construit le résultat
-        resultats: list[Declaration] = []
-        for t_nom, t_dims in tableaux:
-            resultats.append(DeclarationTableau(nom=t_nom, type=type_, dimensions=t_dims, ligne=token_debut["ligne"]))
-
-        return resultats
 
     def parse_instructions(self) -> list[Instruction]:
         resultats: list[Instruction] = []
@@ -179,147 +60,6 @@ class Parseur(
         self.consommer("mots_cles", "fin")
         return corps
 
-    def parse_affectation(self) -> Affectation:
-        token_debut = self.token_courant()
-        nom: str = self.token_courant()["valeur"]
-        self.consommer("identifiant")
-        self.consommer("operateurs_affectation")
-        retour: Expression = self.parse_expression()
-        return Affectation(Identifiant(nom, token_debut["ligne"]), retour, token_debut["ligne"])
-
-    def parse_instruction(self) -> Instruction :
-        token_debut = self.token_courant()
-        if token_debut["type"] == "identifiant" :
-            if self.token_suivant()["type"] == "operateurs_affectation" :
-                return self.parse_affectation()
-            elif (self.token_suivant()["type"] == "PAREN_OUVRANT") :
-                nom: str = token_debut["valeur"]
-                self.consommer("identifiant")
-                les_arguments = self.parse_arguments()
-                if self.token_courant()["type"] == "operateurs_affectation" :
-                    self.consommer("operateurs_affectation")
-                    retour: Expression = self.parse_expression()
-                    return Affectation(Indexation(nom, les_arguments, token_debut["ligne"]), retour, token_debut["ligne"])
-                else :
-                    return AppelInstruction(nom, les_arguments, token_debut["ligne"])
-            else :
-                self.erreur("Instruction invalide : identifiant tout seul", token_debut["ligne"])
-        else :
-            match token_debut["valeur"] :
-                case "ecrire" : return self.parse_ecrire()
-                case "lire" : return self.parse_lire()
-                case "si" : return self.parse_si()
-                case "cas": return self.parse_cas()
-                case "pour": return self.parse_pour()
-                case "tant que" : return self.parse_tant_que()
-                case "repeter" : return self.parse_repeter()
-                case "retourne" : return self.parse_retourne()
-                case _ : self.erreur("voici ce qui était attendu : Identifiant | un mots clé", token_debut["ligne"])
-
-    def parse_ecrire(self) -> Ecrire:
-        token_debut = self.token_courant()
-        self.consommer("mots_cles", "ecrire")
-        return Ecrire(self.parse_arguments(), token_debut["ligne"])
-
-    def parse_cible(self) -> Identifiant | Indexation:
-        token_debut = self.token_courant()
-        nom: str = self.token_courant()["valeur"]
-        self.consommer("identifiant")
-        if self.token_courant()["type"] == "PAREN_OUVRANT" :
-            indices = self.parse_arguments()
-            return Indexation(nom, indices, token_debut["ligne"])
-        return Identifiant(nom, token_debut["ligne"])
-
-    def parse_lire(self) -> Lire:
-        token_debut = self.token_courant()
-        self.consommer("mots_cles", "lire")
-        self.consommer("PAREN_OUVRANT")
-        cibles: list[Identifiant | Indexation] = []
-        cibles.append(self.parse_cible())
-        while self.token_courant()["type"] == "separateur" :
-            self.consommer("separateur")
-            cibles.append(self.parse_cible())
-        self.consommer("PAREN_FERMANT")
-        return Lire(cibles, token_debut["ligne"])
-        
-    def parse_si(self) -> Si:
-        token_debut = self.token_courant()
-        self.consommer("mots_cles", "si")
-        condition: Expression = self.parse_expression()
-        self.consommer("mots_cles", "alors")
-        alors: list[Instruction] = self.parse_instructions()
-        sinon: list[Instruction] = []
-        if self.token_courant()["valeur"] == "sinon" :
-            self.consommer("mots_cles", "sinon")
-            sinon = self.parse_instructions()
-        self.consommer("mots_cles", "fin si")
-        return Si(condition, alors, sinon, token_debut["ligne"])
-
-    def parse_branche_cas(self) -> BrancheCas:
-        token_debut = self.token_courant()
-        valeur: Expression = self.parse_expression()
-        self.consommer("declaration_type")
-        if self.token_courant()["valeur"] in ("si", "cas", "pour", "tant que", "repeter") :
-            self.erreur("Un bloc ne peut pas tenir sur une ligne dans un Cas : entourer le dans un debut ... fin", token_debut["ligne"])
-
-        corps: list[Instruction] = []
-        if self.token_courant()["valeur"] == "debut" :
-            corps = self.parse_corps()
-            if len(corps) < 2:
-                self.erreur(
-                    "Utilisation inutile de 'debut ... fin' : "
-                    "un bloc 'debut ... fin' dans un cas doit contenir au moins 2 instructions. "
-                    "Pour une seule instruction, écrivez-la directement sur la ligne.",
-                    token_debut["ligne"],
-                )
-        else :
-            corps = [self.parse_instruction()]
-            self.fin_de_ligne()
-        return BrancheCas(valeur, corps, token_debut["ligne"])
-
-    def parse_cas(self) -> Cas:
-        token_debut = self.token_courant()
-        self.consommer("mots_cles", "cas")
-        nom: Identifiant | Indexation = self.parse_cible()
-        self.consommer("mots_cles", "vaut")
-        les_branches: list[BrancheCas] = []
-        while self.token_courant()["valeur"] not in ("fin cas", "sinon") :
-            les_branches.append(self.parse_branche_cas())
-            
-        if self.token_courant()["valeur"] != "sinon" :
-            self.erreur("Le Sinon est obligatoire dans Cas", token_debut["ligne"])
-            
-        self.consommer("mots_cles", "sinon")
-        self.consommer("declaration_type")
-        sinon: list[Instruction] = self.parse_instructions()
-        self.consommer("mots_cles", "fin cas")
-        return Cas(nom, les_branches, sinon, token_debut["ligne"])
-
-    def parse_pour(self) -> Pour:
-        token_debut = self.token_courant()
-        self.consommer("mots_cles", "pour")
-        indice: str = self.token_courant()["valeur"]
-        self.consommer("identifiant")
-        self.consommer("operateurs_affectation")
-        debut: Expression = self.parse_expression()
-        self.consommer("identifiant", "a")
-        fin: Expression = self.parse_expression()
-        self.consommer("mots_cles", "pas")
-        pas: Expression = self.parse_expression()
-        self.consommer("mots_cles", "faire")
-        corps: list[Instruction] = self.parse_instructions()
-        self.consommer("mots_cles", "fin pour")
-        return Pour(Identifiant(indice, token_debut["ligne"]), debut, fin, pas, corps, token_debut["ligne"])
-
-    def parse_tant_que(self) -> TantQue:
-        token_debut = self.token_courant()
-        self.consommer("mots_cles", "tant que")
-        condition: Expression = self.parse_expression()
-        self.consommer("mots_cles","faire")
-        corps: list[Instruction] = self.parse_instructions()
-        self.consommer("mots_cles", "fin tant que")
-        return TantQue(condition, corps, token_debut["ligne"])
-
     def parse_repeter(self) -> Repeter:
         token_debut = self.token_courant()
         self.consommer("mots_cles", "repeter")
@@ -333,18 +73,6 @@ class Parseur(
         self.consommer("mots_cles", "retourne")
         valeur: Expression = self.parse_expression()
         return Retourne(valeur, token_debut["ligne"])
-
-    def parse_arguments(self) -> list[Expression]:
-        self.consommer("PAREN_OUVRANT")
-        les_arguments: list[Expression] = []
-        if self.token_courant()["type"] != "PAREN_FERMANT":
-            les_arguments.append(self.parse_expression())
-            while self.token_courant()["type"] == "separateur":
-                self.consommer("separateur")
-                les_arguments.append(self.parse_expression())
-
-        self.consommer("PAREN_FERMANT")
-        return les_arguments
 
     def parse_expression(self) -> Expression:
         return self.parse_ou_expr()

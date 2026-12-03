@@ -1,4 +1,4 @@
 import sys
 
-def arret(n: int = 1):
+def arret(n: int = 0):
     sys.exit(n)

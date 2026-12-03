@@ -5,3 +5,13 @@ from .parse_fonction import Parse_Fonction
 from .parse_procedure import Parse_Procedure
 from .parse_parametres import Parse_Parametres
 from .parse_declaration import Parse_Declaration
+from .parse_constante import Parse_Constante
+from .parse_variable import Parse_Variable
+from .parse_affectation import Parse_Affectation
+from .parse_instruction import Parse_Instruction
+from .parse_ecrire import Parse_Ecrire
+from .parse_lire import Parse_Lire
+from .parse_si import Parse_Si
+from .parse_cas import Parse_Cas
+from .parse_pour import Parse_Pour
+from .parse_tant_que import Parse_Tant_Que

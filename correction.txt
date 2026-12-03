@@ -6,3 +6,16 @@ Je me demande si on ne va pas uniformiser tout regarde :
 Lexer et interpreteur : class simple
 Parseur et sematique : dataclass
 Dit moi tu en penses quoi ??
+
+Faire que dès la fin de l'installation le terminal courant soit recharger direct.
+
+"""
+Je me demande si ya pas un truc comme genre un editeur dans lequel je peux subdiviser mon code
+sans eparpiller les fichiers : tu vois un peu ce dont je parle ??
+"""
+
+"""
+Pour meta : 
+Après tout ceci tu pense quoi de notre travail ?? La V0.0.0-PreAlpha est prête ??? 
+Pour l'icone je veux le meme cheval et partout : linux, windows macOS
+""
