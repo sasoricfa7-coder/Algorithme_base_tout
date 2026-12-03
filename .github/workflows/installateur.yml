@@ -1,0 +1,83 @@
+name: Installateur
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  PY_RELEASE: "20241016"
+  PY_VERSION: "3.12.7"
+
+jobs:
+  build:
+    name: ${{ matrix.nom }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: linux-x86_64,   os: ubuntu-latest,  triple: x86_64-unknown-linux-gnu, ext: "" }
+          - { nom: windows-x86_64, os: windows-latest, triple: x86_64-pc-windows-msvc,   ext: ".exe" }
+          - { nom: macos-intel,    os: macos-latest,   triple: x86_64-apple-darwin,      ext: "" }
+          - { nom: macos-arm64,    os: macos-latest,   triple: aarch64-apple-darwin,     ext: "" }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cible Rust
+        run: rustup target add ${{ matrix.triple }}
+
+      - name: Télécharger Python embarqué
+        run: |
+          mkdir -p INSTALLATEUR/payload
+          curl -fL -o INSTALLATEUR/payload/py.tar.gz \
+            "https://github.com/astral-sh/python-build-standalone/releases/download/${PY_RELEASE}/cpython-${PY_VERSION}%2B${PY_RELEASE}-${{ matrix.triple }}-install_only.tar.gz"
+
+      - name: Fabriquer le payload (Python + EVANA)
+        run: python INSTALLATEUR/fabriquer_payload.py . INSTALLATEUR/payload/py.tar.gz
+
+      - name: Compiler l'installateur
+        run: cargo build --release --target ${{ matrix.triple }} --manifest-path INSTALLATEUR/Cargo.toml
+
+      - name: Emballer
+        run: |
+          mkdir -p dist
+          BIN="INSTALLATEUR/target/${{ matrix.triple }}/release/evana-installer${{ matrix.ext }}"
+          OUT="evana-installateur-${{ matrix.nom }}"
+          if [ "${{ matrix.ext }}" = ".exe" ]; then
+            cp "$BIN" "dist/$OUT.exe"
+          else
+            chmod +x "$BIN"
+            tar -C "$(dirname "$BIN")" -czf "dist/$OUT.tar.gz" evana-installer
+          fi
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evana-installateur-${{ matrix.nom }}
+          path: dist/*
+          if-no-files-found: error
+
+  publier:
+    name: Publier sur la page Releases
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
