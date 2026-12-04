@@ -3,7 +3,6 @@ EVANA/test.algo
 .DS_Store
 __pycache__/
 *.pyc
-LOGO/
 A_IGNORER/
 INSTALLATEUR/target
 INSTALLATEUR/payload
