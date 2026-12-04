@@ -3,60 +3,29 @@ from TYPES_CREER.__lexer import Token
 
 #Methodes reliées au parseur
 from PARSEUR.methode_base import Methode_Base
-from PARSEUR.parse_algorithme import Parse_Algorithme
-from PARSEUR.parse_fonction import Parse_Fonction
-from PARSEUR.parse_procedure import Parse_Procedure
-from PARSEUR.parse_parametres import Parse_Parametres
-from PARSEUR.parse_declaration import Parse_Declaration
-from PARSEUR.parse_constante import Parse_Constante
-from PARSEUR.parse_variable import Parse_Variable
-from PARSEUR.parse_affectation import Parse_Affectation
-from PARSEUR.parse_instruction import Parse_Instruction
-from PARSEUR.parse_ecrire import Parse_Ecrire
-from PARSEUR.parse_lire import Parse_Lire
-from PARSEUR.parse_si import Parse_Si
-from PARSEUR.parse_cas import Parse_Cas
-from PARSEUR.parse_pour import Parse_Pour
-from PARSEUR.parse_tant_que import Parse_Tant_Que
-from PARSEUR.parse_repeter import Parse_Repeter
-from PARSEUR.parse_ou import Parse_Ou_Expr
-from PARSEUR.parse_et import Parse_Et_Expr
-from PARSEUR.parse_non import Parse_Non_Expr
-from PARSEUR.parse_comparaison import Parse_Comparaison
-from PARSEUR.parse_additif import Parse_Additif
-from PARSEUR.parse_multiplicatif import Parse_Multiplicatif
-from PARSEUR.parse_puissance import Parse_Puissance
-from PARSEUR.parse_unaire import Parse_Unaire
-from PARSEUR.parse_primaire import Parse_Primaire
+#inchangé
+from PARSEUR.parse_structure import Parse_Structure
+#algorithme, fonction, procedure, parametres
+from PARSEUR.parse_declarations import Parse_Declarations
+#declaration, constante, variable
+from PARSEUR.parse_instructions import Parse_Instructions
+#instruction, affectation, ecrire, lire
+from PARSEUR.parse_controle import Parse_Controle
+#si, cas, pour, tant_que, repeter
+from PARSEUR.parse_logique import Parse_Logique
+#ou, et, non, comparaison
+from PARSEUR.parse_arithmetique import Parse_Arithmetique
+#additif, multiplicatif, unaire, puissance, primaire
 
 #------------PARSEUR-------------------------------------------
 class Parseur(
     Methode_Base,
-    Parse_Algorithme,
-    Parse_Fonction,
-    Parse_Procedure,
-    Parse_Parametres,
-    Parse_Declaration,
-    Parse_Constante,
-    Parse_Variable,
-    Parse_Affectation,
-    Parse_Instruction,
-    Parse_Ecrire,
-    Parse_Lire,
-    Parse_Si,
-    Parse_Cas,
-    Parse_Pour,
-    Parse_Tant_Que,
-    Parse_Repeter,
-    Parse_Ou_Expr,
-    Parse_Et_Expr,
-    Parse_Non_Expr,
-    Parse_Comparaison,
-    Parse_Additif,
-    Parse_Multiplicatif,
-    Parse_Puissance,
-    Parse_Unaire,
-    Parse_Primaire,
+    Parse_Structure,
+    Parse_Declarations,
+    Parse_Instructions,
+    Parse_Controle,
+    Parse_Logique,
+    Parse_Arithmetique,
 ):
 
     def __init__(self, tokens: list[Token]) -> None :

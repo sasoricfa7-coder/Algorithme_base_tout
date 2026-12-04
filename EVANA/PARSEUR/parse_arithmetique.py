@@ -1,0 +1,74 @@
+from TYPES_CREER.__parseur import *
+
+class Parse_Arithmetique:
+
+    def parse_additif(self) -> Expression:
+        token_debut = self.token_courant()
+        gauche: Expression = self.parse_multiplicatif()
+        while  self.token_courant()["type"] == "operateurs_arihmetiques" and self.token_courant()["valeur"] in ("+", "-") :
+            operateur: str = self.token_courant()["valeur"]
+            self.consommer("operateurs_arihmetiques")
+            droite: Expression = self.parse_multiplicatif()
+            gauche = OperationBinaire(operateur, gauche, droite, token_debut["ligne"])
+        return gauche
+
+    def parse_multiplicatif(self) -> Expression:
+        token_debut = self.token_courant()
+        gauche: Expression = self.parse_unaire()
+        while  self.token_courant()["type"] == "operateurs_arihmetiques" and self.token_courant()["valeur"] in ("*", "/", "mod", "div") :
+            operateur: str = self.token_courant()["valeur"]
+            self.consommer("operateurs_arihmetiques")
+            droite: Expression = self.parse_unaire()
+            gauche = OperationBinaire(operateur, gauche, droite, token_debut["ligne"])
+        return gauche
+
+    def parse_unaire(self) -> Expression:
+        token_debut = self.token_courant()
+        if  self.token_courant()["type"] == "operateurs_arihmetiques" and self.token_courant()["valeur"] in ("+", "-") :
+            operateur: str = self.token_courant()["valeur"]
+            self.consommer("operateurs_arihmetiques")
+            operande: Expression = self.parse_unaire()
+            return OperationUnaire(operateur, operande, token_debut["ligne"])
+        return self.parse_puissance()
+
+    def parse_puissance(self) -> Expression:
+        token_debut = self.token_courant()
+        gauche: Expression = self.parse_primaire()
+        if  self.token_courant()["type"] == "operateurs_arihmetiques" and self.token_courant()["valeur"] == "^" :
+            operateur: str = str(self.token_courant()["valeur"])
+            self.consommer("operateurs_arihmetiques", "^")
+            droite: Expression = self.parse_unaire()  # exposant : accepte 2^-1, récursion à droite
+            return OperationBinaire(operateur, gauche, droite, token_debut["ligne"])
+        return gauche
+
+    def parse_primaire(self) -> Expression:
+        token: Token = self.token_courant()
+        type_token: str = token["type"]
+        valeur_token = token["valeur"]
+
+        if type_token == "NOMBRE" :
+            self.consommer("NOMBRE")
+            return Nombre(valeur_token, token["ligne"])
+        elif type_token == "CHAINE_CARACTERE" :
+            self.consommer("CHAINE_CARACTERE")
+            return ChaineCaractere(str(valeur_token), token["ligne"])
+        elif type_token == "CARACTERE" :
+            self.consommer("CARACTERE")
+            return Caractere(str(valeur_token), token["ligne"])
+        elif type_token == "valeur_booleen" :
+            self.consommer("valeur_booleen")
+            return Booleen(valeur_token == "vrai", token["ligne"])
+        elif type_token == "identifiant" :
+            nom: str = str(valeur_token)
+            self.consommer("identifiant")
+            if self.token_courant()["type"] == "PAREN_OUVRANT" :
+                les_arguments: list[Expression] = self.parse_arguments()
+                return AppelFonction(nom, les_arguments, token["ligne"])
+            return Identifiant(nom, token["ligne"])
+        elif type_token == "PAREN_OUVRANT" :
+            self.consommer("PAREN_OUVRANT")
+            expr: Expression = self.parse_expression()
+            self.consommer("PAREN_FERMANT")
+            return expr
+        else :
+            self.erreur(f"Expression inattendue : token '{type_token}' ({valeur_token})")

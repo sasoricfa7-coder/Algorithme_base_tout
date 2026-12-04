@@ -1,26 +1,17 @@
 from .parseur import Parseur
+
+#Methodes reliées au parseur
 from .methode_base import Methode_Base
-from .parse_algorithme import Parse_Algorithme
-from .parse_fonction import Parse_Fonction
-from .parse_procedure import Parse_Procedure
-from .parse_parametres import Parse_Parametres
-from .parse_declaration import Parse_Declaration
-from .parse_constante import Parse_Constante
-from .parse_variable import Parse_Variable
-from .parse_affectation import Parse_Affectation
-from .parse_instruction import Parse_Instruction
-from .parse_ecrire import Parse_Ecrire
-from .parse_lire import Parse_Lire
-from .parse_si import Parse_Si
-from .parse_cas import Parse_Cas
-from .parse_pour import Parse_Pour
-from .parse_tant_que import Parse_Tant_Que
-from .parse_repeter import Parse_Repeter
-from .parse_ou import Parse_Ou_Expr
-from .parse_et import Parse_Et_Expr
-from .parse_non import Parse_Non_Expr
-from .parse_comparaison import Parse_Comparaison
-from .parse_additif import Parse_Additif
-from .parse_multiplicatif import Parse_Multiplicatif
-from .parse_unaire import Parse_Unaire
-from .parse_primaire import Parse_Primaire
+#inchangé
+from .parse_structure import Parse_Structure
+#algorithme, fonction, procedure, parametres
+from .parse_declarations import Parse_Declarations
+#declaration, constante, variable
+from .parse_instructions import Parse_Instructions
+#instruction, affectation, ecrire, lire
+from .parse_controle import Parse_Controle
+#si, cas, pour, tant_que, repeter
+from .parse_logique import Parse_Logique
+#ou, et, non, comparaison
+from .parse_arithmetique import Parse_Arithmetique
+#additif, multiplicatif, unaire, puissance, primaire
