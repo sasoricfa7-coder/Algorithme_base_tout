@@ -15,3 +15,11 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 from .interpreteur import Interpreteur
+from .interpreteur_base import Interpreteur_Base
+from .interpreteur_tableaux import Interpreteur_Tableaux
+from .interpreteur_expressions import Interpreteur_Expressions
+from .interpreteur_declarations import Interpreteur_Declarations
+from .interpreteur_affectations import Interpreteur_Affectations
+from .interpreteur_controle import Interpreteur_Controle
+from .interpreteur_io import Interpreteur_IO
+from .interpreteur_appels import Interpreteur_Appels

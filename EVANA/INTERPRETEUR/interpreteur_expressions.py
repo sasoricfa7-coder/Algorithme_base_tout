@@ -1,0 +1,168 @@
+from INTERPRETEUR.interpreteur_base import SignalRetour
+from UTILS.environnement import Environnement
+from TYPES_CREER.__parseur import *
+
+class Interpreteur_Expressions:
+
+    def evaluer_expression(self, un_cas):
+        if isinstance(un_cas, (Nombre, ChaineCaractere, Caractere, Booleen)):
+            if isinstance(un_cas, Booleen):
+                return False if un_cas.valeur == "faux" or un_cas.valeur is False else True
+            return un_cas.valeur
+
+        if isinstance(un_cas, Identifiant):
+            return self.env_courant.obtenir(un_cas.nom, un_cas.ligne)
+
+        if isinstance(un_cas, OperationBinaire):
+            gauche = self.evaluer_expression(un_cas.gauche)
+            droite = self.evaluer_expression(un_cas.droite)
+            return self.operation_binaire(gauche, droite, un_cas.operateur, un_cas.ligne)
+
+        if isinstance(un_cas, OperationUnaire):
+            operande = self.evaluer_expression(un_cas.operande)
+            if un_cas.operateur == "-":
+                return -operande
+            elif un_cas.operateur == "+":
+                return operande
+            elif un_cas.operateur == "non":
+                return not operande
+            return not operande
+
+        if isinstance(un_cas, AppelFonction):
+            if un_cas.nom in ("racine", "sqrt"): # C'est exprès
+                valeur = self.evaluer_expression(un_cas.arguments[0])
+                if not isinstance(valeur, (int, float)):
+                    self.gestion_erreur("L'argument de 'racine' doit être un nombre.", un_cas.ligne)
+                if valeur < 0:
+                    self.gestion_erreur("Impossible de calculer la racine carrée d'un nombre négatif.", un_cas.ligne)
+                import math
+                return math.sqrt(valeur)
+
+            if un_cas.nom in Fonctions_Bases:
+                valeur = self.evaluer_expression(un_cas.arguments[0])
+                try:
+                    match (un_cas.nom):
+                        case "entier": valeur_retour = int(valeur)
+                        case "reel": valeur_retour = float(valeur)
+                        case "chaine": valeur_retour = str(valeur)
+                        case _: self.gestion_erreur(
+                            f"{un_cas.nom} : convertion non pris en charge",
+                            un_cas.ligne,
+                        )
+
+                    return valeur_retour
+                except:
+                    self.gestion_erreur(
+                        f"Impossible de convertir {valeur} en {un_cas.nom}",
+                        un_cas.ligne,
+                    )
+
+            if un_cas.nom not in self.fonctions:
+                try:
+                    tableau = self.env_courant.obtenir(un_cas.nom, un_cas.ligne)
+                except:
+                    self.gestion_erreur(f"'{un_cas.nom}' n'est ni une fonction ni un tableau", un_cas.ligne)
+
+                if not isinstance(tableau, list):
+                    self.gestion_erreur(f"La variable '{un_cas.nom}' n'est pas un tableau. Impossible d'utiliser des parenthèses.", un_cas.ligne)
+            
+                indices = [self.evaluer_expression(arg) for arg in un_cas.arguments]
+                return self.lire_tableau(tableau, indices, un_cas.ligne)
+
+            noeud: Fonction = self.fonctions[un_cas.nom]
+            arguments = []
+            valeur_retour = ""
+            for arg in un_cas.arguments:
+                arguments.append(self.evaluer_expression(arg))
+            ancien_env = self.env_courant
+            env_fonction = Environnement(parent=None)
+            self.env_courant = env_fonction
+
+            for parametre, arg in zip(noeud.parametres, arguments):
+                if parametre.est_tableau and isinstance(arg, list):
+                    arg = self.copie_profonde(arg)
+                # ✅ Promotion entier → reel à l'entrée de la fonction
+                if parametre.type == "reel" and isinstance(arg, int) and not isinstance(arg, bool):
+                    arg = float(arg)
+                self.env_courant.definir(parametre.nom, arg)
+
+            for decl in noeud.declarations:
+                self.executer_instruction(decl)
+
+            try:
+                for inst in noeud.corps:
+                    self.executer_instruction(inst)
+            except SignalRetour as e:
+                valeur_retour = e.valeur
+                if noeud.type_retour == "reel" and isinstance(valeur_retour, int) and not isinstance(valeur_retour, bool):
+                    valeur_retour = float(valeur_retour)
+
+            self.env_courant = ancien_env
+            return valeur_retour
+
+        if isinstance(un_cas, Indexation):
+            tableau = self.env_courant.obtenir(un_cas.nom, un_cas.ligne)
+
+            if not isinstance(tableau, list):
+                self.gestion_erreur(f"La variable '{un_cas.nom}' n'est pas un tableau, impossible d'utiliser des paranthèses.", un_cas.ligne)
+            indices = [self.evaluer_expression(idx) for idx in un_cas.indices]
+            for idx in indices:
+                if not isinstance(idx, int):
+                    self.gestion_erreur(f"{un_cas.nom} : les indices d'un tableau doivent toujours être des entiers.", un_cas.ligne)
+            return self.lire_tableau(tableau, indices, un_cas.ligne)
+
+        else:
+            self.gestion_erreur("Cas inconnu", un_cas.ligne)
+
+    def verifie_zero(self, droite, ligne: int = -1) -> None:
+        if droite == 0 or droite == 0.0:
+            self.gestion_erreur("Division par zéro détectée à l'exécution", ligne)
+
+    def diviser_entier(self, gauche, droite):
+        """Division entière par troncature vers zéro."""
+        quotient = abs(gauche) // abs(droite)
+        return int(quotient) if (gauche >= 0) == (droite > 0) else -int(quotient)
+
+    def operation_binaire(self, gauche, droite, operateur, ligne: int = -1):
+        match operateur:
+            case "+": resultat = gauche + droite
+            case "-": resultat = gauche - droite
+            case "*": resultat = gauche * droite
+            case "/": 
+                self.verifie_zero(droite, ligne)
+                try:
+                    resultat = gauche / droite
+                except OverflowError:
+                    self.gestion_erreur(
+                        "Résultat de la division trop grand pour être représenté en réel // Division result too large for a real",
+                        ligne,
+                    )
+            case "^":
+                if gauche < 0 and isinstance(droite, float) and not droite.is_integer():
+                    self.gestion_erreur("Puissance impossible : base négative avec un exposant non entier // Negative base with a non-integer exponent", ligne)
+                if gauche == 0 and droite < 0:
+                    self.gestion_erreur("Division par zéro détectée à l'exécution (0 puissance négative) // Division by zero (0 to a negative power)", ligne)
+                if isinstance(gauche, int) and isinstance(droite, int) and abs(gauche) > 1 and droite > 20_000:
+                    self.gestion_erreur("Résultat de la puissance trop grand // Power result too large", ligne)
+                try:
+                    resultat = gauche ** droite
+                except OverflowError:
+                    self.gestion_erreur("Résultat trop grand pour être représenté // Result too large to represent", ligne)
+
+            case "div":
+                self.verifie_zero(droite, ligne)
+                resultat = self.diviser_entier(gauche, droite)
+            case "mod":
+                self.verifie_zero(droite, ligne)
+                resultat = gauche - droite * self.diviser_entier(gauche, droite)
+
+            case "=": resultat = gauche == droite
+            case "<": resultat = gauche < droite
+            case "<=": resultat = gauche <= droite
+            case ">": resultat = gauche > droite
+            case ">=": resultat = gauche >= droite
+            case "<>": resultat = gauche != droite
+            case "et": resultat = gauche and droite
+            case "ou": resultat = gauche or droite
+        return resultat
+
