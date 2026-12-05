@@ -1,0 +1,67 @@
+%
+Un Algorithme qui prend une equation dans R³
+et trouve x , y et z
+%
+
+Algorithme EquR³
+
+fonction calculateur_discriminant(
+	a: réel,
+	b: réel,
+	c: réel,
+
+	a_: réel,
+	b_: réel,
+	c_: réel,
+
+	a__: réel,
+	b__: réel,
+	c__: réel,
+): réel
+
+debut
+	Retourne (a * b_ * c__ + b * c_ * a__ + c * a_ * b__) - (a__ * b_ * c + b__ * c_ * a + c__ * a_ * b)
+fin
+
+variables
+a, b, c, p: réel
+a_, b_, c_, q: réel % _ pour dire ' (prime)%
+a__, b__, c__, r: réel
+D, Dx, Dy, Dz: réel
+x, y, z: réel
+
+debut
+	Ecrire("=== Programme de resolution de système dans R³ === Methode : Cramer ")
+
+	Ecrire("La première equation : ax + by + cz = P")
+	Ecrire("Entrez succesivement a, b, c, P : ")
+	Lire(a, b, c, p)
+
+	Ecrire("La Deuxième equation : a'x + b'y + c'z = q")
+	Ecrire("Entrez succesivement a', b', c', q : ")
+	Lire(a_, b_, c_, q)
+
+	Ecrire("La troisième equation : a''x + b''y + c''z = r")
+	Ecrire("Entrez succesivement a'', b'', c'', r : ")
+	Lire(a__, b__, c__, r)
+
+	D <-- calculateur_discriminant(a, b, c, a_, b_, c_, a__, b__, c__)
+	Si D <> 0 alors
+		Dx <-- calculateur_discriminant(p, b, c, q, b_, c_, r, b__, c__)
+		Dy <-- calculateur_discriminant(a, p, c, a_, q, c_, a__, r, c__)
+		Dz <-- calculateur_discriminant(a, b, p, a_, b_, q, a__, b__, r)
+
+		Si (D * (Dx div D)) <> Dx ou (D * (Dy div D)) <> Dy ou (D * (Dz div D)) <> Dz alors
+			Ecrire("SR³ = {(", Dx,"/",D ,";", Dy, "/", D,";", Dz, "/", D, ")}")
+		Sinon
+			x <-- Dx/D
+			y <-- Dy/D
+			z <-- Dz/D
+			Ecrire("SR³ = {(", x,";", y,";", z, ")}")
+		fin Si
+		
+	Sinon
+		Ecrire("SR³ = {}")
+	fin Si
+	
+fin

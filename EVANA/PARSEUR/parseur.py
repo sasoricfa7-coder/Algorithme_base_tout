@@ -47,6 +47,7 @@ class Parseur(
     def __init__(self, tokens: list[Token]) -> None :
         self.tokens: list[Token] = tokens
         self.position: int = 0
+        self.fonctions_bases = Fonctions_Bases
         self.ast: Algorithme = self.parse_programme()
 
     def parse_programme(self) -> Algorithme:

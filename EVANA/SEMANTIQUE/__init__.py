@@ -15,3 +15,8 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 from .analyseur_semantique import AnalyseurSemantique
+from .semantique_base import semantique_base
+from .semantique_expressions import semantique_expressions
+from .semantique_structure import semantique_structure
+from .semantique_controle import semantique_controle
+from .semantique_instructions import semantique_instructions

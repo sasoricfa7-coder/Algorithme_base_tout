@@ -1,0 +1,185 @@
+from TYPES_CREER.__parseur import *
+from SEMANTIQUE.tables import TableSymboles
+from SEMANTIQUE.symbole import Symbole
+
+class semantique_expressions:
+
+    def contient_identifiant(self, expr) -> bool:
+        """Vérifie si une expression contient un identifiant (variable ou constante)."""
+        if isinstance(expr, Identifiant):
+            return True
+        if isinstance(expr, OperationBinaire):
+            return self.contient_identifiant(expr.gauche) or self.contient_identifiant(expr.droite)
+        if isinstance(expr, OperationUnaire):
+            return self.contient_identifiant(expr.operande)
+        return False
+
+    def obtenir_type_expression(self, expr: Expression, est_condition: bool = False) -> str:
+        if isinstance(expr, Nombre):
+            return "entier" if isinstance(expr.valeur, int) else "reel"
+        elif isinstance(expr, Caractere):
+            return "caractere"
+        elif isinstance(expr, ChaineCaractere):
+            return "chaine"
+        elif isinstance(expr, Booleen):
+            return "booleen"
+        elif isinstance(expr, Identifiant):
+            symbole = self.tables.rechercher(expr.nom, expr.ligne)
+            if not symbole.est_initialise:
+                self.tables.erreur(f"La variable '{expr.nom}' est utilisée avant d'être initialisée 🚫", expr.ligne)
+            symbole.est_utilise = True
+            if not est_condition:
+                symbole.est_consomme = True
+            if symbole.nature == "tableau":
+                return f"tableau {symbole.type}"
+            return symbole.type
+
+        elif isinstance(expr, Indexation):
+            symbole = self.tables.rechercher(expr.nom, expr.ligne)
+
+            if symbole.nature != "tableau":
+                self.tables.erreur(f"La variable '{expr.nom}' est de type '{symbole.type}', ce n'est pas un tableau. Impossible d'utiliser des parenthèses. 🚫", expr.ligne)
+
+            
+            if not symbole.est_initialise:
+                self.tables.erreur(f"Le tableau '{expr.nom}' est utilisé avant d'être initialisé 🚫", expr.ligne)
+
+            symbole.est_utilise = True
+
+            if not est_condition:
+                symbole.est_consomme = True
+
+            for indice in expr.indices:
+                if self.obtenir_type_expression(indice, est_condition) != "entier":
+                    self.tables.erreur("L'indice d'un tableau doit être un entier.", expr.ligne)
+            return symbole.type
+        elif isinstance(expr, AppelFonction):
+            if expr.nom in ("racine", "sqrt"):
+                if len(expr.arguments) != 1:
+                    self.tables.erreur("La fonction 'racine/sqrt' prend exactement un argument.", expr.ligne)
+                type_arg = self.obtenir_type_expression(expr.arguments[0])
+
+                if type_arg not in ("entier", "reel"):
+                    self.tables.erreur(f"L'argument de 'racine' doit être numérique, pas '{type_arg}'.", expr.ligne)
+
+                return "reel"
+
+            if expr.nom in Fonctions_Bases:
+                if len(expr.arguments) != 1:
+                    self.tables.erreur(f"La fonction '{expr.nom}' prend exactement un argument.", expr.ligne)
+                type_arg = self.obtenir_type_expression(expr.arguments[0])
+
+                return expr.nom
+
+            symbole = self.tables.rechercher(expr.nom, expr.ligne)
+            symbole.est_utilise = True
+
+            # ✅ CAS 1 : C'est un tableau → c'est une indexation
+            if symbole.nature == "tableau":
+                for arg in expr.arguments:
+                    if self.obtenir_type_expression(arg, est_condition=False) != "entier":
+                        self.tables.erreur(f"L'indice du tableau '{expr.nom}' doit être un entier.", expr.ligne)
+                return symbole.type
+
+            # ✅ CAS 2 : C'est une fonction → c'est un appel
+            if symbole.nature == "fonction":
+                types_args = [self.obtenir_type_expression(arg, est_condition=False) for arg in expr.arguments]
+                if len(types_args) != len(symbole.parametres):
+                    self.tables.erreur(f"La fonction '{expr.nom}' attend {len(symbole.parametres)} argument(s), mais en reçoit {len(types_args)} // Function '{expr.nom}' expects {len(symbole.parametres)} argument(s), got {len(types_args)} 🚫", expr.ligne)
+                for position, (recu, attendu) in enumerate(zip(types_args, symbole.parametres), start=1):
+                    if recu != attendu and not (recu == "entier" and attendu == "reel"):
+                        self.tables.erreur(f"Argument {position} de '{expr.nom}' : type '{attendu}' attendu, '{recu}' reçu // Argument {position} of '{expr.nom}': expected '{attendu}', got '{recu}' 🚫", expr.ligne)
+                return symbole.type
+
+            self.tables.erreur(f"'{expr.nom}' n'est ni une fonction ni un tableau. Impossible d'utiliser des parenthèses. 🚫", expr.ligne)
+
+        elif isinstance(expr, OperationBinaire):
+            type_g = self.obtenir_type_expression(expr.gauche, est_condition)
+            if expr.operateur in ("/", "div", "mod"):
+                if isinstance(expr.droite, Nombre) and expr.droite.valeur == 0:
+                    self.tables.erreur("Division par zéro détectée à la compilation // Division by zero at compile time 🚫", expr.ligne)
+            type_d = self.obtenir_type_expression(expr.droite, est_condition)
+            
+            if expr.operateur in ("=", "<>", "<", ">", "<=", ">="):
+                numeriques = ("entier", "reel")
+                textes = ("caractere", "chaine")
+                if type_g.startswith("tableau") or type_d.startswith("tableau"):
+                    self.tables.erreur("Un tableau ne peut pas être comparé directement : comparez ses éléments // An array cannot be compared directly 🚫", expr.ligne)
+                memes_familles = (type_g in numeriques and type_d in numeriques) or (type_g in textes and type_d in textes) or type_g == type_d
+                if not memes_familles:
+                    self.tables.erreur(f"Comparaison impossible entre '{type_g}' et '{type_d}' // Cannot compare '{type_g}' with '{type_d}' 🚫", expr.ligne)
+                if expr.operateur in ("<", ">", "<=", ">=") and type_g == "booleen":
+                    self.tables.erreur("Les opérateurs <, >, <= et >= ne s'appliquent pas aux booléens // Ordering operators do not apply to booleans 🚫", expr.ligne)
+                return "booleen"
+
+            elif expr.operateur in ("et", "ou"):
+                if type_g != "booleen" or type_d != "booleen":
+                    self.tables.erreur(f"Les opérateurs 'et'/'ou' exigent des booléens, pas '{type_g}' et '{type_d}'.", expr.ligne)
+                return "booleen"
+
+            elif expr.operateur in ("+", "-", "*", "/", "div", "mod", "^"):
+                if type_g not in ("entier", "reel") or type_d not in ("entier", "reel"):
+                    self.tables.erreur(f"L'opérateur '{expr.operateur}' exige deux nombres, pas '{type_g}' et '{type_d}' // Operator '{expr.operateur}' requires two numbers 🚫", expr.ligne)
+                if expr.operateur == "/":
+                    return "reel"
+                if expr.operateur in ("div", "mod"):
+                    return "entier"
+                return "entier" if type_g != "reel" and type_d != "reel" else "reel"
+
+        elif isinstance(expr, OperationUnaire):
+            type_op = self.obtenir_type_expression(expr.operande, est_condition)
+            if expr.operateur == "non":
+                if type_op != "booleen":
+                    self.tables.erreur("L'opérateur 'non' s'applique uniquement à un booléen.", expr.ligne)
+                return "booleen"
+            if type_op not in ("entier", "reel"):
+                self.tables.erreur(f"L'opérateur unaire '{expr.operateur}' exige un nombre, pas '{type_op}' // Unary '{expr.operateur}' requires a number 🚫", expr.ligne)
+            return type_op
+        
+        self.tables.erreur("Inconnu", expr.ligne)
+
+    def simplifier(self, expr: Expression) -> Expression:
+        if isinstance(expr, OperationUnaire):
+            if expr.operateur == "+":
+                return self.simplifier(expr.operande)
+
+            if expr.operateur == "-" and isinstance(expr.operande, OperationUnaire) and expr.operande.operateur == "-":
+                return self.simplifier(expr.operande.operande)
+
+            if expr.operateur == "-" and isinstance(expr.operande, OperationUnaire):
+                return self.simplifier(expr.operande)
+
+            return OperationUnaire(expr.operateur, self.simplifier(expr.operande))
+
+        if isinstance(expr, OperationBinaire):
+            return OperationBinaire(expr.operateur, self.simplifier(expr.gauche), self.simplifier(expr.droite))
+
+        return expr
+
+    def est_tautologie(self, condition) -> bool:
+        if not isinstance(condition, OperationBinaire):
+            return False
+        if condition.operateur not in ("=", "<=", ">=", "<", ">", "<>"):
+            return False
+
+        if condition.operateur in ("=", "<=", ">=", "<", ">", "<>"):
+            gauche_simplifier = self.simplifier(condition.gauche)
+            droite_simplifier = self.simplifier(condition.droite)
+
+            if droite_simplifier == gauche_simplifier:
+                return True
+
+        return False
+
+    def verifier_pas_tautologie(self, condition):
+        if self.est_tautologie(condition) :
+            self.tables.erreur("Comparaison tautologique détectée : les deux côtés sont identiques 🚫", condition.ligne)
+
+    def valeur_constante(self, expr):
+        """Valeur d'un nombre littéral (éventuellement signé : -1), sinon None."""
+        if isinstance(expr, Nombre):
+            return expr.valeur
+        if isinstance(expr, OperationUnaire) and expr.operateur in ("+", "-") and isinstance(expr.operande, Nombre):
+            return -expr.operande.valeur if expr.operateur == "-" else expr.operande.valeur
+        return None
+

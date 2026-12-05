@@ -1,0 +1,10 @@
+%
+Tester la soliditer du caractère d'echappement pour les commentaires
+%
+Algorithme test
+
+debut
+	Ecrire("Succès")
+	%100\%
+	%
+fin

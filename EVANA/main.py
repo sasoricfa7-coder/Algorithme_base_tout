@@ -69,3 +69,10 @@ except EOFError:
     print("\n\033[1m\033[93mFin de la saisie (Ctrl+D) // End of input\033[0m")
     stopper(130)
 
+except OverflowError:
+    erreur(
+        "Résultat numérique trop grand pour être représenté. "
+        "Vérifiez vos calculs (division, puissance, multiplication) // "
+        "Numeric result too large to be represented. "
+        "Check your computations (division, power, multiplication) 🚫"
+    )

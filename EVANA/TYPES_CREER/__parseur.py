@@ -30,6 +30,13 @@ LES_TYPES_PRIS: tuple[str, ...] = (
     "booleen",
 )
 
+Fonctions_Bases = {
+    "entier",
+    "reel",
+    "chaine",
+}
+
+
 @dataclass
 class Algorithme:
     nom: str

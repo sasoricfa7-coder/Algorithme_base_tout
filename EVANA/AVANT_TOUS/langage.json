@@ -50,6 +50,8 @@
 		"chaine des caractères",
 		"chaine des caractère",
 		"pas",
+		"bool",
+		"bools",
 		"tant que",
 		"faire"
 	],
@@ -58,7 +60,7 @@
 	"operateurs_arihmetiques" : ["+", "-", "*", "/", "^", "mod", "div"],
 	"valeur_booleen" : ["vrai", "faux"],
 	"operateurs_affectation" : ["←", "<--"],
-	"commentaire" : ["%"],
+	"commentaire" : ["%", "#"],
 	"separateur" : [","],
 	"declaration_type" : [":"],
 
@@ -70,6 +72,8 @@
 		"entiers":     "entier",
 		"jusqua" : "jusqu'a",
 		"reels":       "reel",
+		"bools": "booleen",
+		"bool": "booleen",
 		"booleens":    "booleen",
 		"chaines":     "chaine",
 		"caracteres":  "caractere",

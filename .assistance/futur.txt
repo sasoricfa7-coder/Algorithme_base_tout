@@ -1,5 +1,8 @@
 NB: Decision : toute nos librairies et ecosystème nouveau sera ecrit en EVA pure.
 
+Demander a Claude de me créer un plugin Micro car c'est mon editeur principal afin que mon langage est
+une coloration syntaxique suivant le modèle Notepad que Hassan El Bahi a créer
+
 Ajouter la caractère d'echappement comme \ mais on peut trouver mieux
 par exemple ca nous servira dans un commentaire de faire %
 

@@ -33,6 +33,13 @@ class AideLexer:
         self.ligne += 1
         self.index += 1
 
+    def commentaire_ligne(self) -> None:
+        """Ignore tout jusqu'à la fin de la ligne (#)."""
+        while self.index_Error() and self.code_source[self.index] != "\n":
+            self.index += 1
+        # On ne consomme pas le \n : c'est retour_ligne() qui le fera
+
+
     #---------------------------------------------------------------------------------------------
     def commentaire(self) -> None:
         self.index += 1
@@ -42,6 +49,9 @@ class AideLexer:
         ):
             if self.code_source[self.index] == "\n":
                 self.ligne += 1
+
+            if self.code_source[self.index] == "\\":
+                self.index += 1 #Pour echaper et avoir % dans les commentaires
             self.index += 1
         
         # ✅ Si on n'a PAS trouvé le délimiteur fermant → erreur
@@ -151,7 +161,7 @@ class AideLexer:
         index_depart: int = self.index
         valeur_un: str = self.code_source[self.index]
         self.index += 1
-
+    
         if self.index_Error():
             valeur_deux: str = valeur_un + self.code_source[self.index]
             valide, type_ = self.verificateur(valeur_deux)
@@ -159,16 +169,17 @@ class AideLexer:
                 self.index += 1
                 self.token_append(type_, valeur_deux)
                 return
-
-            if self.index_Error(1):#bizare ici je dit valeur_deux + self.code_source[self.index] or
-                #quand valeur_deux je l'ai créer je n'ai plus bouger l'index
-                valeur_trois: str = valeur_deux + self.code_source[self.index + 1]
+    
+            # ✅ Pour tester un symbole à 3 caractères, il faut avancer l'index
+            self.index += 1
+            if self.index_Error():
+                valeur_trois: str = valeur_deux + self.code_source[self.index]
                 valide, type_ = self.verificateur(valeur_trois)
                 if valide:
-                    self.index += 2
+                    self.index += 1
                     self.token_append(type_, self.le_json["normalisation"][valeur_trois])
                     return
-
+    
         # fallback 1 caractère
         self.index = index_depart + 1
         valide, type_ = self.verificateur(valeur_un)

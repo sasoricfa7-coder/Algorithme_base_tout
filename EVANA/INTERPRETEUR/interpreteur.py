@@ -15,6 +15,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 from __future__ import annotations
+from TYPES_CREER.__parseur import Fonctions_Bases
 import math
 from UTILS.environnement import Environnement
 from UTILS.erreur import erreur
@@ -149,8 +150,6 @@ class Interpreteur:
 
         if isinstance(un_cas, AppelFonction):
             if un_cas.nom in ("racine", "sqrt"): # C'est exprès
-                if len(un_cas.arguments) != 1:
-                    self.gestion_erreur("La fonction 'racine' prend exactement un argument.", un_cas.ligne)
                 valeur = self.evaluer_expression(un_cas.arguments[0])
                 if not isinstance(valeur, (int, float)):
                     self.gestion_erreur("L'argument de 'racine' doit être un nombre.", un_cas.ligne)
@@ -158,6 +157,25 @@ class Interpreteur:
                     self.gestion_erreur("Impossible de calculer la racine carrée d'un nombre négatif.", un_cas.ligne)
                 import math
                 return math.sqrt(valeur)
+
+            if un_cas.nom in Fonctions_Bases:
+                valeur = self.evaluer_expression(un_cas.arguments[0])
+                try:
+                    match (un_cas.nom):
+                        case "entier": valeur_retour = int(valeur)
+                        case "reel": valeur_retour = float(valeur)
+                        case "chaine": valeur_retour = str(valeur)
+                        case _: self.gestion_erreur(
+                            f"{un_cas.nom} : convertion non pris en charge",
+                            un_cas.ligne,
+                        )
+
+                    return valeur_retour
+                except:
+                    self.gestion_erreur(
+                        f"Impossible de convertir {valeur} en {un_cas.nom}",
+                        un_cas.ligne,
+                    )
 
             if un_cas.nom not in self.fonctions:
                 try:
@@ -183,7 +201,11 @@ class Interpreteur:
             for parametre, arg in zip(noeud.parametres, arguments):
                 if parametre.est_tableau and isinstance(arg, list):
                     arg = self.copie_profonde(arg)
+                # ✅ Promotion entier → reel à l'entrée de la fonction
+                if parametre.type == "reel" and isinstance(arg, int) and not isinstance(arg, bool):
+                    arg = float(arg)
                 self.env_courant.definir(parametre.nom, arg)
+
             for decl in noeud.declarations:
                 self.executer_instruction(decl)
 
@@ -192,6 +214,8 @@ class Interpreteur:
                     self.executer_instruction(inst)
             except SignalRetour as e:
                 valeur_retour = e.valeur
+                if noeud.type_retour == "reel" and isinstance(valeur_retour, int) and not isinstance(valeur_retour, bool):
+                    valeur_retour = float(valeur_retour)
 
             self.env_courant = ancien_env
             return valeur_retour
@@ -226,7 +250,13 @@ class Interpreteur:
             case "*": resultat = gauche * droite
             case "/": 
                 self.verifie_zero(droite, ligne)
-                resultat = gauche / droite
+                try:
+                    resultat = gauche / droite
+                except OverflowError:
+                    self.gestion_erreur(
+                        "Résultat de la division trop grand pour être représenté en réel // Division result too large for a real",
+                        ligne,
+                    )
             case "^":
                 if gauche < 0 and isinstance(droite, float) and not droite.is_integer():
                     self.gestion_erreur("Puissance impossible : base négative avec un exposant non entier // Negative base with a non-integer exponent", ligne)
@@ -308,6 +338,9 @@ class Interpreteur:
         elif isinstance(inst, Affectation):
             valeur = self.evaluer_expression(inst.valeur)
             nom = inst.cible.nom
+
+            if self.tout_type.get(nom) == "reel" and isinstance(valeur, int):
+                valeur = float(valeur)
             
             # ✅ Compatibilité Hassan El Bahi : "a" (chaine de 1) affecté à un caractere
             if isinstance(inst.valeur, ChaineCaractere) and len(inst.valeur.valeur) == 1:
@@ -449,6 +482,9 @@ class Interpreteur:
             for parametre, arg in zip(procedure.parametres, arguments):
                 if parametre.est_tableau and isinstance(arg, list):
                     arg = self.copie_profonde(arg)
+
+                if parametre.type == "reel" and isinstance(arg, int) and not isinstance(arg, bool):
+                    arg = float(arg)
                 self.env_courant.definir(parametre.nom, arg)
 
             for decl in procedure.declarations:

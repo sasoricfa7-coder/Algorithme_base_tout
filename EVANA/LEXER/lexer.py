@@ -69,8 +69,11 @@ class Lexer(AideLexer):
             elif caractere == "\n":
                 self.retour_ligne()
 
-            elif caractere in self._commentaire:
+            elif caractere == "%":
                 self.commentaire()
+
+            elif caractere == "#":
+                self.commentaire_ligne()
 
             elif caractere == "'":
                 self.un_seul_caractere()

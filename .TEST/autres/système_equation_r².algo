@@ -1,0 +1,54 @@
+%
+Un Algorithme qui prend une equation dans R²
+et trouve x et y 
+%
+
+Algorithme EquR²
+
+%fonction calculateur_discriminant(a: réel, b: réel, a_: réel, b_: réel): réel%
+fonction calculateur_discriminant(
+	a: réel,
+	b: réel,
+
+	a_: réel,
+	b_: réel,
+): réel
+
+debut
+	Retourne a * b_ - a_ * b
+fin
+
+variables
+a, b, c: réel
+a_, b_, c_: réel
+D, Dx, Dy: réel
+x, y: réel
+
+debut
+	Ecrire("=== Programme de resolution de système dans R² === Methode : Cramer ")
+	Ecrire("La première equation : ax + by = c")
+	Ecrire("Entrez succesivement a, b et c : ")
+	Lire(a, b, c)
+
+	Ecrire("La second equation : a'x + b'y = c'")
+	Ecrire("Entrez succesivement a', b' et c': ")
+	Lire(a_, b_, c_)
+
+	D <-- calculateur_discriminant(a, b, a_, b_)
+	Si D <> 0 alors
+		Dx <-- calculateur_discriminant(c, b, c_, b_)
+		Dy <-- calculateur_discriminant(a, c, a_, c_)
+
+		Si (D * (Dx div D)) <> Dx ou (D * (Dy div D)) <> Dy alors
+			Ecrire("SR² = {(", Dx,"/",D ,";", Dy, "/", D, ")}")
+		Sinon
+			x <-- Dx/D
+			y <-- Dy/D
+			Ecrire("SR² = {(", x,";", y, ")}")
+		fin Si
+		
+	Sinon
+		Ecrire("SR² = {}")
+	fin Si
+	
+fin

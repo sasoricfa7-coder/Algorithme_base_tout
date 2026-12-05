@@ -1,0 +1,129 @@
+from TYPES_CREER.__parseur import *
+from SEMANTIQUE.tables import TableSymboles
+from SEMANTIQUE.symbole import Symbole
+
+class semantique_instructions:
+
+    def visiter_affectation(self, instruction: Affectation) -> None:
+        symbole: Symbole = self.tables.rechercher(instruction.cible.nom, instruction.ligne)
+        symbole.est_utilise = True   # ✅ la cible d'une affectation est "utilisée"
+
+        if symbole.est_verrouille:
+            self.tables.erreur(f"Impossible de modifier '{symbole.nom}' car c'est l'indice d'une boucle 'pour' en cours d'exécution.", instruction.ligne)
+
+        if symbole.nature == "procedure":
+            self.tables.erreur(f"On ne peut pas affecter une procédure vu qu'elle ne retourne rien : {symbole.nom}", instruction.ligne)
+
+        if symbole.nature == "tableau" and not isinstance(instruction.cible, Indexation):
+            # ✅ Exception : T ← f(...) où f retourne un tableau
+            if not isinstance(instruction.valeur, AppelFonction):
+                self.tables.erreur(f"L'affectation globale du tableau '{symbole.nom}' est interdite. Vous devez copier les éléments un par un.", instruction.ligne)
+
+        if symbole.est_constante:
+            self.tables.erreur("Une constante est immuable donc par conséquent affectation impossible.", instruction.ligne)
+
+        # Interdiction de l'affectation d'une variable à elle-même (ex: x <- x)
+        if isinstance(instruction.cible, Identifiant) and isinstance(instruction.valeur, Identifiant):
+            if instruction.cible.nom == instruction.valeur.nom:
+                self.tables.erreur(f"Réaffectation d'une variable à elle-même interdite : '{instruction.cible.nom} <- {instruction.valeur.nom}' n'a pas de sens 🚫", instruction.ligne)
+
+        # Interdiction de la réaffectation d'un élément de tableau à lui-même (ex: T(i) <- T(i))
+        if isinstance(instruction.cible, Indexation) and isinstance(instruction.valeur, Indexation):
+            if instruction.cible.nom == instruction.valeur.nom and instruction.cible.indices == instruction.valeur.indices:
+                self.tables.erreur(f"Réaffectation de l'élément de tableau à lui-même interdite : '{instruction.cible.nom}' 🚫", instruction.ligne)
+
+        if isinstance(instruction.cible, Indexation):
+
+            if symbole.nature != "tableau":
+                self.tables.erreur(f"La variable '{instruction.cible.nom}' est de type '{symbole.type}', ce n'est pas un tableau. Impossible d'utiliser des parenthèses. 🚫", instruction.ligne)
+
+            
+            self.visiter_indexation_statique(symbole, instruction.cible)
+            if len(instruction.cible.indices) != symbole.nb_dimensions:
+                self.tables.erreur(f"Le tableau '{symbole.nom}' attend {symbole.nb_dimensions} dimension(s), mais {len(instruction.cible.indices)} ont été fournies.", instruction.ligne)
+            for indice in instruction.cible.indices:
+                if self.obtenir_type_expression(indice) != "entier":
+                    self.tables.erreur("L'indice d'un tableau doit être de type entier.", instruction.ligne)
+
+        type_affecte = self.obtenir_type_expression(instruction.valeur)
+        
+        # Le type "cible" dépend de ce qu'on affecte
+        if isinstance(instruction.cible, Indexation):
+            type_cible = symbole.type
+        else:
+            type_cible = f"tableau {symbole.type}" if symbole.nature == "tableau" else symbole.type
+        
+        # ✅ Compatibilité Hassan El Bahi : "a" (chaine de 1) affecté à un caractere
+        if type_cible == "caractere" and type_affecte == "chaine":
+            if isinstance(instruction.valeur, ChaineCaractere) and len(instruction.valeur.valeur) == 1:
+                pass  # accepté
+            else:
+                self.tables.erreur(
+                    f"Type incompatible : impossible d'affecter un '{type_affecte}' à une variable de type '{type_cible}'.",
+                    instruction.ligne
+                )
+        elif type_cible != type_affecte:
+            if not (type_cible == "reel" and type_affecte == "entier"):
+                self.tables.erreur(
+                    f"Type incompatible : impossible d'affecter un '{type_affecte}' à une variable de type '{type_cible}'.",
+                    instruction.ligne
+                )
+        symbole.est_initialise = True
+
+    def visiter_ecrire(self, instruction: Ecrire) -> None:
+        for element in instruction.arguments :
+            type_element = self.obtenir_type_expression(element)
+            if type_element.startswith("tableau"):
+                self.tables.erreur("Impossible d'afficher un tableau entier : affichez ses éléments un par un // Cannot print a whole array: print its elements one by one 🚫", instruction.ligne)
+
+    def visiter_lire(self, instruction: Lire) -> None:
+        for element in instruction.cibles :
+            symbole: Symbole = self.tables.rechercher(element.nom, instruction.ligne)
+            if symbole.est_constante:
+                self.tables.erreur("Impossible de lire dans une constante.", instruction.ligne)
+            if symbole.type == "booleen":
+                self.tables.erreur("On ne peut pas lire un booléen. Veuillez faire une affectation directe.", instruction.ligne)
+            if symbole.est_verrouille:
+                self.tables.erreur(f"Impossible de modifier '{symbole.nom}' via 'lire' car c'est l'indice d'une boucle 'pour' en cours d'exécution. 🚫", instruction.ligne)
+            if isinstance(element, Indexation):
+                for args in element.indices:
+                    self.obtenir_type_expression(args)
+
+            symbole.est_initialise = True
+            symbole.est_lu = True
+
+    def visiter_indexation_statique(self, symbole: Symbole, indexation: Indexation):
+        # Si les indices sont des nombres littéraux et que les dimensions sont connues
+        for i, indice_expr in enumerate(indexation.indices):
+            if isinstance(indice_expr, Nombre) and i < len(symbole.dimensions_statiques):
+                taille_max = symbole.dimensions_statiques[i]
+                if indice_expr.valeur < 0 or indice_expr.valeur > taille_max:
+                    self.tables.erreur(
+                        f"Débordement de tableau détecté à la compilation : "
+                        f"indice {indice_expr.valeur} hors des bornes [1..{taille_max - 1}] pour '{symbole.nom}' 🚫",
+                        symbole.ligne
+                    )
+
+    def visiter_appel_instruction(self, instruction: AppelInstruction) -> None:
+        symbole: Symbole = self.tables.rechercher(instruction.nom, instruction.ligne)
+        if symbole.nature != "procedure":
+            self.tables.erreur(f"L'identifiant '{instruction.nom}' n'est pas une procédure appelable.", instruction.ligne)
+            
+        arguments: list = []
+        for element in instruction.arguments:
+            arguments.append(self.obtenir_type_expression(element))
+
+        if len(arguments) == len(symbole.parametres):
+            for position, (recu, attendu) in enumerate(zip(arguments, symbole.parametres), start=1):
+                if recu != attendu:
+                    # ✅ Promotion entier → reel (comme en C)
+                    if not (recu == "entier" and attendu == "reel"):
+                        self.tables.erreur(
+                            f"Argument {position} de '{instruction.nom}' : type '{attendu}' attendu, '{recu}' reçu // Argument {position} of '{instruction.nom}': expected '{attendu}', got '{recu}' 🚫",
+                            instruction.ligne
+                        )
+        else:
+            self.tables.erreur("Le nombre de paramètre des procedures doivent être egale au nombre passer en paramètre", instruction.ligne)
+        symbole.est_utilise = True
+
+

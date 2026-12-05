@@ -86,5 +86,12 @@ class Parse_Arithmetique:
             expr: Expression = self.parse_expression()
             self.consommer("PAREN_FERMANT")
             return expr
+
+        elif type_token == "mots_cles" and valeur_token in self.fonctions_bases:
+            nom: str = str(valeur_token)
+            self.consommer("mots_cles")
+            les_arguments: list[Expression] = self.parse_arguments()
+            return AppelFonction(nom, les_arguments, token["ligne"])
+            
         else :
             self.erreur(f"Expression inattendue : token '{type_token}' ({valeur_token})")
