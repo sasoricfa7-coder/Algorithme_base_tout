@@ -15,21 +15,46 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-"""fuzz_exos.py -- casse chaque exercice .algo avec des entrées bizarres + détecte les sorties suspectes.
-Usage (depuis la racine du dépôt) :  python3 fuzz_exos.py [dossier_tests]
+"""Fuzzer EVANA — 3 modes.
+
+Usage :
+    python3 lance_test.py -f         # FACILE : les 68 exos nominaux (~30s)
+    python3 lance_test.py -n         # NORMAL : entrées + métier (~2min)
+    python3 lance_test.py -d         # DIFFICILE : tout (~5min)
+
+Options avancées :
+    --echantillon N    # seulement N exos par phase
+    --phase N          # une seule phase (1-6)
+    --rapide           # alias de -f
+    --ultime           # alias de -d
 """
-import os, re, subprocess, sys, glob, importlib.util
+import os, re, sys, glob, random, tempfile, subprocess, importlib.util, time
 from concurrent.futures import ThreadPoolExecutor
 from collections import defaultdict
 
-RACINE = os.path.dirname(os.path.abspath(__file__))   # fonctionne depuis n'importe quel dossier
+RACINE = os.path.dirname(os.path.abspath(__file__))
 EVANA = os.path.join(RACINE, "EVANA")
 TESTS = os.path.join(RACINE, ".TEST")
 TIMEOUT = 5
+TIMEOUT_MUTATION = 3
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 NOMINAL = [6, 3, 8, 2, 5, 4, 7, 9, 1, 10, 12, 3] * 4
 
-BIZARRES = {                      # valeur -> nom du scénario
+# ═══════════════════════════════════════════════════════════════════
+# MODES
+# ═══════════════════════════════════════════════════════════════════
+
+MODES = {
+    "facile":    ["nominal"],
+    "normal":    ["entrees", "metier"],
+    "difficile": ["entrees", "mutations", "limites", "securite", "metier", "aleatoire"],
+}
+
+# ═══════════════════════════════════════════════════════════════════
+# PHASE 1 : ENTRÉES BIZARRES
+# ═══════════════════════════════════════════════════════════════════
+
+BIZARRES = {
     "0": "zero", "1": "un", "-5": "negatif", "-0": "moins_zero", "3.5": "reel",
     "1000000000000000000": "10^18", "9" * 5000: "5000_chiffres",
     "abc": "texte", "": "vide", " 7 ": "espaces", "é": "unicode",
@@ -40,7 +65,234 @@ BIZARRES = {                      # valeur -> nom du scénario
     "-9223372036854775809": "-2^63-1", "0.1": "0.1", "-0.0": "-0.0", "1 2": "deux_nombres", "5\t": "tabulation",
     "\x00": "octet_nul", "x" * 100000: "ligne_100k", "vrai": "vrai", "True": "True", "' OR 1=1 --": "injection",
     "%x%": "pourcent", "<-": "fleche", "\u202e5": "unicode_inverse", "👍": "emoji", "5%": "5pourcent", "∞": "infini",
+    "\r\n": "crlf", "\u2028": "line_sep_unicode", "  ": "deux_espaces", "\t\t": "deux_tabs",
 }
+
+# ═══════════════════════════════════════════════════════════════════
+# PHASE 2 : MUTATIONS DU CODE SOURCE
+# ═══════════════════════════════════════════════════════════════════
+
+MOTS_CLES_A_CORROMPRE = [
+    ("algorithme", "algoritme"), ("debut", "debutt"), ("fin", "finn"),
+    ("variables", "varibles"), ("variable", "variabl"),
+    ("ecrire", "ecrir"), ("lire", "lir"),
+    ("entier", "entierr"), ("reel", "reell"),
+    ("si", "sii"), ("alors", "alor"),
+    ("tant que", "tant k"), ("pour", "pou"), ("repeter", "repete"),
+    ("retourne", "retourn"), ("<--", "<--x"),
+]
+
+CHARS_ALEATOIRES = list("abcdefghijklmnopqrstuvwxyz0123456789<>=+-*/^%#\"'()[]{},:;.!?&|\\`~@$ \t\n\r") + list("éàèùçœæ€£¥©®™")
+
+def mutations_code(code):
+    lignes = code.split("\n")
+    n = len(code)
+    for pct in (5, 10, 25, 50, 75, 90, 99):
+        yield (f"troncature_{pct}pct", code[:n * pct // 100])
+    for _ in range(3):
+        if len(lignes) > 1:
+            idx = random.randint(0, len(lignes) - 1)
+            yield (f"suppr_ligne_{idx}", "\n".join(l for j, l in enumerate(lignes) if j != idx))
+    for _ in range(3):
+        if lignes:
+            idx = random.randint(0, len(lignes) - 1)
+            yield (f"dupl_ligne_{idx}", "\n".join(lignes[:idx+1] + [lignes[idx]] + lignes[idx+1:]))
+    for _ in range(5):
+        if n > 0:
+            idx = random.randint(0, n - 1)
+            c = random.choice(CHARS_ALEATOIRES)
+            yield (f"remplace_{idx}={repr(c)}", code[:idx] + c + code[idx+1:])
+    for _ in range(5):
+        idx = random.randint(0, n)
+        c = random.choice(CHARS_ALEATOIRES)
+        yield (f"insert_{idx}={repr(c)}", code[:idx] + c + code[idx:])
+    for mot, remp in MOTS_CLES_A_CORROMPRE:
+        if mot in code:
+            yield (f"corromp_{mot}", code.replace(mot, remp, 1))
+    yield ("commentaire_ouvert", code + "\n% jamais fermé")
+    yield ("chaine_ouverte", code + '\nEcrire("non fermée')
+    yield ("paren_ouverte", code + "\nEcrire((")
+    yield ("paren_fermee", code + "\nEcrire))")
+    yield ("fin_tant_k", code + "\nfin tant k")
+    yield ("lignes_vides_100", "\n" * 100 + code)
+    yield ("null_byte_milieu", code[:n // 2] + "\x00" + code[n // 2:])
+    yield ("unicode_bidi", code[:n // 2] + "\u202e" + code[n // 2:])
+
+# ═══════════════════════════════════════════════════════════════════
+# PHASE 3 : LIMITES
+# ═══════════════════════════════════════════════════════════════════
+
+CAS_LIMITES = [
+    ("fichier_vide", ""),
+    ("un_char", "a"),
+    ("un_espace", " "),
+    ("un_newline", "\n"),
+    ("que_commentaires", "% rien %\n% rien %\n"),
+    ("algo_sans_corps", "algorithme test\ndebut\nfin\n"),
+    ("algo_sans_debut", "algorithme test\n"),
+    ("algo_sans_fin", "algorithme test\ndebut\nEcrire(1)\n"),
+    ("identifiant_10000", "algorithme " + "a" * 10000 + "\ndebut\nfin\n"),
+    ("identifiant_unicode", "algorithme café_naïve\ndebut\nfin\n"),
+    ("nombre_10000_chiffres", "algorithme test\ndebut\nEcrire(" + "9" * 10000 + ")\nfin\n"),
+    ("chaine_100000", 'algorithme test\ndebut\nEcrire("' + "a" * 100000 + '")\nfin\n'),
+    ("1000_lignes_vides", "\n" * 1000 + "algorithme test\ndebut\nfin\n"),
+    ("1000_debut", "algorithme test\n" + "debut\n" * 1000),
+    ("1000_fin", "algorithme test\n" + "fin\n" * 1000),
+    ("si_imbriques_100", "algorithme test\ndebut\n" + "si vrai alors\n" * 100 + "Ecrire(1)\n" + "fin si\n" * 100 + "fin\n"),
+    ("boucle_infinie", "algorithme test\ndebut\ntant que vrai faire\nEcrire(1)\nfin tant que\nfin\n"),
+    ("recursion_infinie", "algorithme test\nfonction f(): entier\ndebut\nretourne f()\nfin\ndebut\nEcrire(f())\nfin\n"),
+    ("tableau_10_9", "algorithme test\nvariables\ntableau T(1000000000): entier\ndebut\nfin\n"),
+    ("tableau_negatif", "algorithme test\nvariables\ntableau T(-5): entier\ndebut\nfin\n"),
+]
+
+# ═══════════════════════════════════════════════════════════════════
+# PHASE 4 : SÉCURITÉ
+# ═══════════════════════════════════════════════════════════════════
+
+CAS_SECURITE = [
+    ("path_traversal", 'algorithme test\ndebut\nEcrire("../../etc/passwd")\nfin\n'),
+    ("null_byte", 'algorithme test\ndebut\nEcrire("a\x00b")\nfin\n'),
+    ("unicode_bidi", 'algorithme test\ndebut\nEcrire("\\u202e")\nfin\n'),
+    ("format_string", 'algorithme test\ndebut\nEcrire("%s%s%s%s")\nfin\n'),
+    ("shell_injection", 'algorithme test\ndebut\nEcrire("$(rm -rf /)")\nfin\n'),
+    ("sql_injection", 'algorithme test\ndebut\nEcrire("\'; DROP TABLE users; --")\nfin\n'),
+    ("carriage_return", "algorithme test\r\ndebut\r\nEcrire(1)\r\nfin\r\n"),
+    ("bell_char", 'algorithme test\ndebut\nEcrire("\\a")\nfin\n'),
+    ("backspace", 'algorithme test\ndebut\nEcrire("\\b")\nfin\n'),
+]
+
+# ═══════════════════════════════════════════════════════════════════
+# PHASE 5 : MÉTIER EVANA
+# ═══════════════════════════════════════════════════════════════════
+
+CAS_METIER = [
+    # --- div / mod (troncature vers zéro) ---
+    ("div_neg_neg", "algorithme t\ndebut\nEcrire(-5 div -2)\nfin\n", "2"),
+    ("div_neg_pos", "algorithme t\ndebut\nEcrire(-5 div 2)\nfin\n", "-2"),
+    ("div_pos_neg", "algorithme t\ndebut\nEcrire(5 div -2)\nfin\n", "-2"),
+    ("mod_neg_pos", "algorithme t\ndebut\nEcrire(-5 mod 3)\nfin\n", "-2"),
+    ("mod_pos_neg", "algorithme t\ndebut\nEcrire(5 mod -3)\nfin\n", "2"),
+    # --- puissance ---
+    ("puissance_neg", "algorithme t\ndebut\nEcrire(2 ^ -1)\nfin\n", "0.5"),
+    ("puissance_zero_neg", "algorithme t\ndebut\nEcrire(0 ^ -1)\nfin\n", "ERREUR"),
+    ("puissance_neg_frac", "algorithme t\ndebut\nEcrire((-2) ^ 0.5)\nfin\n", "ERREUR"),
+    ("puissance_trop_grand", "algorithme t\ndebut\nEcrire(2 ^ 20000)\nfin\n", "ERREUR"),
+    # --- promotion entier -> reel ---
+    ("promo_affect", "algorithme t\nvariables\nx: reel\ndebut\nx <-- 5\nEcrire(x)\nfin\n", "5.0"),
+    ("promo_arg", "algorithme t\nprocedure p(x: reel)\ndebut\nEcrire(x)\nfin\ndebut\np(5)\nfin\n", "5.0"),
+    ("refus_reel_entier", "algorithme t\nvariables\nx: entier\ndebut\nx <-- 5.5\nfin\n", "ERREUR"),
+    # --- tableaux ---
+    ("tableau_hors_bornes", "algorithme t\nvariables\ntableau T(10): entier\ndebut\nEcrire(T(11))\nfin\n", "ERREUR"),
+    ("tableau_indice_zero", "algorithme t\nvariables\ntableau T(10): entier\ndebut\nEcrire(T(0))\nfin\n", "ERREUR"),
+    ("tableau_1D", "algorithme t\nvariables\ntableau T(10): entier\ndebut\nT(5) <-- 42\nEcrire(T(5))\nfin\n", "42"),
+    # --- récursivité ---
+    ("recursion_mutuelle", "algorithme t\nfonction pair(n: entier): booleen\ndebut\nsi n = 0 alors\nretourne vrai\nsinon\nretourne impair(n - 1)\nfin si\nfin\nfonction impair(n: entier): booleen\ndebut\nsi n = 0 alors\nretourne faux\nsinon\nretourne pair(n - 1)\nfin si\nfin\ndebut\nEcrire(pair(10))\nfin\n", "VRAI"),
+    # --- mots-clés multi-mots ---
+    ("fin_tant_que", "algorithme t\nvariables\ni: entier\ndebut\ni <-- 0\ntant que i < 3 faire\ni <-- i + 1\nfin tant que\nEcrire(i)\nfin\n", "3"),
+    ("fin_si", "algorithme t\ndebut\nsi vrai alors\nEcrire(1)\nfin si\nfin\n", "1"),
+    # --- commentaires ---
+    ("commentaire_echappe", "algorithme t\ndebut\n% 8\\% par an %\nEcrire(1)\nfin\n", "1"),
+    ("commentaire_non_ferme", "algorithme t\ndebut\n% jamais fermé\nfin\n", "ERREUR"),
+    ("commentaire_ligne", "algorithme t\ndebut\n# ligne\nEcrire(1)\nfin\n", "1"),
+    # --- constantes ---
+    ("constante_modif", "algorithme t\nconstante\nPI <-- 3.14\ndebut\nPI <-- 3\nfin\n", "ERREUR"),
+    # --- variables non utilisées ---
+    ("variable_non_utilisee", "algorithme t\nvariables\nx: entier\ndebut\nfin\n", "ERREUR"),
+    # --- tautologie ---
+    ("tautologie", "algorithme t\nvariables\nx: entier\ndebut\nx <-- 5\nsi x = x alors\nEcrire(1)\nfin si\nfin\n", "ERREUR"),
+    # --- division par zéro compile-time ---
+    ("div_zero_compile", "algorithme t\ndebut\nEcrire(5 div 0)\nfin\n", "ERREUR"),
+
+    # ═══════════════════════════════════════════════════════════════
+    # INTERPOLATION
+    # ═══════════════════════════════════════════════════════════════
+    ("interp_simple", "algorithme t\nvariables\nnom: chaine\ndebut\nnom <-- \"Alice\"\nEcrire(\"Hello $nom\")\nfin\n", "Hello Alice"),
+    ("interp_casse", "algorithme t\nvariables\nnom: entier\ndebut\nnom <-- 42\nEcrire(\"$NOM $NoM $nOm\")\nfin\n", "42 42 42"),
+    ("interp_index", "algorithme t\nvariables\ntableau tab(10): entier\ndebut\ntab(3) <-- 42\nEcrire(\"$tab(3)\")\nfin\n", "42"),
+    ("interp_index_expr", "algorithme t\nvariables\ntableau tab(10): entier\ni: entier\ndebut\ni <-- 2\ntab(3) <-- 42\nEcrire(\"$tab(i+1)\")\nfin\n", "42"),
+    ("interp_expr", "algorithme t\nvariables\ni: entier\ndebut\ni <-- 5\nEcrire(\"${i * 2}\")\nfin\n", "10"),
+    ("interp_mixte", "algorithme t\nvariables\nnom: chaine\nage: entier\ndebut\nnom <-- \"Alice\"\nage <-- 30\nEcrire(\"$nom a $age ans\")\nfin\n", "Alice a 30 ans"),
+    ("interp_multi", "algorithme t\nvariables\na: entier\nb: entier\ndebut\na <-- 2\nb <-- 3\nEcrire(\"$a + $b = ${a + b}\")\nfin\n", "2 + 3 = 5"),
+    ("interp_tableau_2D", "algorithme t\nvariables\ntableau m(3, 3): entier\ndebut\nm(1, 2) <-- 777\nEcrire(\"$m(1, 2)\")\nfin\n", "777"),
+    ("interp_appel_fonction", "algorithme t\nfonction doubler(x: entier): entier\ndebut\nretourne x * 2\nfin\ndebut\nEcrire(\"${doubler(5)}\")\nfin\n", "10"),
+
+    # ═══════════════════════════════════════════════════════════════
+    # fin(...) — suffixe
+    # ═══════════════════════════════════════════════════════════════
+    ("fin_vide", "algorithme t\ndebut\nEcrire(\"a\", fin(\"\"))\nfin\n", "a"),
+    ("fin_newline", "algorithme t\ndebut\nEcrire(\"a\", fin(\"\\n\"))\nfin\n", "a"),
+    ("fin_texte", "algorithme t\ndebut\nEcrire(\"a\", \"b\", fin(\"!\"))\nfin\n", "a b!"),
+    ("fin_chaine_var", "algorithme t\nvariables\nsep: chaine\ndebut\nsep <-- \" | \"\nEcrire(\"a\", \"b\", fin(sep))\nfin\n", "a b | "),
+    ("fin_caractere", "algorithme t\ndebut\nEcrire(\"a\", fin('!'))\nfin\n", "a!"),
+    ("fin_entier_refus", "algorithme t\ndebut\nEcrire(\"a\", fin(3))\nfin\n", "ERREUR"),
+    ("fin_reel_refus", "algorithme t\ndebut\nEcrire(\"a\", fin(3.14))\nfin\n", "ERREUR"),
+
+    # ═══════════════════════════════════════════════════════════════
+    # ÉCHAPPEMENTS
+    # ═══════════════════════════════════════════════════════════════
+    ("echap_n", 'algorithme t\ndebut\nEcrire("a\\nb")\nfin\n', "a\nb"),
+    ("echap_t", 'algorithme t\ndebut\nEcrire("a\\tb")\nfin\n', "a\tb"),
+    ("echap_backslash", 'algorithme t\ndebut\nEcrire("C:\\\\Users")\nfin\n', "C:\\Users"),
+    ("echap_quote", 'algorithme t\ndebut\nEcrire("Il a dit \\"Bonjour\\"")\nfin\n', 'Il a dit "Bonjour"'),
+    ("echap_dollar", 'algorithme t\ndebut\nEcrire("Prix : \\$nom")\nfin\n', "Prix : $nom"),
+    ("echap_pourcent", 'algorithme t\ndebut\nEcrire("8\\%")\nfin\n', "8%"),
+    ("echap_inconnu", 'algorithme t\ndebut\nEcrire("a\\xb")\nfin\n', "ERREUR"),
+]
+
+# ═══════════════════════════════════════════════════════════════════
+# PHASE 6 : ALÉATOIRE
+# ═══════════════════════════════════════════════════════════════════
+
+TOKENS_EVANA = [
+    "algorithme", "variables", "constante", "debut", "fin",
+    "si", "alors", "sinon", "pour", "pas", "faire",
+    "tant que", "repeter", "jusqu'a", "cas", "vaut",
+    "ecrire", "lire", "retourne", "tableau",
+    "entier", "reel", "chaine", "caractere", "booleen",
+    "<--", "+", "-", "*", "/", "^", "div", "mod",
+    "=", "<>", "<", ">", "<=", ">=", "et", "ou", "non",
+    "(", ")", ",", ":", "%", "#", "\"", "'",
+    "x", "y", "i", "T", "42", "3.14", "vrai", "faux",
+    "\n", " ", "\t",
+]
+
+def generer_code_aleatoire(longueur=None):
+    n = longueur or random.randint(1, 50)
+    return " ".join(random.choice(TOKENS_EVANA) for _ in range(n))
+
+# ═══════════════════════════════════════════════════════════════════
+# UTILITAIRES
+# ═══════════════════════════════════════════════════════════════════
+
+def lancer_fichier(fichier, entrees, timeout=TIMEOUT):
+    try:
+        p = subprocess.run(
+            [sys.executable, "main.py", fichier], cwd=EVANA, timeout=timeout,
+            input="\n".join(entrees) + ("\n" if entrees else ""),
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        return p.returncode, ANSI.sub("", p.stdout + p.stderr)
+    except subprocess.TimeoutExpired:
+        return 124, "TIMEOUT"
+
+def lancer_code(code, entrees=None, timeout=TIMEOUT_MUTATION):
+    entrees = entrees or []
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".algo", delete=False, encoding="utf-8") as f:
+        f.write(code)
+        nom = f.name
+    try:
+        return lancer_fichier(nom, entrees, timeout)
+    finally:
+        try:
+            os.unlink(nom)
+        except OSError:
+            pass
+
+def pas_de_traceback(sortie):
+    return "Traceback (most recent call last)" not in sortie
+
+def est_erreur_propre(sortie):
+    return "Erreur grave" in sortie or "Interpellation" in sortie
 
 def nb_lire(code):
     sans_com = re.sub(r"%[^%\n]*%?", "", code)
@@ -49,92 +301,339 @@ def nb_lire(code):
 def scenarios(fichier, code):
     n = max(nb_lire(code), 1)
     base = os.path.splitext(fichier)[0] + ".in"
-    nominal = open(base, encoding="utf-8").read().split("\n") if os.path.exists(base) else [str(v) for v in NOMINAL]
+    nominal = (open(base, encoding="utf-8").read().split("\n")
+               if os.path.exists(base) else [str(v) for v in NOMINAL])
     sc = [("nominal", nominal)]
     for val, nom in BIZARRES.items():
         sc.append((f"tout={nom}", [val] * 30))
-    import random                                     # 8 séquences aléatoires reproductibles (graine fixe)
     for graine in range(8):
         rnd = random.Random(graine * 7919 + n)
         pool = list(BIZARRES) + [str(v) for v in NOMINAL]
         sc.append((f"aleatoire#{graine}", [rnd.choice(pool) for _ in range(30)]))
     sc.append(("eof_total", []))
     sc.append(("eof_partiel", nominal[:max(n - 1, 0)]))
-    for k in range(min(n, 4)):                       # une seule saisie piégée à la position k
+    for k in range(min(n, 4)):
         for val in ("abc", "-1", "0", "3.5", "1e999", "9"*30, ""):
             s = list(nominal); s[k] = val
             sc.append((f"lire#{k + 1}={val}", s))
     return sc
 
-def lancer(fichier, entrees):
-    try:
-        p = subprocess.run([sys.executable, "main.py", fichier], cwd=EVANA, timeout=TIMEOUT,
-                           input="\n".join(entrees) + ("\n" if entrees else ""),
-                           capture_output=True, text=True, encoding="utf-8", errors="replace")
-        return p.returncode, ANSI.sub("", p.stdout + p.stderr)
-    except subprocess.TimeoutExpired:
-        return 124, "TIMEOUT"
-
 def verifier_sortie(sortie, code):
-    """Invariants : une sortie correcte n'a jamais ces défauts."""
     pb = []
     corps = re.sub(r"=== .*? ===", "", sortie)
     if re.search(r"\b(nan|inf)\b", corps, re.I):            pb.append("nan/inf affiché")
     if re.search(r"(?<![\w.])-0\.0\b", corps):             pb.append("-0.0 affiché")
     if re.search(r"\d[eE][+-]\d", corps):                  pb.append("notation scientifique")
-    if re.search(r"\b(None|True|False)\b", corps):         pb.append("fuite Python (None/True/False)")
-    if re.search(r"\d+\.\d{13,}", corps):                  pb.append("bruit flottant (0.30000000000000004)")
+    if re.search(r"\b(None|True|False)\b", corps):         pb.append("fuite Python")
+    if re.search(r"\d+\.\d{13,}", corps):                  pb.append("bruit flottant")
     if re.search(r"[\[{]\s*\d", corps) and "[" not in code: pb.append("liste Python affichée")
     return pb
 
-def tester(fichier):
+def charger_ref(fichier):
+    p = os.path.join(TESTS, "refs", os.path.basename(fichier).replace(".algo", ".py"))
+    if not os.path.exists(p):
+        return None
+    spec = importlib.util.spec_from_file_location("ref", p)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m.ref
+
+# ═══════════════════════════════════════════════════════════════════
+# PHASES DE TEST
+# ═══════════════════════════════════════════════════════════════════
+
+def tester_nominal(fichier):
+    """Mode facile : juste l'entrée nominale."""
+    code = open(fichier, encoding="utf-8").read()
+    res = defaultdict(list)
+    ref = charger_ref(fichier)
+    base = os.path.splitext(fichier)[0] + ".in"
+    nominal = (open(base, encoding="utf-8").read().split("\n")
+               if os.path.exists(base) else [str(v) for v in NOMINAL])
+    rc, sortie = lancer_fichier(fichier, nominal)
+
+    if not pas_de_traceback(sortie):
+        res["CRASH_PYTHON"].append(("nominal", sortie.strip().splitlines()[-1][:110]))
+    elif rc == 124:
+        res["TIMEOUT"].append(("nominal", ""))
+    elif rc not in (0, 1, 130):
+        res["CODE_SORTIE_INATTENDU"].append(("nominal", f"rc={rc}"))
+    elif "Erreur grave" in sortie:
+        res["ERREUR_SUR_NOMINAL"].append(("nominal", " ".join(sortie.split())[-110:]))
+    elif ref:
+        attendu = ref(nominal)
+        reel = [l.strip() for l in sortie.splitlines() if l.strip() and not l.startswith("===")]
+        if attendu is not None and [a.strip() for a in attendu] != reel:
+            res["MAUVAIS_RESULTAT"].append(("nominal", f"attendu {attendu[:3]} / obtenu {reel[:3]}"))
+    return fichier, res
+
+def tester_entrees(fichier):
+    """Phase entrées complètes (inclut nominal)."""
     code = open(fichier, encoding="utf-8").read()
     res = defaultdict(list)
     ref = charger_ref(fichier)
     for nom, entrees in scenarios(fichier, code):
-        rc, sortie = lancer(fichier, entrees)
-        if "Traceback" in sortie:
+        rc, sortie = lancer_fichier(fichier, entrees)
+        if not pas_de_traceback(sortie):
             res["CRASH_PYTHON"].append((nom, sortie.strip().splitlines()[-1][:110]))
-        elif rc == 124:
-            # grande valeur saisie = boucle réellement très longue : information, pas un bug
+            continue
+        if rc == 124:
             res["LENT_(info)" if any(m in nom for m in ("10^18", "5000", "2^", "9999999")) else "TIMEOUT"].append((nom, ""))
-        elif "Erreur grave" in sortie:
-            if nom == "nominal": res["ERREUR_SUR_NOMINAL"].append((nom, " ".join(sortie.split())[-110:]))
+            continue
+        if rc not in (0, 1, 130):
+            res["CODE_SORTIE_INATTENDU"].append((nom, f"rc={rc}"))
+        if "Erreur grave" in sortie:
+            if nom == "nominal":
+                res["ERREUR_SUR_NOMINAL"].append((nom, " ".join(sortie.split())[-110:]))
         else:
             for pb in verifier_sortie(sortie, code):
                 res["SUSPECT"].append((nom, pb))
-            if nom == "nominal":                                  # déterminisme
-                rc2, sortie2 = lancer(fichier, entrees)
-                if sortie2 != sortie: res["NON_DETERMINISTE"].append((nom, ""))
-            if ref and nom in ("nominal",):
+            if nom == "nominal":
+                for _ in range(2):
+                    _, sortie2 = lancer_fichier(fichier, entrees)
+                    if sortie2 != sortie:
+                        res["NON_DETERMINISTE"].append((nom, ""))
+                        break
+            if ref and nom == "nominal":
                 attendu = ref(entrees)
                 reel = [l.strip() for l in sortie.splitlines() if l.strip() and not l.startswith("===")]
                 if attendu is not None and [a.strip() for a in attendu] != reel:
                     res["MAUVAIS_RESULTAT"].append((nom, f"attendu {attendu[:3]} / obtenu {reel[:3]}"))
     return fichier, res
 
-def charger_ref(fichier):
-    p = os.path.join(TESTS, "refs", os.path.basename(fichier).replace(".algo", ".py"))
-    if not os.path.exists(p): return None
-    spec = importlib.util.spec_from_file_location("ref", p); m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m); return m.ref
+def tester_code(fichier):
+    code = open(fichier, encoding="utf-8").read()
+    res = defaultdict(list)
+    for nom_mut, code_mute in mutations_code(code):
+        rc, sortie = lancer_code(code_mute, timeout=TIMEOUT_MUTATION)
+        if rc == 124:
+            continue
+        if not pas_de_traceback(sortie):
+            res["CRASH_PYTHON_SUR_MUTATION"].append((nom_mut, sortie.strip().splitlines()[-1][:110]))
+            continue
+        if rc == 1 and not est_erreur_propre(sortie):
+            res["ERREUR_SANS_MESSAGE"].append((nom_mut, sortie[:110]))
+    return fichier, res
 
-if __name__ == "__main__":
-    dossier = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else TESTS
-    fichiers = sorted(glob.glob(os.path.join(dossier, "*", "exo*.algo")),
-                      key=lambda f: (os.path.dirname(f), int(re.search(r"exo(\d+)", f).group(1))))
-    with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as ex:
-        resultats = list(ex.map(tester, fichiers))
+def tester_limites():
+    res = defaultdict(list)
+    for nom, code in CAS_LIMITES:
+        rc, sortie = lancer_code(code, timeout=TIMEOUT_MUTATION)
+        if rc == 124:
+            res["LENT_(info)"].append((nom, ""))
+            continue
+        if not pas_de_traceback(sortie):
+            res["CRASH_PYTHON_LIMITE"].append((nom, sortie.strip().splitlines()[-1][:110]))
+        elif rc not in (0, 1, 130):
+            res["CODE_SORTIE_INATTENDU"].append((nom, f"rc={rc}"))
+    return res
+
+def tester_securite():
+    res = defaultdict(list)
+    for nom, code in CAS_SECURITE:
+        rc, sortie = lancer_code(code, timeout=TIMEOUT_MUTATION)
+        if rc == 124:
+            res["LENT_(info)"].append((nom, ""))
+            continue
+        if not pas_de_traceback(sortie):
+            res["CRASH_PYTHON_SECURITE"].append((nom, sortie.strip().splitlines()[-1][:110]))
+        elif rc not in (0, 1, 130):
+            res["CODE_SORTIE_INATTENDU"].append((nom, f"rc={rc}"))
+    return res
+
+def tester_metier():
+    res = defaultdict(list)
+    for nom, code, attendu in CAS_METIER:
+        rc, sortie = lancer_code(code, timeout=TIMEOUT_MUTATION)
+        if not pas_de_traceback(sortie):
+            res["CRASH_PYTHON_METIER"].append((nom, sortie.strip().splitlines()[-1][:110]))
+            continue
+        if attendu == "ERREUR":
+            if rc != 1 or not est_erreur_propre(sortie):
+                res["METIER_NON_RESPECTE"].append((nom, f"attendu ERREUR, obtenu rc={rc} sortie={sortie[:60]}"))
+        else:
+            if attendu not in sortie:
+                res["METIER_NON_RESPECTE"].append((nom, f"attendu '{attendu}', sortie: {sortie[:60]}"))
+    return res
+
+def tester_aleatoire(nb=20):
+    res = defaultdict(list)
+    for i in range(nb):
+        code = generer_code_aleatoire()
+        rc, sortie = lancer_code(code, timeout=TIMEOUT_MUTATION)
+        if rc == 124:
+            continue
+        if not pas_de_traceback(sortie):
+            res["CRASH_PYTHON_ALEATOIRE"].append((f"seed{i}", sortie.strip().splitlines()[-1][:110]))
+    return res
+
+# ═══════════════════════════════════════════════════════════════════
+# AFFICHAGE
+# ═══════════════════════════════════════════════════════════════════
+
+def afficher_resultat(titre, res):
+    vrais = {k: v for k, v in res.items() if k != "LENT_(info)"}
+    infos = {k: v for k, v in res.items() if k == "LENT_(info)"}
+    if not vrais and not infos:
+        print(f"   ✅ {titre}")
+        return
+    if not vrais:
+        print(f"   ✅ {titre} (avec infos)")
+        for cat, items in infos.items():
+            print(f"      ℹ  {cat}: {len(items)} scénario(s) lent(s) (normal)")
+        return
+    print(f"   ❌ {titre}")
+    for cat, items in vrais.items():
+        uniq = {}
+        for nom, detail in items:
+            uniq.setdefault(detail, []).append(nom)
+        for detail, noms in uniq.items():
+            suffixe = f"… ({len(noms)})" if len(noms) > 4 else ""
+            print(f"      {cat:<28} {detail[:80]}  [{', '.join(noms[:4])}{suffixe}]")
+    if infos:
+        for cat, items in infos.items():
+            print(f"      ℹ  {cat}: {len(items)} scénario(s) lent(s) (normal)")
+
+def afficher_bilan(total, duree):
+    print(f"\n{'═' * 50}\n═══ BILAN ═══")
+    if not total:
+        print(f"✅ Aucun problème détecté en {duree:.1f}s")
+        return False
+    for cat, n in sorted(total.items()):
+        print(f"   {cat:<30} {n}")
+    print(f"\n⏱  Durée totale : {duree:.1f}s")
+    return any(k in total for k in (
+        "CRASH_PYTHON", "CRASH_PYTHON_SUR_MUTATION", "CRASH_PYTHON_LIMITE",
+        "CRASH_PYTHON_SECURITE", "CRASH_PYTHON_METIER", "CRASH_PYTHON_ALEATOIRE",
+        "TIMEOUT", "MAUVAIS_RESULTAT", "NON_DETERMINISTE", "METIER_NON_RESPECTE",
+        "ERREUR_SUR_NOMINAL", "CODE_SORTIE_INATTENDU",
+    ))
+
+# ═══════════════════════════════════════════════════════════════════
+# ORCHESTRATEUR
+# ═══════════════════════════════════════════════════════════════════
+
+def _mode_from_args(args):
+    for a in args:
+        if a in ("-f", "--f", "--facile", "--rapide"):
+            return "facile"
+        if a in ("-n", "--n", "--normal"):
+            return "normal"
+        if a in ("-d", "--d", "--difficile", "--ultime"):
+            return "difficile"
+    return "normal"
+
+def main():
+    debut = time.time()
+    args = sys.argv[1:]
+
+    mode = _mode_from_args(args)
+    phases_a_lancer = MODES[mode]
+
+    # Options avancées
+    if "--phase" in args:
+        idx = args.index("--phase")
+        if idx + 1 < len(args):
+            phases_a_lancer = ["phase" + args[idx + 1]]
+
+    echantillon = None
+    if "--echantillon" in args:
+        idx = args.index("--echantillon")
+        if idx + 1 < len(args):
+            echantillon = int(args[idx + 1])
+
+    dossier = next((a for a in args if not a.startswith("-") and not a.isdigit()), TESTS)
+
+    fichiers = sorted(
+        glob.glob(os.path.join(dossier, "*", "exo*.algo")),
+        key=lambda f: (os.path.dirname(f), int(re.search(r"exo(\d+)", f).group(1))),
+    )
+    if echantillon and echantillon < len(fichiers):
+        random.seed(42)
+        fichiers = random.sample(fichiers, echantillon)
+
+    print(f"\n═══ MODE {mode.upper()} ═══")
+    print(f"   Phases : {', '.join(phases_a_lancer)}")
+    print(f"   Exos   : {len(fichiers)}")
+
     total = defaultdict(int)
-    for f, res in resultats:
-        if not res: continue
-        print(f"\n▶ {os.path.relpath(f, RACINE)}")
+
+    # --- Phase nominal ---
+    if "nominal" in phases_a_lancer and fichiers:
+        print(f"\n▶ Nominal ({len(fichiers)} exos)")
+        with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as ex:
+            resultats = list(ex.map(tester_nominal, fichiers))
+        global_res = defaultdict(list)
+        for f, res in resultats:
+            for cat, items in res.items():
+                for nom, detail in items:
+                    global_res[cat].append((f"{os.path.basename(f)}:{nom}", detail))
+        afficher_resultat("Nominal", global_res)
+        for cat, items in global_res.items():
+            total[cat] += len(items)
+
+    # --- Phase entrées ---
+    if "entrees" in phases_a_lancer and fichiers:
+        print(f"\n▶ Entrées bizarres ({len(fichiers)} exos)")
+        with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as ex:
+            resultats = list(ex.map(tester_entrees, fichiers))
+        for f, res in resultats:
+            if res:
+                print(f"\n  ▶ {os.path.relpath(f, RACINE)}")
+                afficher_resultat("Entrées", res)
+                for cat, items in res.items():
+                    total[cat] += len(items)
+        if not any(res for _, res in resultats):
+            print("   ✅ Toutes les entrées passent")
+
+    # --- Phase mutations ---
+    if "mutations" in phases_a_lancer and fichiers:
+        print(f"\n▶ Mutations ({len(fichiers)} exos)")
+        with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as ex:
+            resultats = list(ex.map(tester_code, fichiers))
+        global_res = defaultdict(list)
+        for f, res in resultats:
+            for cat, items in res.items():
+                for nom, detail in items:
+                    global_res[cat].append((f"{os.path.basename(f)}:{nom}", detail))
+        afficher_resultat("Mutations", global_res)
+        for cat, items in global_res.items():
+            total[cat] += len(items)
+
+    # --- Phase limites ---
+    if "limites" in phases_a_lancer:
+        print("\n▶ Limites")
+        res = tester_limites()
+        afficher_resultat("Limites", res)
         for cat, items in res.items():
             total[cat] += len(items)
-            uniq = {}
-            for nom, detail in items: uniq.setdefault(detail, []).append(nom)
-            for detail, noms in uniq.items():
-                print(f"   {cat:<18} {detail[:100]}   [{', '.join(noms[:4])}{'…' if len(noms) > 4 else ''}]")
-    print("\n===== BILAN =====")
-    print(f"{len(fichiers)} exercices testés — " + (", ".join(f'{k}: {v}' for k, v in total.items()) or "aucun problème"))
-    sys.exit(1 if any(k in total for k in ("CRASH_PYTHON", "TIMEOUT", "MAUVAIS_RESULTAT", "NON_DETERMINISTE")) else 0)
+
+    # --- Phase sécurité ---
+    if "securite" in phases_a_lancer:
+        print("\n▶ Sécurité")
+        res = tester_securite()
+        afficher_resultat("Sécurité", res)
+        for cat, items in res.items():
+            total[cat] += len(items)
+
+    # --- Phase métier ---
+    if "metier" in phases_a_lancer:
+        print("\n▶ Métier EVANA")
+        res = tester_metier()
+        afficher_resultat("Métier", res)
+        for cat, items in res.items():
+            total[cat] += len(items)
+
+    # --- Phase aléatoire ---
+    if "aleatoire" in phases_a_lancer:
+        print("\n▶ Aléatoire")
+        res = tester_aleatoire(nb=20 if mode == "difficile" else 5)
+        afficher_resultat("Aléatoire", res)
+        for cat, items in res.items():
+            total[cat] += len(items)
+
+    critique = afficher_bilan(total, time.time() - debut)
+    sys.exit(1 if critique else 0)
+
+if __name__ == "__main__":
+    main()

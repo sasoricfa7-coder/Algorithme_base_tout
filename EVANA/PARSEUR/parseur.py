@@ -48,6 +48,18 @@ class Parseur(
         self.tokens: list[Token] = tokens
         self.position: int = 0
         self.fonctions_bases = Fonctions_Bases
+
+        self._dispatch_instruction = {
+            "ecrire": self.parse_ecrire,
+            "lire": self.parse_lire,
+            "si": self.parse_si,
+            "cas": self.parse_cas,
+            "pour": self.parse_pour,
+            "tant que": self.parse_tant_que,
+            "repeter": self.parse_repeter,
+            "retourne": self.parse_retourne,
+        }
+
         self.ast: Algorithme = self.parse_programme()
 
     def parse_programme(self) -> Algorithme:

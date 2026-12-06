@@ -151,8 +151,20 @@ class semantique_expressions:
             if type_op not in ("entier", "reel"):
                 self.tables.erreur(f"L'opérateur unaire '{expr.operateur}' exige un nombre, pas '{type_op}' // Unary '{expr.operateur}' requires a number 🚫", expr.ligne)
             return type_op
-        
-        self.tables.erreur("Inconnu", expr.ligne)
+
+        elif isinstance(expr, Interpolation):
+            for partie in expr.parties:
+                type_partie = self.obtenir_type_expression(partie, est_condition)
+                if type_partie.startswith("tableau"):
+                    self.tables.erreur(
+                        f"Un tableau ne peut pas être interpolé dans une chaîne : "
+                        f"utilisez ses éléments un par un 🚫",
+                        expr.ligne,
+                    )
+            return "chaine"
+
+        else:
+            self.tables.erreur("Inconnu", expr.ligne)
 
     def simplifier(self, expr: Expression) -> Expression:
         if isinstance(expr, OperationUnaire):

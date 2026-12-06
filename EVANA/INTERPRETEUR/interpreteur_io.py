@@ -19,14 +19,30 @@ from TYPES_CREER.__parseur import *
 
 class Interpreteur_IO:
     def executer_ecrire(self, inst):
+        morceaux = []
         for arg in inst.arguments:
             valeur = self.evaluer_expression(arg)
             if isinstance(valeur, bool):
-                valeur = "FAUX" if valeur is False else "VRAI"
+                morceaux.append("VRAI" if valeur else "FAUX")
             elif isinstance(valeur, (int, float)):
-                valeur = self.formater(valeur)
-            print(valeur, end=" ")
-        print()
+                morceaux.append(self.formater(valeur))
+            else:
+                morceaux.append(str(valeur))
+
+        sortie = " ".join(morceaux)
+
+        if inst.fin is not None:
+            fin_valeur = self.evaluer_expression(inst.fin)
+            if isinstance(fin_valeur, bool):
+                fin = "VRAI" if fin_valeur else "FAUX"
+            elif isinstance(fin_valeur, (int, float)):
+                fin = self.formater(fin_valeur)
+            else:
+                fin = str(fin_valeur)
+        else:
+            fin = "\n"
+
+        print(sortie, end=fin)
 
     def executer_lire(self, inst):
         for cible in inst.cibles:

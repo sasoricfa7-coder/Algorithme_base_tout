@@ -35,3 +35,11 @@ class Langage(TypedDict):
         table_mots: dict[str, tuple[str, str]]        # ✅ type mis à jour
 
 MAX: int = 3 # nombre max de mots pouvant former un mot-clé : "Fin tant que"
+
+"""
+CHAINE_INTERPOLEE_DEBUT  → marqueur de début
+CHAINE_INTERPOLEE_FIN    → marqueur de fin
+CHAINE_MORCEAU           → texte littéral entre interpolations
+INTERPOLATION_DEBUT      → marqueur de début d'interpolation
+INTERPOLATION_FIN        → marqueur de fin
+"""

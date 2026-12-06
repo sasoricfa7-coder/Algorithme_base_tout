@@ -44,7 +44,7 @@ def erreur(message: str, ligne: int = -1, contenu: str = "", warning: bool = Fal
         if ligne != -1:
             print(f"À la ligne {ligne} // At line {ligne}")
         print(f"GUIDE : {VERT}{message}{RESET}")
-        arret()
+        arret(1)
     else:
         print(f"Interpellation {JAUNE}⚠️  : {message}{RESET}")
         if contenu:

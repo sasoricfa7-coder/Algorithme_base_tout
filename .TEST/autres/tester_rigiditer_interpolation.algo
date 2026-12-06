@@ -1,0 +1,88 @@
+algorithme test_interpolation
+
+fonction doubler(x: entier): entier
+debut
+    retourne x * 2
+fin
+
+fonction carre(x: entier): entier
+debut
+    retourne x * x
+fin
+
+variables
+    tableau t(10) : entier
+    tableau m(3, 3) : entier
+    nom: chaine
+    age: entier
+    prix: reel
+    i: entier
+
+debut
+    nom <-- "Alice"
+    age <-- 30
+    prix <-- 19.99
+    i <-- 2
+    t(2) <-- 20
+    t(4) <-- 42
+    t(5) <-- 99
+    m(1, 2) <-- 777
+
+    # --- 1. Interpolation simple ---
+    Ecrire("nom = $nom")
+    Ecrire("age = $age")
+
+    # --- 2. Casse insensible ---
+    Ecrire("$NOM / $NoM / $nOm")
+
+    # --- 3. Interpolation + littéral ---
+    Ecrire("Bonjour $nom, tu as $age ans")
+
+    # --- 4. Tableau 1D index simple ---
+    Ecrire("t(2) = $t(2)")
+    Ecrire("t(i) = $t(i)")
+
+    # --- 5. Tableau 1D index arithmétique ---
+    Ecrire("t(i+2) = $t(i+2)")
+    Ecrire("t(i*2) = $t(i*2)")
+
+    # --- 6. Tableau 1D index = appel de fonction ---
+    Ecrire("t(doubler(i)) = $t(doubler(i))")
+    Ecrire("t(doubler(doubler(i))) = $t(doubler(doubler(i)))")
+
+    # --- 7. Tableau 2D ---
+    Ecrire("m(1, 2) = $m(1, 2)")
+    Ecrire("m(i-1, i) = $m(i-1, i)")
+
+    # --- 8. Expression arithmétique ---
+    Ecrire("2 + 3 = ${2 + 3}")
+    Ecrire("prix * 2 = ${prix * 2}")
+    Ecrire("(i + 1) * 10 = ${(i + 1) * 10}")
+
+    # --- 9. Appel de fonction dans ${} ---
+    Ecrire("doubler(i) = ${doubler(i)}")
+    Ecrire("carre(i) = ${carre(i)}")
+
+    # --- 10. Indexation dans ${} ---
+    Ecrire("t(i) = ${t(i)}")
+    Ecrire("t(i+2) = ${t(i+2)}")
+    Ecrire("m(1,2) + t(i) = ${m(1, 2) + t(i)}")
+
+    # --- 11. Échappement \$ ---
+    Ecrire("Prix : \$nom")
+    Ecrire("Prix : \$5")
+
+    # --- 12. Échappements combinés ---
+    Ecrire("Ligne 1\nLigne 2\nLigne 3")
+    Ecrire("Colonne1\tColonne2\tColonne3")
+    Ecrire("Guillemets : \"citation\"")
+    Ecrire("Pourcentage : 8\%")
+
+    # --- 13. Multi-interpolation ---
+    Ecrire("$nom a $age ans, t(i) = $t(i), t(i+2) = $t(i+2)")
+
+    % Ceci est un commentaire de bloc %
+    % Il peut s'étendre
+      sur plusieurs lignes %
+
+fin

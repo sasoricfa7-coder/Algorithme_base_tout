@@ -22,6 +22,18 @@ class semantique_base:
 
     # ✅ Lance l'analyse dès l'instanciation
     def __post_init__(self):
+        self._dispatch = {
+            Affectation: self.visiter_affectation,
+            Ecrire: self.visiter_ecrire,
+            Lire: self.visiter_lire,
+            Si: self.visiter_si,
+            TantQue: self.visiter_tant_que,
+            Pour: self.visiter_pour,
+            Cas: self.visiter_cas,
+            Retourne: self.visiter_retourne,
+            Repeter: self.visiter_repeter,
+            AppelInstruction: self.visiter_appel_instruction,
+        }
         self.visiter_algorithme()
 
     def visiter_algorithme(self) -> None:
@@ -160,24 +172,7 @@ class semantique_base:
             self.visiter_instruction(instruction)
 
     def visiter_instruction(self, instruction: Instruction) -> None:
-        if isinstance(instruction, Affectation):
-            self.visiter_affectation(instruction)
-        elif isinstance(instruction, Ecrire):
-            self.visiter_ecrire(instruction)
-        elif isinstance(instruction, Lire):
-            self.visiter_lire(instruction)
-        elif isinstance(instruction, Si):
-            self.visiter_si(instruction)
-        elif isinstance(instruction, TantQue):
-            self.visiter_tant_que(instruction)
-        elif isinstance(instruction, Pour):
-            self.visiter_pour(instruction)
-        elif isinstance(instruction, Cas): # ✅ Ajouté
-            self.visiter_cas(instruction)
-        elif isinstance(instruction, Retourne):
-            self.visiter_retourne(instruction)
-        elif isinstance(instruction, Repeter): # ✅ Ajouté
-            self.visiter_repeter(instruction)
-        elif isinstance(instruction, AppelInstruction):
-            self.visiter_appel_instruction(instruction)
-
+        methode = self._dispatch.get(type(instruction))
+        if methode is None:
+            self.tables.erreur(f"Instruction inconnue : {type(instruction).__name__}", instruction.ligne)
+        methode(instruction)

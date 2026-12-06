@@ -116,6 +116,18 @@ class Interpreteur_Expressions:
             self.env_courant = ancien_env
             return valeur_retour
 
+        if isinstance(un_cas, Interpolation):
+            morceaux = []
+            for partie in un_cas.parties:
+                val = self.evaluer_expression(partie)
+                if isinstance(val, bool):
+                    morceaux.append("VRAI" if val else "FAUX")
+                elif isinstance(val, (int, float)):
+                    morceaux.append(self.formater(val))
+                else:
+                    morceaux.append(str(val))
+            return "".join(morceaux)
+
         if isinstance(un_cas, Indexation):
             tableau = self.env_courant.obtenir(un_cas.nom, un_cas.ligne)
 

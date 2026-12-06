@@ -102,6 +102,7 @@ class Affectation:
 class Ecrire:
     arguments: list[Expression]
     ligne: int = -1
+    fin: Expression | None = None
 
 @dataclass
 class Lire:
@@ -171,6 +172,11 @@ class ChaineCaractere:
     ligne: int = -1
 
 @dataclass
+class Interpolation:
+    parties: list[Expression]
+    ligne: int = -1
+
+@dataclass
 class Caractere:
     valeur: str
     ligne: int = -1
@@ -212,7 +218,7 @@ class Indexation:
 
 
 Expression = Union[Nombre, ChaineCaractere, Caractere, Booleen, Identifiant,
-                   OperationBinaire, OperationUnaire, AppelFonction, Indexation]
+                   OperationBinaire, OperationUnaire, AppelFonction, Indexation, Interpolation]
 
 Instruction = Union[Affectation, Ecrire, Lire, Si, Cas, Pour, TantQue,
                     Repeter, Retourne, AppelInstruction]

@@ -15,4 +15,8 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 from .lexer import Lexer
-from .aide_lexer import *
+from .lexer_base import lexer_base
+from .lexer_alpha_numerique import lexer_alpha_numerique
+from .lexer_commentaires import lexer_commentaires
+from .lexer_symboles import lexer_symboles
+from .lexer_texte import lexer_texte

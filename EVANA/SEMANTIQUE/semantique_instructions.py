@@ -92,6 +92,14 @@ class semantique_instructions:
             if type_element.startswith("tableau"):
                 self.tables.erreur("Impossible d'afficher un tableau entier : affichez ses éléments un par un // Cannot print a whole array: print its elements one by one 🚫", instruction.ligne)
 
+        if instruction.fin is not None:
+            type_fin = self.obtenir_type_expression(instruction.fin)
+            if type_fin not in ("chaine", "caractere"):
+                self.tables.erreur(
+                    f"fin(...) doit être une chaîne ou un caractère, pas '{type_fin}' 🚫",
+                    instruction.ligne,
+                )
+
     def visiter_lire(self, instruction: Lire) -> None:
         for element in instruction.cibles :
             symbole: Symbole = self.tables.rechercher(element.nom, instruction.ligne)

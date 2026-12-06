@@ -56,4 +56,3 @@ class Methode_Base:
         """Vérifie que le token courant est sur une autre ligne que le précédent."""
         if self.tokens[self.position - 1]["ligne"] == self.tokens[self.position]["ligne"]:
             self.erreur("Rien ne doit suivre un marqueur de fin de bloc sur la même ligne")
-

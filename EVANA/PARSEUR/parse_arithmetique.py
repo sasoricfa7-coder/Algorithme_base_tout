@@ -65,9 +65,11 @@ class Parse_Arithmetique:
         if type_token == "NOMBRE" :
             self.consommer("NOMBRE")
             return Nombre(valeur_token, token["ligne"])
+
         elif type_token == "CHAINE_CARACTERE" :
             self.consommer("CHAINE_CARACTERE")
             return ChaineCaractere(str(valeur_token), token["ligne"])
+
         elif type_token == "CARACTERE" :
             self.consommer("CARACTERE")
             return Caractere(str(valeur_token), token["ligne"])
@@ -92,6 +94,22 @@ class Parse_Arithmetique:
             self.consommer("mots_cles")
             les_arguments: list[Expression] = self.parse_arguments()
             return AppelFonction(nom, les_arguments, token["ligne"])
-            
+
+        elif type_token == "CHAINE_INTERPOLEE_DEBUT":
+            self.consommer("CHAINE_INTERPOLEE_DEBUT")
+            parties: list[Expression] = []
+            while self.token_courant()["type"] != "CHAINE_INTERPOLEE_FIN":
+                if self.token_courant()["type"] == "CHAINE_MORCEAU":
+                    parties.append(ChaineCaractere(self.token_courant()["valeur"], token["ligne"]))
+                    self.consommer("CHAINE_MORCEAU")
+                elif self.token_courant()["type"] == "INTERPOLATION_DEBUT":
+                    self.consommer("INTERPOLATION_DEBUT")
+                    parties.append(self.parse_expression())
+                    self.consommer("INTERPOLATION_FIN")
+                else:
+                    self.erreur(f"Token inattendu dans une interpolation : {self.token_courant()['type']}")
+            self.consommer("CHAINE_INTERPOLEE_FIN")
+            return Interpolation(parties, token["ligne"])
+        
         else :
             self.erreur(f"Expression inattendue : token '{type_token}' ({valeur_token})")
