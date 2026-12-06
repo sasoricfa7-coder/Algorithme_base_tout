@@ -11,7 +11,7 @@ debut
 	pour i ← 0 à 10 pas 1 faire
 		Ecrire(i , " * ", NOmbre, " = ", i * nombre)
 	fin pour
-fin
+fin procedure
 
 variables
 N: entier

@@ -52,6 +52,10 @@
 		"pas",
 		"bool",
 		"bools",
+		"fin fonction",
+		"fin fonctions",
+		"fin procedure",
+		"fin procedures",
 		"tant que",
 		"faire"
 	],
@@ -88,6 +92,10 @@
 		"chaines des caractère" : "chaine",
 		"chaines des caractères" : "chaine",
 		"chaine des caractères" : "chaine",
+		"fin fonction" : "fin",
+		"fin fonctions" : "fin",
+		"fin procedure" : "fin",
+		"fin procedures" : "fin",
 		"chaine des caractère" : "chaine"
 	}
 }

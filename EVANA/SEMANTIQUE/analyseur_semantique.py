@@ -39,14 +39,3 @@ class AnalyseurSemantique(
     ast: Algorithme
     tables: TableSymboles = field(default_factory=TableSymboles)
     fonction_courante: Fonction | None = None
-
-    def appel_instruction(self, grande_instruction: list[Instruction]) -> None:
-        if grande_instruction:
-            retour_rencontrer: bool = False
-            for instruction in grande_instruction:
-                if retour_rencontrer:
-                    self.tables.erreur("Code inaccessible détecté après une instruction 'retourne' 🚫", instruction.ligne)
-                    
-                self.visiter_instruction(instruction)
-                if isinstance(instruction, Retourne):
-                    retour_rencontrer = True

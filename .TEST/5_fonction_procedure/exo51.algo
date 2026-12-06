@@ -22,7 +22,7 @@ debut
 		fin si
 	fin pour
 	retourne maximum
-fin
+fin fonction
 
 fonction min(N: tableau réel): réel
 variables
@@ -37,7 +37,7 @@ debut
 		fin si
 	fin pour
 	retourne minimum
-fin
+fin fonction
 
 fonction tab_inverser(N: tableau réel): tableau réel
 variables
