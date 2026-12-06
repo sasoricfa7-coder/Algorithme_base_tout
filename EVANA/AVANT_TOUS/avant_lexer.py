@@ -40,12 +40,15 @@ taper {ROUGE} evana aide{RESET} pour voir les commandes disponibles
     guide: str = sys.argv[1]
 
     # Commande "evana test" : lance tous les tests depuis n'importe quel dossier
-    if guide.lower() in complet["test"] and len(sys.argv) == 2:
+    if guide.lower() in complet["test"] and len(sys.argv) >= 2:
+        finission: str = ""
+        if len(sys.argv) > 2:
+            finission = sys.argv[2]
         import subprocess
         script_test = Path(__file__).resolve().parent.parent.parent / "lance_test.py"
         if not script_test.is_file():
             erreur(f"Script de test introuvable : {script_test} // Test script not found 🔍")
-        sys.exit(subprocess.call([sys.executable, str(script_test)]))
+        sys.exit(subprocess.call([sys.executable, str(script_test), finission]))
 
     elif guide.lower() in complet["aide"] and len(sys.argv) == 2:
         print(

@@ -25,8 +25,6 @@ Usage :
 Options avancées :
     --echantillon N    # seulement N exos par phase
     --phase N          # une seule phase (1-6)
-    --rapide           # alias de -f
-    --ultime           # alias de -d
 """
 import os, re, sys, glob, random, tempfile, subprocess, importlib.util, time
 from concurrent.futures import ThreadPoolExecutor
@@ -141,8 +139,8 @@ CAS_LIMITES = [
     ("si_imbriques_100", "algorithme test\ndebut\n" + "si vrai alors\n" * 100 + "Ecrire(1)\n" + "fin si\n" * 100 + "fin\n"),
     ("boucle_infinie", "algorithme test\ndebut\ntant que vrai faire\nEcrire(1)\nfin tant que\nfin\n"),
     ("recursion_infinie", "algorithme test\nfonction f(): entier\ndebut\nretourne f()\nfin\ndebut\nEcrire(f())\nfin\n"),
-    ("tableau_10_9", "algorithme test\nvariables\ntableau T(1000000000): entier\ndebut\nfin\n"),
-    ("tableau_negatif", "algorithme test\nvariables\ntableau T(-5): entier\ndebut\nfin\n"),
+    ("tableau_10_9", "algorithme test\nvariables\ntableau tab(1000000000): entier\ndebut\nfin\n"),
+    ("tableau_negatif", "algorithme test\nvariables\ntableau tab(-5): entier\ndebut\nfin\n"),
 ]
 
 # ═══════════════════════════════════════════════════════════════════
@@ -167,76 +165,77 @@ CAS_SECURITE = [
 
 CAS_METIER = [
     # --- div / mod (troncature vers zéro) ---
-    ("div_neg_neg", "algorithme t\ndebut\nEcrire(-5 div -2)\nfin\n", "2"),
-    ("div_neg_pos", "algorithme t\ndebut\nEcrire(-5 div 2)\nfin\n", "-2"),
-    ("div_pos_neg", "algorithme t\ndebut\nEcrire(5 div -2)\nfin\n", "-2"),
-    ("mod_neg_pos", "algorithme t\ndebut\nEcrire(-5 mod 3)\nfin\n", "-2"),
-    ("mod_pos_neg", "algorithme t\ndebut\nEcrire(5 mod -3)\nfin\n", "2"),
+    ("div_neg_neg", "algorithme test\ndebut\nEcrire(-5 div -2)\nfin\n", "2"),
+    ("div_neg_pos", "algorithme test\ndebut\nEcrire(-5 div 2)\nfin\n", "-2"),
+    ("div_pos_neg", "algorithme test\ndebut\nEcrire(5 div -2)\nfin\n", "-2"),
+    ("mod_neg_pos", "algorithme test\ndebut\nEcrire(-5 mod 3)\nfin\n", "-2"),
+    ("mod_pos_neg", "algorithme test\ndebut\nEcrire(5 mod -3)\nfin\n", "2"),
     # --- puissance ---
-    ("puissance_neg", "algorithme t\ndebut\nEcrire(2 ^ -1)\nfin\n", "0.5"),
-    ("puissance_zero_neg", "algorithme t\ndebut\nEcrire(0 ^ -1)\nfin\n", "ERREUR"),
-    ("puissance_neg_frac", "algorithme t\ndebut\nEcrire((-2) ^ 0.5)\nfin\n", "ERREUR"),
-    ("puissance_trop_grand", "algorithme t\ndebut\nEcrire(2 ^ 20000)\nfin\n", "ERREUR"),
+    ("puissance_neg", "algorithme test\ndebut\nEcrire(2 ^ -1)\nfin\n", "0.5"),
+    ("puissance_zero_neg", "algorithme test\ndebut\nEcrire(0 ^ -1)\nfin\n", "ERREUR"),
+    ("puissance_neg_frac", "algorithme test\ndebut\nEcrire((-2) ^ 0.5)\nfin\n", "ERREUR"),
+    ("puissance_trop_grand", "algorithme test\ndebut\nEcrire(2 ^ 20000)\nfin\n", "ERREUR"),
     # --- promotion entier -> reel ---
-    ("promo_affect", "algorithme t\nvariables\nx: reel\ndebut\nx <-- 5\nEcrire(x)\nfin\n", "5.0"),
-    ("promo_arg", "algorithme t\nprocedure p(x: reel)\ndebut\nEcrire(x)\nfin\ndebut\np(5)\nfin\n", "5.0"),
-    ("refus_reel_entier", "algorithme t\nvariables\nx: entier\ndebut\nx <-- 5.5\nfin\n", "ERREUR"),
-    # --- tableaux ---
-    ("tableau_hors_bornes", "algorithme t\nvariables\ntableau T(10): entier\ndebut\nEcrire(T(11))\nfin\n", "ERREUR"),
-    ("tableau_indice_zero", "algorithme t\nvariables\ntableau T(10): entier\ndebut\nEcrire(T(0))\nfin\n", "ERREUR"),
-    ("tableau_1D", "algorithme t\nvariables\ntableau T(10): entier\ndebut\nT(5) <-- 42\nEcrire(T(5))\nfin\n", "42"),
+    ("promo_affect", "algorithme test\nvariables\nx: reel\ndebut\nx <-- 5\nEcrire(x)\nfin\n", "5.0"),
+    ("promo_arg", "algorithme test\nprocedure p(x: reel)\ndebut\nEcrire(x)\nfin\ndebut\np(5)\nfin\n", "5.0"),
+    ("refus_reel_entier", "algorithme test\nvariables\nx: entier\ndebut\nx <-- 5.5\nfin\n", "ERREUR"),
+    # --- tableaux (0-based) ---
+    ("tableau_hors_bornes", "algorithme test\nvariables\ntableau tab(10): entier\ndebut\nEcrire(tab(11))\nfin\n", "ERREUR"),
+    ("tableau_indice_negatif", "algorithme test\nvariables\ntableau tab(10): entier\ndebut\nEcrire(tab(-1))\nfin\n", "ERREUR"),
+    ("tableau_debordement_haut", "algorithme test\nvariables\ntableau tab(10): entier\ndebut\nEcrire(tab(10))\nfin\n", "ERREUR"),
+    ("tableau_1D", "algorithme test\nvariables\ntableau tab(10): entier\ndebut\ntab(5) <-- 42\nEcrire(tab(5))\nfin\n", "42"),
     # --- récursivité ---
-    ("recursion_mutuelle", "algorithme t\nfonction pair(n: entier): booleen\ndebut\nsi n = 0 alors\nretourne vrai\nsinon\nretourne impair(n - 1)\nfin si\nfin\nfonction impair(n: entier): booleen\ndebut\nsi n = 0 alors\nretourne faux\nsinon\nretourne pair(n - 1)\nfin si\nfin\ndebut\nEcrire(pair(10))\nfin\n", "VRAI"),
+    ("recursion_mutuelle", "algorithme test\nfonction pair(n: entier): booleen\ndebut\nsi n = 0 alors\nretourne vrai\nsinon\nretourne impair(n - 1)\nfin si\nfin\nfonction impair(n: entier): booleen\ndebut\nsi n = 0 alors\nretourne faux\nsinon\nretourne pair(n - 1)\nfin si\nfin\ndebut\nEcrire(pair(10))\nfin\n", "VRAI"),
     # --- mots-clés multi-mots ---
-    ("fin_tant_que", "algorithme t\nvariables\ni: entier\ndebut\ni <-- 0\ntant que i < 3 faire\ni <-- i + 1\nfin tant que\nEcrire(i)\nfin\n", "3"),
-    ("fin_si", "algorithme t\ndebut\nsi vrai alors\nEcrire(1)\nfin si\nfin\n", "1"),
+    ("fin_tant_que", "algorithme test\nvariables\ni: entier\ndebut\ni <-- 0\ntant que i < 3 faire\ni <-- i + 1\nfin tant que\nEcrire(i)\nfin\n", "3"),
+    ("fin_si", "algorithme test\ndebut\nsi vrai alors\nEcrire(1)\nfin si\nfin\n", "1"),
     # --- commentaires ---
-    ("commentaire_echappe", "algorithme t\ndebut\n% 8\\% par an %\nEcrire(1)\nfin\n", "1"),
-    ("commentaire_non_ferme", "algorithme t\ndebut\n% jamais fermé\nfin\n", "ERREUR"),
-    ("commentaire_ligne", "algorithme t\ndebut\n# ligne\nEcrire(1)\nfin\n", "1"),
+    ("commentaire_echappe", "algorithme test\ndebut\n% 8\\% par an %\nEcrire(1)\nfin\n", "1"),
+    ("commentaire_non_ferme", "algorithme test\ndebut\n% jamais fermé\nfin\n", "ERREUR"),
+    ("commentaire_ligne", "algorithme test\ndebut\n# ligne\nEcrire(1)\nfin\n", "1"),
     # --- constantes ---
-    ("constante_modif", "algorithme t\nconstante\nPI <-- 3.14\ndebut\nPI <-- 3\nfin\n", "ERREUR"),
+    ("constante_modif", "algorithme test\nconstante\nPI <-- 3.14\ndebut\nPI <-- 3\nfin\n", "ERREUR"),
     # --- variables non utilisées ---
-    ("variable_non_utilisee", "algorithme t\nvariables\nx: entier\ndebut\nfin\n", "ERREUR"),
+    ("variable_non_utilisee", "algorithme test\nvariables\nx: entier\ndebut\nfin\n", "ERREUR"),
     # --- tautologie ---
-    ("tautologie", "algorithme t\nvariables\nx: entier\ndebut\nx <-- 5\nsi x = x alors\nEcrire(1)\nfin si\nfin\n", "ERREUR"),
+    ("tautologie", "algorithme test\nvariables\nx: entier\ndebut\nx <-- 5\nsi x = x alors\nEcrire(1)\nfin si\nfin\n", "ERREUR"),
     # --- division par zéro compile-time ---
-    ("div_zero_compile", "algorithme t\ndebut\nEcrire(5 div 0)\nfin\n", "ERREUR"),
+    ("div_zero_compile", "algorithme test\ndebut\nEcrire(5 div 0)\nfin\n", "ERREUR"),
 
     # ═══════════════════════════════════════════════════════════════
     # INTERPOLATION
     # ═══════════════════════════════════════════════════════════════
-    ("interp_simple", "algorithme t\nvariables\nnom: chaine\ndebut\nnom <-- \"Alice\"\nEcrire(\"Hello $nom\")\nfin\n", "Hello Alice"),
-    ("interp_casse", "algorithme t\nvariables\nnom: entier\ndebut\nnom <-- 42\nEcrire(\"$NOM $NoM $nOm\")\nfin\n", "42 42 42"),
-    ("interp_index", "algorithme t\nvariables\ntableau tab(10): entier\ndebut\ntab(3) <-- 42\nEcrire(\"$tab(3)\")\nfin\n", "42"),
-    ("interp_index_expr", "algorithme t\nvariables\ntableau tab(10): entier\ni: entier\ndebut\ni <-- 2\ntab(3) <-- 42\nEcrire(\"$tab(i+1)\")\nfin\n", "42"),
-    ("interp_expr", "algorithme t\nvariables\ni: entier\ndebut\ni <-- 5\nEcrire(\"${i * 2}\")\nfin\n", "10"),
-    ("interp_mixte", "algorithme t\nvariables\nnom: chaine\nage: entier\ndebut\nnom <-- \"Alice\"\nage <-- 30\nEcrire(\"$nom a $age ans\")\nfin\n", "Alice a 30 ans"),
-    ("interp_multi", "algorithme t\nvariables\na: entier\nb: entier\ndebut\na <-- 2\nb <-- 3\nEcrire(\"$a + $b = ${a + b}\")\nfin\n", "2 + 3 = 5"),
-    ("interp_tableau_2D", "algorithme t\nvariables\ntableau m(3, 3): entier\ndebut\nm(1, 2) <-- 777\nEcrire(\"$m(1, 2)\")\nfin\n", "777"),
-    ("interp_appel_fonction", "algorithme t\nfonction doubler(x: entier): entier\ndebut\nretourne x * 2\nfin\ndebut\nEcrire(\"${doubler(5)}\")\nfin\n", "10"),
+    ("interp_simple", "algorithme test\nvariables\nnom: chaine\ndebut\nnom <-- \"Alice\"\nEcrire(\"Hello $nom\")\nfin\n", "Hello Alice"),
+    ("interp_casse", "algorithme test\nvariables\nnom: entier\ndebut\nnom <-- 42\nEcrire(\"$NOM $NoM $nOm\")\nfin\n", "42 42 42"),
+    ("interp_index", "algorithme test\nvariables\ntableau tab(10): entier\ndebut\ntab(3) <-- 42\nEcrire(\"$tab(3)\")\nfin\n", "42"),
+    ("interp_index_expr", "algorithme test\nvariables\ntableau tab(10): entier\ni: entier\ndebut\ni <-- 2\ntab(3) <-- 42\nEcrire(\"$tab(i+1)\")\nfin\n", "42"),
+    ("interp_expr", "algorithme test\nvariables\ni: entier\ndebut\ni <-- 5\nEcrire(\"${i * 2}\")\nfin\n", "10"),
+    ("interp_mixte", "algorithme test\nvariables\nnom: chaine\nage: entier\ndebut\nnom <-- \"Alice\"\nage <-- 30\nEcrire(\"$nom a $age ans\")\nfin\n", "Alice a 30 ans"),
+    ("interp_multi", "algorithme test\nvariables\na: entier\nb: entier\ndebut\na <-- 2\nb <-- 3\nEcrire(\"$a + $b = ${a + b}\")\nfin\n", "2 + 3 = 5"),
+    ("interp_tableau_2D", "algorithme test\nvariables\ntableau m(3, 3): entier\ndebut\nm(1, 2) <-- 777\nEcrire(\"$m(1, 2)\")\nfin\n", "777"),
+    ("interp_appel_fonction", "algorithme test\nfonction doubler(x: entier): entier\ndebut\nretourne x * 2\nfin\ndebut\nEcrire(\"${doubler(5)}\")\nfin\n", "10"),
 
     # ═══════════════════════════════════════════════════════════════
     # fin(...) — suffixe
     # ═══════════════════════════════════════════════════════════════
-    ("fin_vide", "algorithme t\ndebut\nEcrire(\"a\", fin(\"\"))\nfin\n", "a"),
-    ("fin_newline", "algorithme t\ndebut\nEcrire(\"a\", fin(\"\\n\"))\nfin\n", "a"),
-    ("fin_texte", "algorithme t\ndebut\nEcrire(\"a\", \"b\", fin(\"!\"))\nfin\n", "a b!"),
-    ("fin_chaine_var", "algorithme t\nvariables\nsep: chaine\ndebut\nsep <-- \" | \"\nEcrire(\"a\", \"b\", fin(sep))\nfin\n", "a b | "),
-    ("fin_caractere", "algorithme t\ndebut\nEcrire(\"a\", fin('!'))\nfin\n", "a!"),
-    ("fin_entier_refus", "algorithme t\ndebut\nEcrire(\"a\", fin(3))\nfin\n", "ERREUR"),
-    ("fin_reel_refus", "algorithme t\ndebut\nEcrire(\"a\", fin(3.14))\nfin\n", "ERREUR"),
+    ("fin_vide", "algorithme test\ndebut\nEcrire(\"a\", fin(\"\"))\nfin\n", "a"),
+    ("fin_newline", "algorithme test\ndebut\nEcrire(\"a\", fin(\"\\n\"))\nfin\n", "a"),
+    ("fin_texte", "algorithme test\ndebut\nEcrire(\"a\", \"b\", fin(\"!\"))\nfin\n", "a b!"),
+    ("fin_chaine_var", "algorithme test\nvariables\nsep: chaine\ndebut\nsep <-- \" | \"\nEcrire(\"a\", \"b\", fin(sep))\nfin\n", "a b | "),
+    ("fin_caractere", "algorithme test\ndebut\nEcrire(\"a\", fin('!'))\nfin\n", "a!"),
+    ("fin_entier_refus", "algorithme test\ndebut\nEcrire(\"a\", fin(3))\nfin\n", "ERREUR"),
+    ("fin_reel_refus", "algorithme test\ndebut\nEcrire(\"a\", fin(3.14))\nfin\n", "ERREUR"),
 
     # ═══════════════════════════════════════════════════════════════
     # ÉCHAPPEMENTS
     # ═══════════════════════════════════════════════════════════════
-    ("echap_n", 'algorithme t\ndebut\nEcrire("a\\nb")\nfin\n', "a\nb"),
-    ("echap_t", 'algorithme t\ndebut\nEcrire("a\\tb")\nfin\n', "a\tb"),
-    ("echap_backslash", 'algorithme t\ndebut\nEcrire("C:\\\\Users")\nfin\n', "C:\\Users"),
-    ("echap_quote", 'algorithme t\ndebut\nEcrire("Il a dit \\"Bonjour\\"")\nfin\n', 'Il a dit "Bonjour"'),
-    ("echap_dollar", 'algorithme t\ndebut\nEcrire("Prix : \\$nom")\nfin\n', "Prix : $nom"),
-    ("echap_pourcent", 'algorithme t\ndebut\nEcrire("8\\%")\nfin\n', "8%"),
-    ("echap_inconnu", 'algorithme t\ndebut\nEcrire("a\\xb")\nfin\n', "ERREUR"),
+    ("echap_n", 'algorithme test\ndebut\nEcrire("a\\nb")\nfin\n', "a\nb"),
+    ("echap_t", 'algorithme test\ndebut\nEcrire("a\\tb")\nfin\n', "a\tb"),
+    ("echap_backslash", 'algorithme test\ndebut\nEcrire("C:\\\\Users")\nfin\n', "C:\\Users"),
+    ("echap_quote", 'algorithme test\ndebut\nEcrire("Il a dit \\"Bonjour\\"")\nfin\n', 'Il a dit "Bonjour"'),
+    ("echap_dollar", 'algorithme test\ndebut\nEcrire("Prix : \\$nom")\nfin\n', "Prix : $nom"),
+    ("echap_pourcent", 'algorithme test\ndebut\nEcrire("8\\%")\nfin\n', "8%"),
+    ("echap_inconnu", 'algorithme test\ndebut\nEcrire("a\\xb")\nfin\n', "ERREUR"),
 ]
 
 # ═══════════════════════════════════════════════════════════════════
@@ -343,7 +342,6 @@ def charger_ref(fichier):
 # ═══════════════════════════════════════════════════════════════════
 
 def tester_nominal(fichier):
-    """Mode facile : juste l'entrée nominale."""
     code = open(fichier, encoding="utf-8").read()
     res = defaultdict(list)
     ref = charger_ref(fichier)
@@ -368,7 +366,6 @@ def tester_nominal(fichier):
     return fichier, res
 
 def tester_entrees(fichier):
-    """Phase entrées complètes (inclut nominal)."""
     code = open(fichier, encoding="utf-8").read()
     res = defaultdict(list)
     ref = charger_ref(fichier)
@@ -530,7 +527,6 @@ def main():
     mode = _mode_from_args(args)
     phases_a_lancer = MODES[mode]
 
-    # Options avancées
     if "--phase" in args:
         idx = args.index("--phase")
         if idx + 1 < len(args):
@@ -558,7 +554,6 @@ def main():
 
     total = defaultdict(int)
 
-    # --- Phase nominal ---
     if "nominal" in phases_a_lancer and fichiers:
         print(f"\n▶ Nominal ({len(fichiers)} exos)")
         with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as ex:
@@ -572,7 +567,6 @@ def main():
         for cat, items in global_res.items():
             total[cat] += len(items)
 
-    # --- Phase entrées ---
     if "entrees" in phases_a_lancer and fichiers:
         print(f"\n▶ Entrées bizarres ({len(fichiers)} exos)")
         with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as ex:
@@ -586,7 +580,6 @@ def main():
         if not any(res for _, res in resultats):
             print("   ✅ Toutes les entrées passent")
 
-    # --- Phase mutations ---
     if "mutations" in phases_a_lancer and fichiers:
         print(f"\n▶ Mutations ({len(fichiers)} exos)")
         with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as ex:
@@ -600,7 +593,6 @@ def main():
         for cat, items in global_res.items():
             total[cat] += len(items)
 
-    # --- Phase limites ---
     if "limites" in phases_a_lancer:
         print("\n▶ Limites")
         res = tester_limites()
@@ -608,7 +600,6 @@ def main():
         for cat, items in res.items():
             total[cat] += len(items)
 
-    # --- Phase sécurité ---
     if "securite" in phases_a_lancer:
         print("\n▶ Sécurité")
         res = tester_securite()
@@ -616,7 +607,6 @@ def main():
         for cat, items in res.items():
             total[cat] += len(items)
 
-    # --- Phase métier ---
     if "metier" in phases_a_lancer:
         print("\n▶ Métier EVANA")
         res = tester_metier()
@@ -624,7 +614,6 @@ def main():
         for cat, items in res.items():
             total[cat] += len(items)
 
-    # --- Phase aléatoire ---
     if "aleatoire" in phases_a_lancer:
         print("\n▶ Aléatoire")
         res = tester_aleatoire(nb=20 if mode == "difficile" else 5)
