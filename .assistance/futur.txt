@@ -3,13 +3,6 @@ NB: Decision : toute nos librairies et ecosystème nouveau sera ecrit en EVA pur
 Demander a Claude de me créer un plugin Micro car c'est mon editeur principal afin que mon langage est
 une coloration syntaxique suivant le modèle Notepad que Hassan El Bahi a créer
 
-Ajouter la caractère d'echappement comme \ mais on peut trouver mieux
-par exemple ca nous servira dans un commentaire de faire %
-
-Et pour le mot cas revoir et pouvoir gerer sur plusieurs lignes sans debut ... fin
-
-Revoir aussi l'utilisation de Ecrire pour pouvoir inclure $nom_variable directement dans la chaine de caractère et aussi 
-avec Ecrire un paramètres pour ne pas faire de saut de ligne.
 
 """"""""""
 // Algorithme simple en kotlin compteur a zero vient à 5
@@ -79,3 +72,6 @@ ca sera juste les bibliothèques de python mais avec les noms correspondant en f
 Et on peut s'inspirer de Delphine car on a le meme style a la pascal : mais comme lui est mature je veux voir comment il fait
 des trucs.
 """
+
+Faire quand notre compilateur passe bien vrai que les tab non pas de role donc
+on les redresse correct pour que different dev se retrouve fasse au meme code.

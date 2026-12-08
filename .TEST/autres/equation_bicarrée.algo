@@ -1,0 +1,36 @@
+%
+Algorithme qui resoud les 
+equations de la forme : 
+ax⁴ + bx² + c = 0
+%
+
+Algorithme eq_bicarre
+
+fonction calcul_delta(a: réel, b: réel, c: réel): réel
+debut
+	retourner b^2 - 4 * a * c
+fin Fonction
+
+variables
+a, b, c: réel
+Delta, racine_delta: réel
+SR: chaine
+
+debut
+	Ecrire("Programme qui resoud les equations de la forme : ax⁴ + bx² + c = 0\n")
+	Ecrire("Entrez a, b et c : ")
+	Lire(a, b, c)
+
+	Delta <-- calcul_delta(a, b, c)
+	Si Delta < 0 alors
+		SR <-- "ø"
+	Sinon
+		Si Delta = 0 alors
+			SR <-- "${+ (racine(-b/2*a))} ; ${- (racine(-b/2*a))}"
+		Sinon
+			racine_delta <-- racine(Delta)
+			SR <-- "${+ (racine((-b - racine_delta)/2*a))} ; ${- (racine( (-b - racine_delta) /2*a))} ; ${+ (racine((-b + racine_delta)/2*a))} ; ${- (racine( (-b + racine_delta) /2*a))}"
+		fin si
+	fin si
+	Ecrire("Sr = {$SR}")
+fin

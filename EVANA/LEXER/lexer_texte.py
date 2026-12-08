@@ -155,8 +155,7 @@ class lexer_texte:
             self.token_append("CHAINE_INTERPOLEE_FIN", None, ligne_depart)
         else:
             self.token_append("CHAINE_CARACTERE", "".join(morceau), ligne_depart)
-    
-    
+
     def _sous_lexer_dans(self, contenu: str, ligne: int) -> None:
         """Lexe une sous-chaîne et injecte ses tokens (sauf FIN_FICHIER)."""
         from LEXER.lexer import Lexer
