@@ -46,11 +46,12 @@ taper {ROUGE} evana aide{RESET} pour voir les commandes disponibles
         if not script_test.is_file():
             erreur(f"Script de test introuvable : {script_test} // Test script not found 🔍")
 
+        par_defaut: str = "-f"
         if len(sys.argv) > 2:
             finission = sys.argv[2]
             sys.exit(subprocess.call([sys.executable, str(script_test), finission]))
         else:
-            sys.exit(subprocess.call([sys.executable, str(script_test)]))
+            sys.exit(subprocess.call([sys.executable, str(script_test), par_defaut]))
 
     elif guide.lower() in complet["aide"] and len(sys.argv) == 2:
         print(

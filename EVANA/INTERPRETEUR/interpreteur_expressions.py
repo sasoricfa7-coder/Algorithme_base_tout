@@ -17,6 +17,7 @@
 from INTERPRETEUR.interpreteur_base import SignalRetour
 from UTILS.environnement import Environnement
 from TYPES_CREER.__parseur import *
+from MOTEURS import MOTEURS
 
 class Interpreteur_Expressions:
 
@@ -45,6 +46,19 @@ class Interpreteur_Expressions:
             return not operande
 
         if isinstance(un_cas, AppelFonction):
+            # V1 : appel de moteur externe
+            if un_cas.nom in self.moteurs_noms:
+                m = self.moteurs_noms[un_cas.nom]
+                moteur = MOTEURS[m.moteur]
+                args_eval = [self.evaluer_expression(arg) for arg in un_cas.arguments]
+                args_moteur = [moteur.vers_moteur(a) for a in args_eval]
+                try:
+                    fonction = moteur.charger(m.module, m.nom_externe)
+                    resultat = fonction(*args_moteur)
+                except Exception as e:
+                    moteur.erreur(e, un_cas.ligne)
+                return moteur.depuis_moteur(resultat, un_cas.ligne)
+
             if un_cas.nom in ("racine", "sqrt"): # C'est exprès
                 valeur = self.evaluer_expression(un_cas.arguments[0])
                 if not isinstance(valeur, (int, float)):

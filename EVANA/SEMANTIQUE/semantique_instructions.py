@@ -129,10 +129,17 @@ class semantique_instructions:
                     )
 
     def visiter_appel_instruction(self, instruction: AppelInstruction) -> None:
+        # V1 : appel de moteur externe en instruction
+        if instruction.nom in self.moteurs_noms:
+            self.moteurs_utilises.add(instruction.nom)
+            for arg in instruction.arguments:
+                self.obtenir_type_expression(arg, est_condition=False)
+            return
+
         symbole: Symbole = self.tables.rechercher(instruction.nom, instruction.ligne)
         if symbole.nature != "procedure":
             self.tables.erreur(f"L'identifiant '{instruction.nom}' n'est pas une procédure appelable.", instruction.ligne)
-            
+
         arguments: list = []
         for element in instruction.arguments:
             arguments.append(self.obtenir_type_expression(element))

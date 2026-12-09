@@ -17,11 +17,16 @@
 from TYPES_CREER.__parseur import *
 from SEMANTIQUE.tables import TableSymboles
 from SEMANTIQUE.symbole import Symbole
+from MOTEURS import MOTEURS
 
 class semantique_base:
 
     # ✅ Lance l'analyse dès l'instanciation
     def __post_init__(self):
+
+        self.moteurs_noms: dict[str, MoteurImport] = {}
+        self.moteurs_utilises: set[str] = set()
+    
         self._dispatch = {
             Affectation: self.visiter_affectation,
             Ecrire: self.visiter_ecrire,
@@ -41,6 +46,11 @@ class semantique_base:
         self.tables.noms_globaux.add(self.ast.nom)
         self.tables.noms_globaux.add("racine")
         self.tables.noms_globaux.add("sqrt")
+
+        # V1 : traiter les lignes de moteur
+        for m in self.ast.moteurs:
+            self._traiter_moteur(m)
+        
         self.visiter_declarations(self.ast.declarations)
         
         # Passe 1 : Enregistrer toutes les signatures de fonctions et procédures
@@ -83,6 +93,31 @@ class semantique_base:
         self.visiter_corps()
         self.tables.sortir_portee()
 
+    def _traiter_moteur(self, m: MoteurImport) -> None:
+        """Enregistre un nom importé d'un moteur externe."""
+        if m.moteur not in MOTEURS:
+            disponibles = ", ".join(MOTEURS.keys())
+            self.tables.erreur(
+                f"Moteur '{m.moteur}' inconnu (moteurs disponibles : {disponibles})",
+                m.ligne,
+            )
+        moteur = MOTEURS[m.moteur]
+
+        if not moteur.existe(m.module, m.nom_externe):
+            self.tables.erreur(
+                f"Le nom '{m.nom_externe}' n'existe pas dans le module '{m.module}'",
+                m.ligne,
+            )
+
+        if m.nom_evana in self.tables.noms_globaux:
+            self.tables.erreur(
+                f"Le nom '{m.nom_evana}' est déjà pris (collision avec "
+                f"l'algorithme, une fonction, une procédure, ou un autre nom de moteur)",
+                m.ligne,
+            )
+
+        self.tables.noms_globaux.add(m.nom_evana)
+        self.moteurs_noms[m.nom_evana] = m
 
     def visiter_declarations(self, declarations) -> None:
         for decl in declarations:

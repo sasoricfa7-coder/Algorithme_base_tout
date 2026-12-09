@@ -16,12 +16,20 @@
 
 from TYPES_CREER.__parseur import *
 
+MOTEURS_CONNUS = {"python"}
+
 class Parse_Structure:
 
     def parse_algorithme(self) -> Algorithme:
         self.consommer("mots_cles", "algorithme")
         index_nom: int = self.position
         self.consommer("identifiant")
+
+        # ✅ V1 : lignes de moteur avant fonctions/procédures
+        moteurs: list[MoteurImport] = []
+        while self.est_debut_moteur():
+            moteurs.append(self.parse_moteur_import())
+
         # Les differents blocs pour recevoir les retours et former l'AST
         Fonction_bloc: list[Fonction] = []
         Procedure_bloc: list[Procedure] = []
@@ -35,7 +43,53 @@ class Parse_Structure:
         declaration = self.parse_declaration()
         corps_complet: list[Instruction] = self.parse_corps()
 
-        return Algorithme(self.tokens[index_nom]["valeur"], Fonction_bloc, Procedure_bloc, declaration, corps_complet, self.tokens[index_nom]["ligne"] )
+        return Algorithme(
+            self.tokens[index_nom]["valeur"],
+            Fonction_bloc,
+            Procedure_bloc,
+            declaration,
+            corps_complet,
+            moteurs=moteurs,
+            ligne=self.tokens[index_nom]["ligne"],
+        )
+    def est_debut_moteur(self) -> bool:
+        """Détecte `Python: ` en début de ligne de moteur."""
+        return (
+            self.token_courant()["type"] == "identifiant"
+            and self.token_courant()["valeur"] in MOTEURS_CONNUS
+            and self.token_suivant()["type"] == "declaration_type"
+            and self.token_suivant()["valeur"] == ":"
+        )
+
+    def parse_moteur_import(self) -> MoteurImport:
+        """V1 : `Python: depuis <module> inclure <nom>` (sans alias, sans types)."""
+        token_debut = self.token_courant()
+
+        moteur: str = self.token_courant()["valeur"]
+        self.consommer("identifiant")
+        self.consommer("declaration_type", ":")
+
+        self.consommer("mots_cles", "depuis")
+        module: str = self.token_courant()["valeur"]
+        self.consommer("identifiant")
+
+        self.consommer("mots_cles", "inclure")
+        nom_externe: str = self.token_courant()["valeur"]
+        self.consommer("identifiant")
+
+        self.fin_de_ligne()
+
+        return MoteurImport(
+            moteur=moteur,
+            module=module,
+            nom_externe=nom_externe,
+            nom_evana=nom_externe,
+            parametres=[],
+            retour="inconnu",
+            est_fonction=True,
+            ligne=token_debut["ligne"],
+        )
+
 
     def parse_fonction(self) -> Fonction:
         token_debut = self.token_courant()
@@ -105,4 +159,3 @@ class Parse_Structure:
         self.consommer("PAREN_FERMANT")
 
         return arguments
-        

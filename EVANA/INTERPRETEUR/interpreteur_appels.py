@@ -16,10 +16,25 @@
 
 from UTILS.environnement import Environnement
 from TYPES_CREER.__parseur import *
+from MOTEURS import MOTEURS
 
 class Interpreteur_Appels:
 
     def executer_appel_instruction(self, inst):
+        # V1 : appel de moteur externe en instruction
+        if inst.nom in self.moteurs_noms:
+            m = self.moteurs_noms[inst.nom]
+            moteur = MOTEURS[m.moteur]
+            args_eval = [self.evaluer_expression(arg) for arg in inst.arguments]
+            args_moteur = [moteur.vers_moteur(a) for a in args_eval]
+            try:
+                fonction = moteur.charger(m.module, m.nom_externe)
+                resultat = fonction(*args_moteur)
+            except Exception as e:
+                moteur.erreur(e, inst.ligne)
+            # Instruction : le retour n'est pas utilisé
+            return
+
         procedure: Procedure = self.procedures[inst.nom]
         arguments = [self.evaluer_expression(arg) for arg in inst.arguments]
 

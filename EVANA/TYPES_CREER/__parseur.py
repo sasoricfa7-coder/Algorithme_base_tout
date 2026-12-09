@@ -15,7 +15,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 from __future__ import annotations
-from dataclasses import dataclass, field, is_dataclass, fields
+from dataclasses import dataclass, field
 from typing import Union
 
 MOTS_FIN_BLOC: tuple[str, ...] = (
@@ -38,13 +38,27 @@ Fonctions_Bases = {
 
 
 @dataclass
+class MoteurImport:
+    moteur: str          # "python"
+    module: str          # "maths" (dans le moteur)
+    nom_externe: str     # "sqrt" (nom dans le moteur)
+    nom_evana: str       # "racine" (nom renommé, ou = nom_externe si pas de "comme")
+    parametres: list[str]  # ["reel"] ou [] pour constante
+    retour: str          # "reel"
+    est_fonction: bool   # True si parenthèses, False si constante
+    ligne: int = -1
+
+
+@dataclass
 class Algorithme:
     nom: str
     fonctions: list[Fonction]
     procedures: list[Procedure]
     declarations: list[Declaration]
     corps: list[Instruction]
+    moteurs: list[MoteurImport] = field(default_factory=list)
     ligne: int = -1
+
 
 @dataclass
 class Fonction:

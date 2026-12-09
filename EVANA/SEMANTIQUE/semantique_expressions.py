@@ -70,6 +70,14 @@ class semantique_expressions:
                     self.tables.erreur("L'indice d'un tableau doit être un entier.", expr.ligne)
             return symbole.type
         elif isinstance(expr, AppelFonction):
+
+            # V1 : appel de moteur externe → type inconnu
+            if expr.nom in self.moteurs_noms:
+                self.moteurs_utilises.add(expr.nom)
+                for arg in expr.arguments:
+                    self.obtenir_type_expression(arg, est_condition=False)
+                return "inconnu"
+        
             if expr.nom in ("racine", "sqrt"):
                 if len(expr.arguments) != 1:
                     self.tables.erreur("La fonction 'racine/sqrt' prend exactement un argument.", expr.ligne)

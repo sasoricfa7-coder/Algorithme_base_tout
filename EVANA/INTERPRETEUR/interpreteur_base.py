@@ -30,6 +30,7 @@ class Interpreteur_Base:
         self.fonctions: dict[str, Fonction] = fonctions if fonctions is not None else {}
         self.procedures: dict[str, Procedure] = procedures if procedures is not None else {}
         self.tout_type: dict[str, str] = {}
+        self.moteurs_noms: dict[str, MoteurImport] = {}
 
         self._dispatch = {
             DeclarationConstante: self.executer_declaration_constante,
@@ -62,10 +63,16 @@ class Interpreteur_Base:
     def interpreter(self, ast: Algorithme) -> None:
         for fonction in ast.fonctions:
             self.fonctions[fonction.nom] = fonction
+
         for procedure in ast.procedures:
             self.procedures[procedure.nom] = procedure
+
+        for m in ast.moteurs:
+            self.moteurs_noms[m.nom_evana] = m
+            
         for decl in ast.declarations:
             self.executer_instruction(decl)
+
         for inst in ast.corps:
             self.executer_instruction(inst)
 
