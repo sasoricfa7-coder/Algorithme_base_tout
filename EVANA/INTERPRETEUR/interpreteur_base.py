@@ -57,8 +57,8 @@ class Interpreteur_Base:
             self.gestion_erreur(f"Instruction inconnue : {type(inst).__name__}", inst.ligne)
         methode(inst)
 
-    def gestion_erreur(self, message: str = "", ligne: int = -1) -> None:
-        erreur(f"Interpreteur → {message}", ligne)
+    def gestion_erreur(self, message: str = "", ligne: int = -1, warning: bool=False) -> None:
+        erreur(f"Interpreteur → {message}", ligne, warning=warning)
 
     def interpreter(self, ast: Algorithme) -> None:
         for fonction in ast.fonctions:

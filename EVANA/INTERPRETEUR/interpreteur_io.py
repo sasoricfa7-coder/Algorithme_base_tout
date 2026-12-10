@@ -47,29 +47,75 @@ class Interpreteur_IO:
     def executer_lire(self, inst):
         for cible in inst.cibles:
             nom = cible.nom
-            saisie = input()
             match self.tout_type[nom]:
                 case "entier":
-                    if not saisie.isascii():
-                        self.gestion_erreur(f"{nom} : un nombre ne doit contenir que des chiffres ASCII (reçu : '{saisie}')", inst.ligne)
-                    try:
-                        saisie = int(saisie)
-                    except ValueError:
-                        self.gestion_erreur(f"{nom} est un entier et ne peut pas recevoir '{saisie}'", inst.ligne)
+                    valide: bool = True
+                    while(valide):
+                        saisie: int = 0
+                        try:
+                            saisie = int(input())
+                            if not str(saisie).isascii():
+                                self.gestion_erreur(
+                                    f"{nom} : un nombre ne doit contenir que des chiffres ASCII (reçu : '{saisie}')",
+                                    inst.ligne,
+                                    warning=True
+                                )
+                            else:
+                                valide = False
+                        except ValueError:
+                            self.gestion_erreur(
+                                f"{nom} est un entier et ne peut pas recevoir '{saisie}'",
+                                inst.ligne,
+                                warning=True,
+                            )
+                            print("Essayer a nouveau : ")
+
                 case "reel":
-                    if not saisie.isascii():
-                        self.gestion_erreur(f"{nom} : un nombre ne doit contenir que des chiffres ASCII (reçu : '{saisie}')", inst.ligne)
-                    try:
-                        saisie = float(saisie)
-                    except ValueError:
-                        self.gestion_erreur(f"{nom} est un réel et ne peut pas recevoir '{saisie}'", inst.ligne)
-                    if not math.isfinite(saisie):
-                        self.gestion_erreur(f"{nom} est un réel et ne peut pas recevoir 'nan' ou 'inf'", inst.ligne)
+                    valide: bool = True
+                    while(valide):
+                        saisie: float = 0.0
+                        try:
+                            saisie = float(input())
+                            if not str(saisie).isascii():
+                                self.gestion_erreur(
+                                    f"{nom} : un réel ne doit contenir que des chiffres ASCII (reçu : '{saisie}')",
+                                    inst.ligne,
+                                    warning=True
+                                )
+                                continue
+                            if not math.isfinite(saisie):
+                                self.gestion_erreur(
+                                    f"{nom} est un réel et ne peut pas recevoir 'nan' ou 'inf'",
+                                    inst.ligne,
+                                    warning=True,
+                                )
+                                print("Essayer a nouveau : ")
+                                continue
+                            valide = False
+                        except ValueError:
+                            self.gestion_erreur(
+                                f"{nom} est un réel et ne peut pas recevoir '{saisie}'",
+                                inst.ligne,
+                                warning=True,
+                            )
+                            print("Essayer a nouveau : ")
+  
                 case "booleen":
                     self.gestion_erreur("On ne peut pas affecter un contenu à un booléen", inst.ligne)
                 case "caractere":
-                    if len(saisie) != 1:
-                        self.gestion_erreur(f"{nom} est un caractère et doit recevoir qu'un seul élément", inst.ligne)
+                    saisie: str = input()
+                    while(len(saisie) != 1):
+                        self.gestion_erreur(
+                            f"{nom} est un caractère et doit recevoir qu'un seul élément",
+                            inst.ligne,
+                            warning=True,
+                        )
+                        print("Essayer a nouveau : ")
+                        saisie = input()
+
+                case _:
+                    saisie: str = input()
+                        
             if isinstance(cible, Identifiant):
                 self.env_courant.modifier(nom, saisie, inst.ligne)
             else:

@@ -38,40 +38,40 @@ ton tableau à jour et si ya de l'affichage effectuer. Tu vois ca ?? Mais à une
 Ya t-il des langages qui font pareil ??
 
 """
-voici je prends un exemple : nous tous on vois que i est un entier mais lorsque l'utilisateur entre autre chose le programme s'arrête 
-ou le programmeur doit gerer ce cas. Ce que je veux c'est que ca soit automatique et pris en charge dans l'interpréteur
-qui redemande tant que la declaration est différente de la saisie. Simple très utile et simplifie le codage pour debutant
-et aussi a la declaration l'utilisateur peut même ajouter un interval pour du numerique et le compilateur se chargera de boucler dessus.
+la declaration l'utilisateur peut même ajouter un interval pour du numerique et le compilateur
+ se chargera de boucler dessus. par exemple
+index: entier exigence(>=0)
+index: entier exigence([0, 5])
+pour infini et - infini on reserve simple ca : _ donc en debut c'est - a la fin c'est +
+]_; 4] se traduis : ]-infini; 4]
+[4; _[ se traduis : [4; +infini[
+
+; ou , ici est pareil car pour les réels c'est le point on utilise .
 
 """
 	Ajouter une fonction de boucle sur les colonnes  tableaux car tu vois que c'est difficile à partir de 2D or
 	la ligne est offerte gratuit.
 """
-Ajout du break mais pas comme en python ou autre mais en go : 
+Ajout du break mais pas comme en python ou autre mais comme en go : 
 	ici tu est obliger de nommer le bloc que tu veux quitter meme si
 	c'est une fonction : c'est facile explicite et le cas d'emploi est vaste.
 
 
-'
-Avant j'étais chaud a changer de langage mais maintenant plus car j'ai peut a gagner et la regression est inevitable
-Je resterai sur python et pour ce dont je revais kotlin ou android je peut le faire en python : il me suffira de tout faire moi meme
-par exemple je veux profiter de la JVM de java il me suffit de transpiler le code EVA en Kotlin
-Je veux la JIT pareil,
-Je veux ..., pareil
-'
-
-
-"""
-Non meme plus la peine ya tout deja sur python. Android ya kivy et buildozer pour compiler en APK. 
-Et j'ai eu une bonne idée sur comment on fera nos bibliothèques : 
-ca sera juste les bibliothèques de python mais avec les noms correspondant en francais.
-"""
-
-
-"""
-Et on peut s'inspirer de Delphine car on a le meme style a la pascal : mais comme lui est mature je veux voir comment il fait
-des trucs.
-"""
-
-Faire quand notre compilateur passe bien vrai que les tab non pas de role donc
+Faire quand notre compilateur parse bien vrai que les tab non pas de role donc
 on les redresse correct pour que different dev se retrouve fasse au meme code.
+donc ce code:
+
+Si ... alors
+Ecrire("...")
+Si ... alors
+Ecrire("...")
+Fin Si
+fin Si
+
+devient:
+Si ... alors
+	Ecrire("...")
+	Si ... alors
+		Ecrire("...")
+	Fin Si
+fin Si
