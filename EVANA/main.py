@@ -46,6 +46,7 @@ try:
     #VERIFICATION DE L'AST PAR L'ANALYSEUR SEMATIQUE
     ANA_SEMAN = AnalyseurSemantique(ast)
 
+    AST_GLOBAL = ast  # avant Interpreteur(AST=ast)
     #INTERPRÉTATION
     interprete = Interpreteur(AST = ast)
 

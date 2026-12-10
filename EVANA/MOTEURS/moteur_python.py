@@ -24,6 +24,26 @@ class MoteurPython(MoteurBase):
     def __init__(self):
         self._modules: dict = {}
 
+    def noms_publics(self, module: str) -> list[str]:
+        mod = self._importer(module)
+        if mod is None:
+            return []
+        noms = getattr(mod, "__all__", None)
+        if noms is None:
+            noms = [n for n in dir(mod) if not n.startswith("_")]
+
+        resultat = []
+        for nom in noms:
+            try:
+                obj = getattr(mod, nom)
+            except AttributeError:
+                continue
+            if callable(obj):
+                resultat.append(nom)
+            elif isinstance(obj, (int, float, bool, str)):
+                resultat.append(nom)
+        return resultat
+
     def _importer(self, module: str):
         if module not in self._modules:
             try:

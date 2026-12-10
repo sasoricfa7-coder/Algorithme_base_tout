@@ -28,6 +28,14 @@ class Interpreteur_Expressions:
             return un_cas.valeur
 
         if isinstance(un_cas, Identifiant):
+            if un_cas.nom in self.moteurs_noms and un_cas.nom not in self.env_courant.dict_valeur:
+                m = self.moteurs_noms[un_cas.nom]
+                moteur = MOTEURS[m.moteur]
+                try:
+                    valeur = moteur.charger(m.module, m.nom_externe)
+                except Exception as e:
+                    moteur.erreur(e, un_cas.ligne)
+                return moteur.depuis_moteur(valeur, un_cas.ligne)
             return self.env_courant.obtenir(un_cas.nom, un_cas.ligne)
 
         if isinstance(un_cas, OperationBinaire):
@@ -59,7 +67,7 @@ class Interpreteur_Expressions:
                     moteur.erreur(e, un_cas.ligne)
                 return moteur.depuis_moteur(resultat, un_cas.ligne)
 
-            if un_cas.nom in ("racine", "sqrt"): # C'est exprès
+            if un_cas.nom in NATIFS: # C'est exprès
                 valeur = self.evaluer_expression(un_cas.arguments[0])
                 if not isinstance(valeur, (int, float)):
                     self.gestion_erreur("L'argument de 'racine' doit être un nombre.", un_cas.ligne)
@@ -72,16 +80,33 @@ class Interpreteur_Expressions:
                 valeur = self.evaluer_expression(un_cas.arguments[0])
                 try:
                     match (un_cas.nom):
-                        case "entier": valeur_retour = int(valeur)
-                        case "reel": valeur_retour = float(valeur)
-                        case "chaine": valeur_retour = str(valeur)
+                        case "entier":
+                            if isinstance(valeur, bool):
+                                self.gestion_erreur(
+                                    "Convertion d'un booléen en entier est interdite.",
+                                    un_cas.ligne,
+                                )
+                            valeur_retour = int(valeur)
+                        case "reel":
+                            if isinstance(valeur, bool):
+                                self.gestion_erreur(
+                                    "Convertion d'un booléen en réel est interdite.",
+                                    un_cas.ligne,
+                                )
+                            valeur_retour = float(valeur)
+                        case "chaine":
+                            if isinstance(valeur, bool):
+                                valeur_retour = "VRAI" if valeur else "FAUX"
+                            else:
+                                valeur_retour = str(valeur)
+                        
                         case _: self.gestion_erreur(
                             f"{un_cas.nom} : convertion non pris en charge",
                             un_cas.ligne,
                         )
 
                     return valeur_retour
-                except:
+                except(ValueError, TypeError):
                     self.gestion_erreur(
                         f"Impossible de convertir {valeur} en {un_cas.nom}",
                         un_cas.ligne,

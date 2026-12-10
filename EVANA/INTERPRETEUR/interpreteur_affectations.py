@@ -23,6 +23,9 @@ class Interpreteur_Affectations:
         if self.tout_type.get(nom) == "reel" and isinstance(valeur, int):
             valeur = float(valeur)
         if isinstance(inst.cible, Identifiant):
+            type_cible = self.tout_type.get(nom)
+            if type_cible is not None:
+                self.exiger_type(valeur, type_cible, inst.ligne)
             self.env_courant.modifier(nom, valeur, inst.ligne)
         else:
             tableau = self.env_courant.obtenir(nom, inst.ligne)

@@ -51,6 +51,42 @@ class Interpreteur_Base:
         if AST is not None:
             self.interpreter(AST)
 
+    def _type_de(self, valeur):
+        """Retourne le type EVANA d'une valeur Python."""
+        if isinstance(valeur, bool):
+            return "booleen"
+        if isinstance(valeur, int):
+            return "entier"
+        if isinstance(valeur, float):
+            return "reel"
+        if isinstance(valeur, str):
+            return "chaine"
+        return None
+
+    def _compatible(self, source, cible, valeur=None):
+        """Vérifie si la conversion source → cible est autorisée."""
+        if source == cible:
+            return True
+        if cible == "reel" and source == "entier":
+            return True
+        if cible == "caractere" and source == "chaine" and isinstance(valeur, str) and len(valeur) == 1:
+            return True
+        return False
+
+    def exiger_type(self, valeur, type_attendu, ligne):
+        """Lève une erreur EVANA si la valeur n'est pas du type attendu."""
+        type_reel = self._type_de(valeur)
+        if type_reel is None:
+            self.gestion_erreur(
+                f"Type non supporté : {type(valeur).__name__}",
+                ligne,
+            )
+        if not self._compatible(type_reel, type_attendu):
+            self.gestion_erreur(
+                f"Type attendu : '{type_attendu}', reçu : '{type_reel}'",
+                ligne,
+            )
+
     def executer_instruction(self, inst):
         methode = self._dispatch.get(type(inst))
         if methode is None:
@@ -63,12 +99,30 @@ class Interpreteur_Base:
     def interpreter(self, ast: Algorithme) -> None:
         for fonction in ast.fonctions:
             self.fonctions[fonction.nom] = fonction
-
         for procedure in ast.procedures:
             self.procedures[procedure.nom] = procedure
 
+        from MOTEURS import MOTEURS
         for m in ast.moteurs:
-            self.moteurs_noms[m.nom_evana] = m
+            if m.est_module_entier:
+                moteur = MOTEURS[m.moteur]
+                noms = moteur.noms_publics(m.module)
+                for nom in noms:
+                    if nom in ("racine", "sqrt"):
+                        continue
+                    self.moteurs_noms[nom] = MoteurImport(
+                        moteur=m.moteur,
+                        module=m.module,
+                        nom_externe=nom,
+                        nom_evana=nom,
+                        parametres=[],
+                        retour="inconnu",
+                        est_fonction=True,
+                        est_module_entier=False,
+                        ligne=m.ligne,
+                    )
+            else:
+                self.moteurs_noms[m.nom_evana] = m
             
         for decl in ast.declarations:
             self.executer_instruction(decl)

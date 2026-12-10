@@ -60,3 +60,7 @@ class MoteurBase:
     def erreur(self, exception: Exception, ligne: int):
         """Transforme une exception du moteur en erreur EVANA."""
         erreur(f"{type(exception).__name__} : {exception}", ligne)
+
+    def noms_publics(self, module: str) -> list[str]:
+        """Liste les noms publics du module (fonctions + constantes scalaires)."""
+        raise NotImplementedError

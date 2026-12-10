@@ -78,6 +78,11 @@ class semantique_instructions:
                     f"Type incompatible : impossible d'affecter un '{type_affecte}' à une variable de type '{type_cible}'.",
                     instruction.ligne
                 )
+
+        elif type_affecte == "inconnu":
+            # ✅ V4.1 : le type sera vérifié à l'exécution via exiger_type
+            pass
+                
         elif type_cible != type_affecte:
             if not (type_cible == "reel" and type_affecte == "entier"):
                 self.tables.erreur(

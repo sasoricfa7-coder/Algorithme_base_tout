@@ -94,7 +94,7 @@ class semantique_base:
         self.tables.sortir_portee()
 
     def _traiter_moteur(self, m: MoteurImport) -> None:
-        """Enregistre un nom importé d'un moteur externe."""
+        """Enregistre un nom (ou tous les noms d'un module) importé d'un moteur."""
         if m.moteur not in MOTEURS:
             disponibles = ", ".join(MOTEURS.keys())
             self.tables.erreur(
@@ -103,11 +103,56 @@ class semantique_base:
             )
         moteur = MOTEURS[m.moteur]
 
+        if m.est_module_entier:
+            # V2 : charger TOUS les noms publics du module
+            noms = moteur.noms_publics(m.module)
+            if not noms:
+                self.tables.erreur(
+                    f"Le module '{m.module}' est introuvable ou vide",
+                    m.ligne,
+                )
+            for nom in noms:
+
+                # ✅ Skip silencieusement les natifs (racine, sqrt)
+                if nom in NATIFS:
+                    continue
+                if nom in self.tables.noms_globaux:
+                    self.tables.erreur(
+                        f"Le nom '{nom}' (du module '{m.module}') entre en collision. "
+                        f"Utilisez 'depuis {m.module} inclure {nom}' ou renommez votre variable.",
+                        m.ligne,
+                    )
+                self.tables.noms_globaux.add(nom)
+                self.moteurs_noms[nom] = MoteurImport(
+                    moteur=m.moteur,
+                    module=m.module,
+                    nom_externe=nom,
+                    nom_evana=nom,
+                    parametres=[],
+                    retour="inconnu",
+                    est_fonction=True,
+                    est_module_entier=False,
+                    ligne=m.ligne,
+                )
+            return
+
+        # Forme 2 : un seul nom
         if not moteur.existe(m.module, m.nom_externe):
             self.tables.erreur(
                 f"Le nom '{m.nom_externe}' n'existe pas dans le module '{m.module}'",
                 m.ligne,
             )
+
+        # ✅ Refus explicite : alias vers un natif
+        if m.nom_evana in NATIFS and m.nom_externe != m.nom_evana:
+            self.tables.erreur(
+                f"Le nom '{m.nom_evana}' est réservé par le langage. Choisissez un autre alias.",
+                m.ligne,
+            )
+
+        # ✅ Skip : natif ré-importé sous son propre nom
+        if m.nom_evana in NATIFS:
+            return
 
         if m.nom_evana in self.tables.noms_globaux:
             self.tables.erreur(

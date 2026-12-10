@@ -36,18 +36,19 @@ Fonctions_Bases = {
     "chaine",
 }
 
+NATIFS: frozenset[str] = frozenset({"racine", "sqrt"})
 
 @dataclass
 class MoteurImport:
-    moteur: str          # "python"
-    module: str          # "maths" (dans le moteur)
-    nom_externe: str     # "sqrt" (nom dans le moteur)
-    nom_evana: str       # "racine" (nom renommé, ou = nom_externe si pas de "comme")
-    parametres: list[str]  # ["reel"] ou [] pour constante
-    retour: str          # "reel"
-    est_fonction: bool   # True si parenthèses, False si constante
+    moteur: str
+    module: str
+    nom_externe: str
+    nom_evana: str
+    parametres: list[str]
+    retour: str
+    est_fonction: bool
+    est_module_entier: bool = False
     ligne: int = -1
-
 
 @dataclass
 class Algorithme:

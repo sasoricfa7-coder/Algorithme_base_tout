@@ -51,12 +51,12 @@ class Interpreteur_IO:
                 case "entier":
                     valide: bool = True
                     while(valide):
-                        saisie: int = 0
                         try:
-                            saisie = int(input())
+                            saisie = input()
+                            saisie = int(saisie)
                             if not str(saisie).isascii():
                                 self.gestion_erreur(
-                                    f"{nom} : un nombre ne doit contenir que des chiffres ASCII (reçu : '{saisie}')",
+                                    f'{nom} : un nombre ne doit contenir que des chiffres ASCII (reçu : "{saisie}")',
                                     inst.ligne,
                                     warning=True
                                 )
@@ -64,7 +64,7 @@ class Interpreteur_IO:
                                 valide = False
                         except ValueError:
                             self.gestion_erreur(
-                                f"{nom} est un entier et ne peut pas recevoir '{saisie}'",
+                                f'{nom} est un entier et ne peut pas recevoir "{saisie}"',
                                 inst.ligne,
                                 warning=True,
                             )
@@ -73,28 +73,28 @@ class Interpreteur_IO:
                 case "reel":
                     valide: bool = True
                     while(valide):
-                        saisie: float = 0.0
                         try:
-                            saisie = float(input())
+                            saisie = input()
+                            saisie = float(saisie)
                             if not str(saisie).isascii():
                                 self.gestion_erreur(
-                                    f"{nom} : un réel ne doit contenir que des chiffres ASCII (reçu : '{saisie}')",
+                                    f'{nom} : un réel ne doit contenir que des chiffres ASCII (reçu : "{saisie}")',
                                     inst.ligne,
                                     warning=True
                                 )
                                 continue
                             if not math.isfinite(saisie):
                                 self.gestion_erreur(
-                                    f"{nom} est un réel et ne peut pas recevoir 'nan' ou 'inf'",
+                                    f'{nom} est un réel et ne peut pas recevoir "nan" ou "inf"',
                                     inst.ligne,
                                     warning=True,
                                 )
-                                print("Essayer a nouveau : ")
                                 continue
-                            valide = False
+                            else:
+                                valide = False
                         except ValueError:
                             self.gestion_erreur(
-                                f"{nom} est un réel et ne peut pas recevoir '{saisie}'",
+                                f'{nom} est un réel et ne peut pas recevoir "{saisie}"',
                                 inst.ligne,
                                 warning=True,
                             )

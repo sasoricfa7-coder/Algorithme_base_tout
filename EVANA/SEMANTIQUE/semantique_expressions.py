@@ -40,7 +40,14 @@ class semantique_expressions:
         elif isinstance(expr, Booleen):
             return "booleen"
         elif isinstance(expr, Identifiant):
+
+            # V2 : identifiant d'un moteur (constante)
+            if expr.nom in self.moteurs_noms:
+                self.moteurs_utilises.add(expr.nom)
+                return "inconnu"
+
             symbole = self.tables.rechercher(expr.nom, expr.ligne)
+
             if not symbole.est_initialise:
                 self.tables.erreur(f"La variable '{expr.nom}' est utilisée avant d'être initialisée 🚫", expr.ligne)
             symbole.est_utilise = True
@@ -78,7 +85,7 @@ class semantique_expressions:
                     self.obtenir_type_expression(arg, est_condition=False)
                 return "inconnu"
         
-            if expr.nom in ("racine", "sqrt"):
+            if expr.nom in NATIFS:
                 if len(expr.arguments) != 1:
                     self.tables.erreur("La fonction 'racine/sqrt' prend exactement un argument.", expr.ligne)
                 type_arg = self.obtenir_type_expression(expr.arguments[0])
@@ -92,6 +99,42 @@ class semantique_expressions:
                 if len(expr.arguments) != 1:
                     self.tables.erreur(f"La fonction '{expr.nom}' prend exactement un argument.", expr.ligne)
                 type_arg = self.obtenir_type_expression(expr.arguments[0])
+
+                # ✅ V4.1 : validation des conversions
+                match expr.nom:
+                    case "chaine":
+                        if type_arg == "chaine":
+                            self.tables.erreur(
+                                "chaine() : conversion inutile, l'argument est déjà une chaîne",
+                                expr.ligne,
+                            )
+                        if type_arg.startswith("tableau"):
+                            self.tables.erreur(
+                                "chaine() : impossible de convertir un tableau en chaîne",
+                                expr.ligne,
+                            )
+                    case "entier":
+                        if type_arg == "entier":
+                            self.tables.erreur(
+                                "entier() : conversion inutile, l'argument est déjà un entier",
+                                expr.ligne,
+                            )
+                        if type_arg not in ("reel", "chaine", "inconnu"):
+                            self.tables.erreur(
+                                f"entier() : impossible de convertir '{type_arg}' en entier",
+                                expr.ligne,
+                            )
+                    case "reel":
+                        if type_arg == "reel":
+                            self.tables.erreur(
+                                "reel() : conversion inutile, l'argument est déjà un réel",
+                                expr.ligne,
+                            )
+                        if type_arg not in ("entier", "chaine", "inconnu"):
+                            self.tables.erreur(
+                                f"reel() : impossible de convertir '{type_arg}' en réel",
+                                expr.ligne,
+                            )
 
                 return expr.nom
 
