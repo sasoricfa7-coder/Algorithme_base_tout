@@ -49,15 +49,13 @@ jobs:
           # Évite de vider GitHub si le clone est vide ou cassé
           test -f "$RUNNER_TEMP/nest/EVANA/main.py" || { echo "main.py absent du clone Nest : abandon"; exit 1; }
 
-      - name: Relever le hash Pijul du dernier change et l'état
+      - name: Relever le hash Pijul du dernier change
         run: |
           export PATH="$HOME/.cargo/bin:$PATH"
           cd "$RUNNER_TEMP/nest"
           HASH="$(pijul log --limit 1 --hash-only | head -n 1)"
-          ETAT="$(pijul log --limit 1 --state 2>/dev/null | grep -oE '[A-Z0-9]{40,}' | head -n 1 || true)"
           test -n "$HASH" || { echo "Hash Pijul introuvable : abandon"; exit 1; }
           echo "PIJUL_HASH=$HASH" >> "$GITHUB_ENV"
-          echo "PIJUL_ETAT=${ETAT:-inconnu}" >> "$GITHUB_ENV"
           echo "Dernier change : $HASH"
 
       - name: Écraser le contenu de GitHub par celui de Nest
@@ -79,7 +77,6 @@ jobs:
           else
             git commit \
               -m "Sync depuis Nest ($(date -u '+%Y-%m-%d %H:%M UTC'))" \
-              -m "Change Pijul : $PIJUL_HASH" \
-              -m "État Pijul : $PIJUL_ETAT"
+              -m "Change Pijul : $PIJUL_HASH"
             git push
           fi
