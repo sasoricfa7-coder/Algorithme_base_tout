@@ -27,7 +27,7 @@ class Interpreteur_Declarations:
         self.env_courant.definir(inst.nom, self.aide_moi(inst.type))
 
     def executer_declaration_tableau(self, inst):
-        self.tout_type[inst.nom] = inst.type
+        self.tout_type[inst.nom] = f"tableau {inst.type}" if inst.type else "tableau"
         if inst.type is None:
             tableau = [self.evaluer_expression(el) for el in inst.valeurs_initiales]
         else:

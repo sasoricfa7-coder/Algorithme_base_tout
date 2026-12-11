@@ -26,6 +26,8 @@ class semantique_base:
 
         self.moteurs_noms: dict[str, MoteurImport] = {}
         self.moteurs_utilises: set[str] = set()
+        self.moteurs_importes: set[str] = set()           # noms importés via "depuis"
+        self.modules_importes: dict[str, list[str]] = {}  # module → noms importés via "inclure"
     
         self._dispatch = {
             Affectation: self.visiter_affectation,
@@ -91,6 +93,15 @@ class semantique_base:
         
         # Analyse du corps principal
         self.visiter_corps()
+
+        # ✅ V4.3 : règle Go — tout import doit être utilisé
+        for nom in self.moteurs_importes:
+            if nom not in self.moteurs_utilises:
+                self.tables.erreur(
+                    f"Le nom '{nom}' est importé mais jamais utilisé 🚫",
+                    self.moteurs_noms[nom].ligne,
+                )
+
         self.tables.sortir_portee()
 
     def _traiter_moteur(self, m: MoteurImport) -> None:
@@ -163,6 +174,8 @@ class semantique_base:
 
         self.tables.noms_globaux.add(m.nom_evana)
         self.moteurs_noms[m.nom_evana] = m
+        self.moteurs_importes.add(m.nom_evana)  # V4.3
+        return
 
     def visiter_declarations(self, declarations) -> None:
         for decl in declarations:

@@ -75,6 +75,27 @@ class Interpreteur_Base:
 
     def exiger_type(self, valeur, type_attendu, ligne):
         """Lève une erreur EVANA si la valeur n'est pas du type attendu."""
+
+        # ✅ Cas spécial : caractere accepte une str de longueur 1
+        if type_attendu == "caractere":
+            if isinstance(valeur, str) and len(valeur) == 1:
+                return
+            type_reel = self._type_de(valeur)
+            self.gestion_erreur(
+                f"Type attendu : 'caractere' (1 caractère), reçu : '{type_reel}'",
+                ligne,
+            )
+
+        # ✅ Cas spécial : tableaux
+        if type_attendu.startswith("tableau"):
+            if isinstance(valeur, list):
+                return
+            type_reel = self._type_de(valeur)
+            self.gestion_erreur(
+                f"Type attendu : '{type_attendu}', reçu : '{type_reel}'",
+                ligne,
+            )
+
         type_reel = self._type_de(valeur)
         if type_reel is None:
             self.gestion_erreur(
