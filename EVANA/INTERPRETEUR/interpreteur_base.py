@@ -17,6 +17,7 @@
 from UTILS.environnement import Environnement
 from UTILS.erreur import erreur
 from TYPES_CREER.__parseur import *
+from UTILS.utils import sans_accents
 
 class SignalRetour(Exception):
     def __init__(self, valeur):
@@ -129,7 +130,8 @@ class Interpreteur_Base:
                 moteur = MOTEURS[m.moteur]
                 noms = moteur.noms_publics(m.module_original)
                 for nom in noms:
-                    if nom in ("racine", "sqrt"):
+                    cle = sans_accents(nom)
+                    if cle in ("racine", "sqrt"):
                         continue
                     self.moteurs_noms[nom] = MoteurImport(
                         moteur=m.moteur,
@@ -141,6 +143,8 @@ class Interpreteur_Base:
                         est_fonction=True,
                         est_module_entier=False,
                         ligne=m.ligne,
+                        moteur_original=m.moteur_original,
+                        module_original=m.module_original,
                     )
             else:
                 self.moteurs_noms[m.nom_evana] = m

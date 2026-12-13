@@ -15,6 +15,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 from TYPES_CREER.__parseur import *
+from UTILS.utils import sans_accents
 
 MOTEURS_CONNUS = {"python"}
 
@@ -102,10 +103,10 @@ class Parse_Structure:
 
         resultat: list[MoteurImport] = []
         while True:
-            nom_externe: str = self.token_courant()["valeur"]
+            nom_externe: str = self.token_courant()["valeur_original"]
             self.consommer("identifiant")
 
-            nom_evana: str = nom_externe
+            nom_evana: str = sans_accents(nom_externe)
             if (self.token_courant()["type"] == "mots_cles"
                     and self.token_courant()["valeur"] == "alias"):
                 self.consommer("mots_cles", "alias")

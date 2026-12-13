@@ -22,7 +22,6 @@ from SEMANTIQUE.analyseur_semantique import AnalyseurSemantique
 from INTERPRETEUR.interpreteur import Interpreteur
 from UTILS.erreur import erreur
 from UTILS.arret import arret as stopper
-from UTILS.afficher_ast import afficher_ast
 
 #FICHIER PYTHON
 import sys
@@ -51,6 +50,8 @@ try:
 
     #On affiche l'AST
     if doit_afficher_ast:
+        from UTILS.afficher_ast import afficher_ast
+        #sinon la plupart du temps son import est inutile.
         afficher_ast(AST_GLOBAL)
 
     #INTERPRÉTATION

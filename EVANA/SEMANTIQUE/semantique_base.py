@@ -18,6 +18,7 @@ from TYPES_CREER.__parseur import *
 from SEMANTIQUE.tables import TableSymboles
 from SEMANTIQUE.symbole import Symbole
 from MOTEURS import MOTEURS
+from UTILS.utils import sans_accents
 
 class semantique_base:
 
@@ -125,21 +126,23 @@ class semantique_base:
                 )
             for nom in noms:
 
+                cle = sans_accents(nom)
+
                 # ✅ Skip silencieusement les natifs (racine, sqrt)
-                if nom in NATIFS:
+                if cle in NATIFS:
                     continue#A revoir
-                if nom in self.tables.noms_globaux:
+                if cle in self.tables.noms_globaux:
                     self.tables.erreur(
                         f"Le nom '{nom}' (du module '{m.module}') entre en collision. "
-                        f"Utilisez 'depuis {m.module} inclure {nom}' ou renommez votre variable.",
+                        f"Utilisez 'depuis {m.module_original} inclure {nom}' ou renommez votre variable.",
                         m.ligne,
                     )
-                self.tables.noms_globaux.add(nom)
+                self.tables.noms_globaux.add(cle)
                 self.moteurs_noms[nom] = MoteurImport(
                     moteur=m.moteur,
                     module=m.module,
                     nom_externe=nom,
-                    nom_evana=nom,
+                    nom_evana=cle,
                     parametres=[],
                     retour="inconnu",
                     est_fonction=True,
@@ -151,7 +154,6 @@ class semantique_base:
             return
 
         # Forme 2 : un seul nom
-        print("ici")
         if not moteur.existe(m.module_original, m.nom_externe):
             self.tables.erreur(
                 f"Le nom '{m.nom_externe}' n'existe pas dans le module '{m.module}'",
