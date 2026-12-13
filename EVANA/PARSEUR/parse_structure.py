@@ -44,14 +44,16 @@ class Parse_Structure:
         corps_complet: list[Instruction] = self.parse_corps()
 
         return Algorithme(
-            self.tokens[index_nom]["valeur"],
-            Fonction_bloc,
-            Procedure_bloc,
-            declaration,
-            corps_complet,
+            nom=self.tokens[index_nom]["valeur"],
+            fonctions=Fonction_bloc,
+            procedures=Procedure_bloc,
+            declarations=declaration,
+            corps=corps_complet,
             moteurs=moteurs,
             ligne=self.tokens[index_nom]["ligne"],
+            nom_original=self.tokens[index_nom]["valeur_original"],
         )
+
     def est_debut_moteur(self) -> bool:
         """Détecte `Python: ` en début de ligne de moteur."""
         return (
@@ -66,6 +68,7 @@ class Parse_Structure:
         token_debut = self.token_courant()
 
         moteur: str = self.token_courant()["valeur"]
+        moteur_original: str = self.token_courant()["valeur_original"]
         self.consommer("identifiant")
         self.consommer("declaration_type", ":")
 
@@ -73,6 +76,7 @@ class Parse_Structure:
         if self.token_courant()["type"] == "mots_cles" and self.token_courant()["valeur"] == "inclure":
             self.consommer("mots_cles", "inclure")
             module: str = self.token_courant()["valeur"]
+            module_original: str = self.token_courant()["valeur_original"]
             self.consommer("identifiant")
             self.fin_de_ligne()
             return [MoteurImport(
@@ -85,11 +89,14 @@ class Parse_Structure:
                 est_fonction=True,
                 est_module_entier=True,
                 ligne=token_debut["ligne"],
+                moteur_original=moteur_original,
+                module_original=module_original,
             )]
 
         # Forme 2 : Python: depuis <module> inclure <nom> [alias <n>], ...
         self.consommer("mots_cles", "depuis")
         module: str = self.token_courant()["valeur"]
+        module_original: str = self.token_courant()["valeur_original"]
         self.consommer("identifiant")
         self.consommer("mots_cles", "inclure")
 
@@ -107,7 +114,9 @@ class Parse_Structure:
 
             resultat.append(MoteurImport(
                 moteur=moteur,
+                moteur_original=moteur_original,
                 module=module,
+                module_original=module_original,
                 nom_externe=nom_externe,
                 nom_evana=nom_evana,
                 parametres=[],
@@ -129,6 +138,7 @@ class Parse_Structure:
         token_debut = self.token_courant()
         self.consommer("mots_cles", "fonction")
         nom: str = str(self.token_courant()["valeur"])
+        nom_original: str = str(self.token_courant()["valeur_original"])
         self.consommer("identifiant")
         parametre: list[Parametre] = self.parse_parametres()
         self.consommer("declaration_type")
@@ -146,7 +156,16 @@ class Parse_Structure:
         declaration: list[Declaration] = self.parse_declaration()
         corps_complet: list[Instruction] = self.parse_corps()
     
-        return Fonction(nom, parametre, type_retour, declaration, corps_complet, retour_est_tableau, token_debut["ligne"])
+        return Fonction(
+            nom=nom,
+            parametres=parametre,
+            type_retour=type_retour,
+            declarations=declaration,
+            corps=corps_complet,
+            retour_est_tableau=retour_est_tableau,
+            ligne=token_debut["ligne"],
+            nom_original=nom_original,
+        )
 
     def parse_retourne(self) -> Retourne:
         token_debut = self.token_courant()
@@ -158,16 +177,25 @@ class Parse_Structure:
         token_debut = self.token_courant()
         self.consommer( "mots_cles","procedure")
         nom: str = self.token_courant()["valeur"]
+        nom_original: str = str(self.token_courant()["valeur_original"])
         self.consommer("identifiant")
         parametre: list[Parametre] = self.parse_parametres()
         declaration: list[Declaration] = self.parse_declaration()
         corps_complet: list[Instruction] = self.parse_corps()
 
-        return Procedure(nom, parametre, declaration, corps_complet, token_debut["ligne"])
+        return Procedure(
+            nom=nom,
+            parametres=parametre,
+            declarations=declaration,
+            corps=corps_complet,
+            ligne=token_debut["ligne"],
+            nom_original=nom_original,
+        )
 
     def parse_aide_parametre(self) -> Parametre:
         token_debut = self.token_courant()
         nom: str = self.token_courant()["valeur"]
+        nom_original: str = str(self.token_courant()["valeur_original"])
         self.consommer("identifiant")
         self.consommer("declaration_type")
         
@@ -175,13 +203,19 @@ class Parse_Structure:
         if self.token_courant()["valeur"] == "tableau":
             est_tableau = True
             self.consommer("mots_cles", "tableau")
-        
+
         le_type: str = self.token_courant()["valeur"]
         if self.token_courant()["valeur"] not in LES_TYPES_PRIS :
             self.erreur(f"{self.token_courant()['valeur']} type non pris en charge.", token_debut["ligne"])
         self.consommer("mots_cles")
-    
-        return Parametre(nom, le_type, est_tableau)
+
+        return Parametre(
+            nom=nom,
+            type=le_type,
+            est_tableau=est_tableau,
+            ligne=token_debut["ligne"],
+            nom_original=nom_original,
+        )
 
     def parse_parametres(self) -> list[Parametre]:
         self.consommer("PAREN_OUVRANT")

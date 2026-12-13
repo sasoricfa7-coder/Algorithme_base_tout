@@ -53,24 +53,39 @@ class Parse_Declarations:
     def parse_aide_constante(self) -> DeclarationConstante:
         token_debut = self.token_courant()
         nom: str = self.token_courant()["valeur"]
+        nom_original: str = self.token_courant()["valeur_original"]
         self.consommer("identifiant")
         self.consommer("operateurs_affectation")
         valeur: Expression = self.parse_expression()
 
         self.fin_de_ligne()
         # ✅ Déléguer le type de la constante à l'analyseur sémantique
-        return DeclarationConstante(nom, valeur, None, token_debut["ligne"])
+        return DeclarationConstante(
+            nom=nom,
+            valeur=valeur,
+            type=None,
+            ligne=token_debut["ligne"],
+            nom_original=nom_original,
+        )
 
     def aide_constante_tableau(self) -> DeclarationTableau:
         token_debut = self.token_courant()
         self.consommer("mots_cles", "tableau")
         nom: str = self.token_courant()["valeur"]
+        nom_original: str = self.token_courant()["valeur_original"]
         self.consommer("identifiant")
         self.consommer("operateurs_affectation")
         les_arguments = self.parse_arguments()
 
         self.fin_de_ligne()
-        return DeclarationTableau(nom, None, None, les_arguments, token_debut["ligne"])
+        return DeclarationTableau(
+            nom=nom,
+            type=None,
+            dimensions=None,
+            valeurs_initiales=les_arguments,
+            ligne=token_debut["ligne"],
+            nom_original=nom_original,
+        )
         
     def parse_bloc_variables(self) -> list[Declaration]:
         token_debut = self.token_courant()
@@ -90,11 +105,14 @@ class Parse_Declarations:
     def parse_aide_variable(self) -> list[DeclarationVariable]:
         token_debut = self.token_courant()
         noms: list[str] = []
+        noms_originaux: list[str] = []
         noms.append(self.token_courant()["valeur"])
+        noms_originaux.append(self.token_courant()["valeur_original"])
         self.consommer("identifiant")
         while self.token_courant()["type"] == "separateur" :
             self.consommer("separateur")
             noms.append(self.token_courant()["valeur"])
+            noms_originaux.append(self.token_courant()["valeur_original"])
             self.consommer("identifiant")
         self.consommer("declaration_type")
         type_: str = self.token_courant()["valeur"]
@@ -102,7 +120,15 @@ class Parse_Declarations:
             self.erreur(f"{type_} non pris en charge dans le langage EVA", token_debut["ligne"])
         self.consommer("mots_cles")
         
-        return [DeclarationVariable(nom, type_, token_debut["ligne"]) for nom in noms]
+        return [
+            DeclarationVariable(
+                nom=nom,
+                type=type_,
+                nom_original=nom_original,
+                ligne=token_debut["ligne"],
+            )
+            for nom, nom_original in zip(noms, noms_originaux)
+        ]
 
     def parse_aide_tableau(self) -> list[Declaration]:
         token_debut = self.token_courant()
@@ -112,6 +138,7 @@ class Parse_Declarations:
         
         # 1. Premier tableau
         nom: str = self.token_courant()["valeur"]
+        nom_original: str = self.token_courant()["valeur_original"]
         self.consommer("identifiant")
         self.consommer("PAREN_OUVRANT")
         dimensions: list[Expression] = [self.parse_expression()]
@@ -121,7 +148,7 @@ class Parse_Declarations:
         self.consommer("PAREN_FERMANT")
         
         nb_dim = len(dimensions)
-        tableaux.append((nom, dimensions))
+        tableaux.append((nom, nom_original, dimensions))
         
         # 2. Tableaux suivants
         while self.token_courant()["type"] == "separateur":
@@ -130,6 +157,7 @@ class Parse_Declarations:
             # On s'attend obligatoirement à un autre tableau
             if self.token_courant()["type"] == "identifiant" and self.token_suivant()["type"] == "PAREN_OUVRANT":
                 nom2: str = self.token_courant()["valeur"]
+                nom_original: str = self.token_courant()["valeur_original"]
                 self.consommer("identifiant")
                 self.consommer("PAREN_OUVRANT")
                 dims2: list[Expression] = [self.parse_expression()]
@@ -148,7 +176,7 @@ class Parse_Declarations:
                         token_debut["ligne"],
                     )
                 
-                tableaux.append((nom2, dims2))
+                tableaux.append((nom2, nom_original, dims2))
             else:
                 # ✅ Si ce n'est pas un tableau, on bloque avec message détaillé
                 val = self.token_courant()["valeur"]
@@ -168,7 +196,15 @@ class Parse_Declarations:
 
         # 4. On construit le résultat
         resultats: list[Declaration] = []
-        for t_nom, t_dims in tableaux:
-            resultats.append(DeclarationTableau(nom=t_nom, type=type_, dimensions=t_dims, ligne=token_debut["ligne"]))
+        for t_nom, nom_original, t_dims in tableaux:
+            resultats.append(
+                DeclarationTableau(
+                    nom=t_nom,
+                    type=type_,
+                    dimensions=t_dims,
+                    ligne=token_debut["ligne"],
+                    nom_original=nom_original,
+                )
+            )
 
         return resultats

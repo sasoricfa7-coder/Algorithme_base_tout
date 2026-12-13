@@ -33,24 +33,48 @@ class Parse_Instructions:
             return self.parse_affectation()
         elif self.token_suivant()["type"] == "PAREN_OUVRANT":
             nom: str = token_debut["valeur"]
+            nom_original: str = self.token_courant()["valeur_original"]
             self.consommer("identifiant")
             les_arguments = self.parse_arguments()
             if self.token_courant()["type"] == "operateurs_affectation":
                 self.consommer("operateurs_affectation")
                 retour: Expression = self.parse_expression()
-                return Affectation(Indexation(nom, les_arguments, token_debut["ligne"]), retour, token_debut["ligne"])
+                return Affectation(
+                    cible=Indexation(
+                        nom=nom,
+                        indices=les_arguments,
+                        ligne=token_debut["ligne"],
+                        nom_original=nom_original,
+                        ),
+                    valeur=retour,
+                    ligne=token_debut["ligne"],
+                )
             else:
-                return AppelInstruction(nom, les_arguments, token_debut["ligne"])
+                return AppelInstruction(
+                    nom=nom,
+                    arguments=les_arguments,
+                    ligne=token_debut["ligne"],
+                    nom_original=nom_original,
+                )
         else:
             self.erreur("Instruction invalide : identifiant tout seul", token_debut["ligne"])
 
     def parse_affectation(self) -> Affectation:
         token_debut = self.token_courant()
         nom: str = self.token_courant()["valeur"]
+        nom_original: str = self.token_courant()["valeur_original"]
         self.consommer("identifiant")
         self.consommer("operateurs_affectation")
         retour: Expression = self.parse_expression()
-        return Affectation(Identifiant(nom, token_debut["ligne"]), retour, token_debut["ligne"])
+        return Affectation(
+            cible=Identifiant(
+                nom=nom,
+                ligne=token_debut["ligne"],
+                nom_original=nom_original
+            ),
+            valeur=retour,
+            ligne=token_debut["ligne"],
+        )
 
     def parse_ecrire(self) -> Ecrire:
         token_debut = self.token_courant()
@@ -117,9 +141,18 @@ class Parse_Instructions:
     def parse_cible(self) -> Identifiant | Indexation:
         token_debut = self.token_courant()
         nom: str = self.token_courant()["valeur"]
+        nom_original: str = self.token_courant()["valeur_original"]
         self.consommer("identifiant")
         if self.token_courant()["type"] == "PAREN_OUVRANT" :
             indices = self.parse_arguments()
-            return Indexation(nom, indices, token_debut["ligne"])
-        return Identifiant(nom, token_debut["ligne"])
-
+            return Indexation(
+                nom=nom,
+                indices=indices,
+                ligne=token_debut["ligne"],
+                nom_original=nom_original,
+            )
+        return Identifiant(
+            nom=nom,
+            ligne=token_debut["ligne"],
+            nom_original=nom_original,
+        )

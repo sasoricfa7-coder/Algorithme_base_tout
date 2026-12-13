@@ -49,6 +49,8 @@ class MoteurImport:
     est_fonction: bool
     est_module_entier: bool = False
     ligne: int = -1
+    moteur_original: str = ""
+    module_original: str = ""
 
 @dataclass
 class Algorithme:
@@ -59,6 +61,7 @@ class Algorithme:
     corps: list[Instruction]
     moteurs: list[MoteurImport] = field(default_factory=list)
     ligne: int = -1
+    nom_original: str = ""
 
 
 @dataclass
@@ -70,6 +73,7 @@ class Fonction:
     corps: list[Instruction]
     retour_est_tableau: bool = False
     ligne: int = -1
+    nom_original: str = ""
 
 @dataclass
 class Procedure:
@@ -78,6 +82,7 @@ class Procedure:
     declarations: list[Declaration]
     corps: list[Instruction]
     ligne: int = -1
+    nom_original: str = ""
 
 @dataclass
 class Parametre:
@@ -85,12 +90,14 @@ class Parametre:
     type: str
     est_tableau: bool = False
     ligne: int = -1
+    nom_original: str = ""
 
 @dataclass
 class DeclarationVariable:
     nom: str
     type: str
     ligne: int = -1
+    nom_original: str = ""
     
 @dataclass
 class DeclarationConstante:
@@ -98,6 +105,7 @@ class DeclarationConstante:
     valeur: Expression
     type: str | None = None
     ligne: int = -1
+    nom_original: str = ""
 
 @dataclass
 class DeclarationTableau:
@@ -106,6 +114,7 @@ class DeclarationTableau:
     dimensions: list[Expression] | None = None
     valeurs_initiales: list[Expression] | None = None
     ligne: int = -1
+    nom_original: str = ""
 
 @dataclass
 class Affectation:
@@ -175,6 +184,7 @@ class AppelInstruction:
     nom: str
     arguments: list[Expression]
     ligne: int = -1
+    nom_original: str = ""
 
 @dataclass
 class Nombre:
@@ -205,6 +215,7 @@ class Booleen:
 class Identifiant:
     nom: str
     ligne: int = -1
+    nom_original: str = ""
 
 @dataclass
 class OperationBinaire:
@@ -224,12 +235,14 @@ class AppelFonction:
     nom: str
     arguments: list[Expression]
     ligne: int = -1
+    nom_original: str = ""
 
 @dataclass
 class Indexation:
     nom: str
     indices: list[Expression]
     ligne: int = -1
+    nom_original: str = ""
 
 
 Expression = Union[Nombre, ChaineCaractere, Caractere, Booleen, Identifiant,

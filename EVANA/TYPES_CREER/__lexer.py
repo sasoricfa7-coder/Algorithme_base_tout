@@ -20,6 +20,7 @@ class Token(TypedDict):
     ligne: int
     type: str
     valeur: str | int | float | None
+    valeur_original: str = ""
 
 class Langage(TypedDict):
         mots_cles: list[str]

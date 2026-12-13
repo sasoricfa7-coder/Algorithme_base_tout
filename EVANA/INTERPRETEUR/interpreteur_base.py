@@ -127,7 +127,7 @@ class Interpreteur_Base:
         for m in ast.moteurs:
             if m.est_module_entier:
                 moteur = MOTEURS[m.moteur]
-                noms = moteur.noms_publics(m.module)
+                noms = moteur.noms_publics(m.module_original)
                 for nom in noms:
                     if nom in ("racine", "sqrt"):
                         continue

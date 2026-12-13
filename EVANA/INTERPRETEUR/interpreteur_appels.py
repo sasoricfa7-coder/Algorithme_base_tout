@@ -28,7 +28,7 @@ class Interpreteur_Appels:
             args_eval = [self.evaluer_expression(arg) for arg in inst.arguments]
             args_moteur = [moteur.vers_moteur(a) for a in args_eval]
             try:
-                fonction = moteur.charger(m.module, m.nom_externe)
+                fonction = moteur.charger(m.module_original, m.nom_externe)
                 resultat = fonction(*args_moteur)
             except Exception as e:
                 moteur.erreur(e, inst.ligne)

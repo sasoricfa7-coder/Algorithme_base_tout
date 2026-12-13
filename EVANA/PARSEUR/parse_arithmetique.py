@@ -73,16 +73,28 @@ class Parse_Arithmetique:
         elif type_token == "CARACTERE" :
             self.consommer("CARACTERE")
             return Caractere(str(valeur_token), token["ligne"])
+
         elif type_token == "valeur_booleen" :
             self.consommer("valeur_booleen")
             return Booleen(valeur_token == "vrai", token["ligne"])
+
         elif type_token == "identifiant" :
             nom: str = str(valeur_token)
             self.consommer("identifiant")
             if self.token_courant()["type"] == "PAREN_OUVRANT" :
                 les_arguments: list[Expression] = self.parse_arguments()
-                return AppelFonction(nom, les_arguments, token["ligne"])
-            return Identifiant(nom, token["ligne"])
+                return AppelFonction(
+                    nom=nom,
+                    arguments=les_arguments,
+                    ligne=token["ligne"],
+                    nom_original=token["valeur_original"],
+                )
+            return Identifiant(
+                nom=nom,
+                ligne=token["ligne"],
+                nom_original=token["valeur_original"],
+            )
+
         elif type_token == "PAREN_OUVRANT" :
             self.consommer("PAREN_OUVRANT")
             expr: Expression = self.parse_expression()
@@ -93,7 +105,12 @@ class Parse_Arithmetique:
             nom: str = str(valeur_token)
             self.consommer("mots_cles")
             les_arguments: list[Expression] = self.parse_arguments()
-            return AppelFonction(nom, les_arguments, token["ligne"])
+            return AppelFonction(
+                nom=nom,
+                arguments=les_arguments,
+                ligne=token["ligne"],
+                nom_original=token["valeur_original"],
+            )
 
         elif type_token == "CHAINE_INTERPOLEE_DEBUT":
             self.consommer("CHAINE_INTERPOLEE_DEBUT")

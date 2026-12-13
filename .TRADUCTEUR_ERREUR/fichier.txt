@@ -1,7 +1,1 @@
-How Sasori wants Claude to collaborate and format responses
-
-Détails
-Sasori writes all core/business logic himself; Claude guides, corrects, and handles designated layers (frontend, interfaces). Strict role separation.
-Prefers complete code as copyable text blocks, not file creation tools
-Dislikes fragmented multi-message steps
-All project specs/fiches delivered as .md files with color badges, emoji, and tables
+SyntaxError: closing parenthesis ')' does not match opening parenthesis '[' on line 123

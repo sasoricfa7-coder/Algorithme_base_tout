@@ -47,7 +47,8 @@ class lexer_base:
         self,
         type_: str,
         valeur: str | int | float | None,
-        ligne_depart: int = -1
+        ligne_depart: int = -1,
+        valeur_original: str = "",
     ) -> None:
         if ligne_depart == -1:
             ligne_depart = self.ligne
@@ -55,6 +56,7 @@ class lexer_base:
             "type" : type_,
             "valeur" : valeur,
             "ligne" : ligne_depart,
+            "valeur_original": valeur_original,
         })
 
     def orchestreur(self) -> None:

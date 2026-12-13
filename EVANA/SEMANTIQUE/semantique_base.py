@@ -116,7 +116,8 @@ class semantique_base:
 
         if m.est_module_entier:
             # V2 : charger TOUS les noms publics du module
-            noms = moteur.noms_publics(m.module)
+            noms = moteur.noms_publics(m.module_original)
+            #module_original car python est sensible  a la casse donc vaut mieux donner le nom original
             if not noms:
                 self.tables.erreur(
                     f"Le module '{m.module}' est introuvable ou vide",
@@ -126,7 +127,7 @@ class semantique_base:
 
                 # ✅ Skip silencieusement les natifs (racine, sqrt)
                 if nom in NATIFS:
-                    continue
+                    continue#A revoir
                 if nom in self.tables.noms_globaux:
                     self.tables.erreur(
                         f"Le nom '{nom}' (du module '{m.module}') entre en collision. "
@@ -144,11 +145,14 @@ class semantique_base:
                     est_fonction=True,
                     est_module_entier=False,
                     ligne=m.ligne,
+                    moteur_original=m.moteur_original,
+                    module_original=m.module_original,
                 )
             return
 
         # Forme 2 : un seul nom
-        if not moteur.existe(m.module, m.nom_externe):
+        print("ici")
+        if not moteur.existe(m.module_original, m.nom_externe):
             self.tables.erreur(
                 f"Le nom '{m.nom_externe}' n'existe pas dans le module '{m.module}'",
                 m.ligne,

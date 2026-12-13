@@ -20,5 +20,6 @@ complet = {
     "aide" : {"--help", "help", "aide", "-h"},
 
     "version" : {"version", "versions", "-v", "--version"},
-    
+
+    "ast": {"-ast", "--a", "ast"}
 }

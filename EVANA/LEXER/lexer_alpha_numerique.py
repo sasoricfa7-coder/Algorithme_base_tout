@@ -43,6 +43,7 @@ class lexer_alpha_numerique:
                 break
 
             mots.append(mot)
+            valeur_original: str = " ".join(mots)
             candidat_norm: str = sans_accents(" ".join(mots))
 
             if candidat_norm in table:
@@ -64,12 +65,17 @@ class lexer_alpha_numerique:
 
         if meilleur_type == "identifiant":
             mot_brut: str = mots[0]
+            valeur_original: str = mot_brut
             valeur: str = sans_accents(mot_brut)
             meilleur_fin_i = depart_index + len(mot_brut)
         else:
             valeur = meilleur_valeur
 
-        self.token_append(meilleur_type, valeur)
+        self.token_append(
+            type_=meilleur_type,
+            valeur=valeur,
+            valeur_original=valeur_original,
+        )
         self.index = meilleur_fin_i
 
     #---------------------------------------------------------------------------------------------

@@ -22,6 +22,7 @@ from SEMANTIQUE.analyseur_semantique import AnalyseurSemantique
 from INTERPRETEUR.interpreteur import Interpreteur
 from UTILS.erreur import erreur
 from UTILS.arret import arret as stopper
+from UTILS.afficher_ast import afficher_ast
 
 #FICHIER PYTHON
 import sys
@@ -31,7 +32,7 @@ sys.setrecursionlimit(5000)
 try:
 
     #CHARGEMENT DU CODE SOURCE 
-    code_source, fichier_json = avant_lexer()
+    code_source, fichier_json, doit_afficher_ast = avant_lexer()
 
     #FORMATION DES TOKENS PAR LE LEXER
     token: list[dict] = Lexer(
@@ -47,8 +48,14 @@ try:
     ANA_SEMAN = AnalyseurSemantique(ast)
 
     AST_GLOBAL = ast  # avant Interpreteur(AST=ast)
+
+    #On affiche l'AST
+    if doit_afficher_ast:
+        afficher_ast(AST_GLOBAL)
+
     #INTERPRÉTATION
-    interprete = Interpreteur(AST = ast)
+    else:
+        interprete = Interpreteur(AST = ast)
 
 except KeyboardInterrupt:
     print("\n\033[1m\033[93mArrêt en cours... // Stopping...\033[0m")
