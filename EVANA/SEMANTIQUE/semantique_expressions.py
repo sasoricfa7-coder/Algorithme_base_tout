@@ -15,6 +15,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 from TYPES_CREER.__parseur import *
+from TYPES_CREER.__semantique import *
 from SEMANTIQUE.tables import TableSymboles
 from SEMANTIQUE.symbole import Symbole
 
@@ -44,6 +45,7 @@ class semantique_expressions:
             # V2 : identifiant d'un moteur (constante)
             if expr.nom in self.moteurs_noms:
                 self.moteurs_utilises.add(expr.nom)
+                expr.est_utiliser = True
                 return "inconnu"
 
             symbole = self.tables.rechercher(expr.nom, expr.ligne)
@@ -83,6 +85,7 @@ class semantique_expressions:
                 self.moteurs_utilises.add(expr.nom)
                 for arg in expr.arguments:
                     self.obtenir_type_expression(arg, est_condition=False)
+                expr.est_utiliser = True
                 return "inconnu"
         
             if expr.nom in NATIFS:
@@ -168,8 +171,6 @@ class semantique_expressions:
             type_d = self.obtenir_type_expression(expr.droite, est_condition)
             
             if expr.operateur in ("=", "<>", "<", ">", "<=", ">="):
-                numeriques = ("entier", "reel")
-                textes = ("caractere", "chaine")
                 if type_g.startswith("tableau") or type_d.startswith("tableau"):
                     self.tables.erreur("Un tableau ne peut pas être comparé directement : comparez ses éléments // An array cannot be compared directly 🚫", expr.ligne)
                 memes_familles = (type_g in numeriques and type_d in numeriques) or (type_g in textes and type_d in textes) or type_g == type_d
@@ -185,7 +186,7 @@ class semantique_expressions:
                 return "booleen"
 
             elif expr.operateur in ("+", "-", "*", "/", "div", "mod", "^"):
-                if type_g not in ("entier", "reel") or type_d not in ("entier", "reel"):
+                if type_g not in types_supporter or type_d not in types_supporter:
                     self.tables.erreur(f"L'opérateur '{expr.operateur}' exige deux nombres, pas '{type_g}' et '{type_d}' // Operator '{expr.operateur}' requires two numbers 🚫", expr.ligne)
                 if expr.operateur == "/":
                     return "reel"

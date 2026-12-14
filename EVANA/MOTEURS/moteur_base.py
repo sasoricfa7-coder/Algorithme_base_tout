@@ -1,3 +1,4 @@
+
 # EVANA - pseudo-code algorithmique en français
 # Copyright (C) 2026 SASORI
 #
@@ -57,9 +58,12 @@ class MoteurBase:
             ligne,
         )
 
-    def erreur(self, exception: Exception, ligne: int):
+    def erreur(self, exception: Exception, ligne: int, message: str = ""):
         """Transforme une exception du moteur en erreur EVANA."""
-        erreur(f"{type(exception).__name__} : {exception}", ligne)
+        erreur(
+            message=f"{message} --> {type(exception).__name__} : {exception}",
+            ligne=ligne,
+        )
 
     def noms_publics(self, module: str) -> list[str]:
         """Liste les noms publics du module (fonctions + constantes scalaires)."""

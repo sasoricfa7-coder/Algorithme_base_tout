@@ -14,7 +14,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-ROUGE = "\033[1m\033[91m"
-VERT = "\033[1m\033[92m"
-RESET = "\033[0m"
-JAUNE = "\033[1m\033[93m"
+ROUGE: str = "\033[1m\033[91m"
+VERT: str = "\033[1m\033[92m"
+RESET: str = "\033[0m"
+JAUNE: str = "\033[1m\033[93m"

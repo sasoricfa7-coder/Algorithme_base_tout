@@ -147,6 +147,7 @@ class semantique_base:
                     ligne=m.ligne,
                     moteur_original=m.moteur_original,
                     module_original=m.module_original,
+                    est_utiliser=False,
                 )
             return
         # Forme 2 : un seul nom

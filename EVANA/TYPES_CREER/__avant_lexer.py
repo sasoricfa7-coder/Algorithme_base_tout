@@ -14,7 +14,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-complet = {
+complet: dict[str:set[str, ...]] = {
     "test" : {"test", "tests", "-t"},
 
     "aide" : {"--help", "help", "aide", "-h"},

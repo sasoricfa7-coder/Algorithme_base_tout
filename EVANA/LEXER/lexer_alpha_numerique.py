@@ -35,7 +35,15 @@ class lexer_alpha_numerique:
             mot: str = ""
             # ✅ Correction ici : on vérifie temp_i directement
             while (temp_i < len(self.code_source)
-                   and (self.code_source[temp_i].isalnum() or self.code_source[temp_i] in ("_", "'"))):
+                   and (self.code_source[temp_i].isalnum() or self.code_source[temp_i] in ("_", "."))):
+                if (self.code_source[temp_i] == "."
+                        and (temp_i + 1 >= len(self.code_source)
+                             or not (self.code_source[temp_i + 1].isalnum()
+                                     or self.code_source[temp_i + 1] == "_"))):
+                    self.erreur(
+                        "Le point en fin de nom d'une donnée est interdite '.'"
+                    )
+                    
                 mot += self.code_source[temp_i]
                 temp_i += 1
 

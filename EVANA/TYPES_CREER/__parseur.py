@@ -18,19 +18,20 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Union
 
-MOTS_FIN_BLOC: tuple[str, ...] = (
+MOTS_FIN_BLOC: set[str, ...] = {
     "fin", "fin si", "fin cas", "fin pour", "fin tant que",
     "sinon", "jusqu'a",
-)
-LES_TYPES_PRIS: tuple[str, ...] = (
+}
+
+LES_TYPES_PRIS: set[str, ...] = {
     "entier",
     "reel",
     "caractere",
     "chaine",
     "booleen",
-)
+}
 
-Fonctions_Bases = {
+Fonctions_Bases: set[str, ...] = {
     "entier",
     "reel",
     "chaine",
@@ -51,6 +52,7 @@ class MoteurImport:
     ligne: int = -1
     moteur_original: str = ""
     module_original: str = ""
+    est_utiliser: bool=False
 
 @dataclass
 class Algorithme:

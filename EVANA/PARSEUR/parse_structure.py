@@ -59,7 +59,6 @@ class Parse_Structure:
         """Détecte `Python: ` en début de ligne de moteur."""
         return (
             self.token_courant()["type"] == "identifiant"
-            and self.token_courant()["valeur"] in MOTEURS_CONNUS
             and self.token_suivant()["type"] == "declaration_type"
             and self.token_suivant()["valeur"] == ":"
         )
