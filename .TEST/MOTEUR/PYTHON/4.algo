@@ -1,0 +1,8 @@
+Algorithme test
+Python: inclure math
+Python: depuis random inclure randint alias aleatoire
+debut
+	Ecrire(pi)
+	Ecrire(entier(sin(90)))
+	Ecrire("Un nombre aleatoire entre 1 et 6 : '${aleatoire(1, 6)}'")
+fin

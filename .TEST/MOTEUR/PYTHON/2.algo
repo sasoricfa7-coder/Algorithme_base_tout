@@ -1,0 +1,6 @@
+Algorithme test
+Python: inclure calendar
+debut
+	Ecrire(isleap(2020))
+	Ecrire(ISLEap(2029))
+fin

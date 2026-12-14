@@ -116,29 +116,26 @@ class semantique_base:
         moteur = MOTEURS[m.moteur]
 
         if m.est_module_entier:
-            # V2 : charger TOUS les noms publics du module
-            noms = moteur.noms_publics(m.module_original)
-            #module_original car python est sensible  a la casse donc vaut mieux donner le nom original
-            if not noms:
+            uniques, ambigus = moteur.noms_resolus(m.module_original)
+            if not uniques and not ambigus:
                 self.tables.erreur(
-                    f"Le module '{m.module}' est introuvable ou vide",
+                    f"Le module '{m.module_original}' est introuvable ou vide",
                     m.ligne,
                 )
-            for nom in noms:
+            for cle, originaux in ambigus.items():
+                self.tables.noms_ambigus[cle] = (m.module_original, originaux)
 
-                cle = sans_accents(nom)
-
-                # ✅ Skip silencieusement les natifs (racine, sqrt)
+            for cle, nom in uniques.items():
                 if cle in NATIFS:
-                    continue#A revoir
+                    continue
                 if cle in self.tables.noms_globaux:
                     self.tables.erreur(
-                        f"Le nom '{nom}' (du module '{m.module}') entre en collision. "
+                        f"Le nom '{nom}' (du module '{m.module_original}') entre en collision. "
                         f"Utilisez 'depuis {m.module_original} inclure {nom}' ou renommez votre variable.",
                         m.ligne,
                     )
                 self.tables.noms_globaux.add(cle)
-                self.moteurs_noms[nom] = MoteurImport(
+                self.moteurs_noms[cle] = MoteurImport(
                     moteur=m.moteur,
                     module=m.module,
                     nom_externe=nom,
@@ -152,7 +149,6 @@ class semantique_base:
                     module_original=m.module_original,
                 )
             return
-
         # Forme 2 : un seul nom
         if not moteur.existe(m.module_original, m.nom_externe):
             self.tables.erreur(

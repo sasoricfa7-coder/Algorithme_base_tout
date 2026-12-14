@@ -22,6 +22,7 @@ from UTILS.erreur import erreur
 class TableSymboles:
     pile: list[dict[str, Symbole]] = field(default_factory=list)
     noms_globaux: set[str] = field(default_factory=set)
+    noms_ambigus: dict[str, tuple[str, list[str]]] = field(default_factory=dict)
 
     def entrer_portee(self) -> None:
         self.pile.append({})
@@ -64,8 +65,16 @@ class TableSymboles:
         for portee in reversed(self.pile):
             if nom in portee:
                 return portee[nom]
-        self.erreur(f"Le symbole '{nom}' n'est pas déclaré 🚫", ligne) 
-        #%Car dans un gros programme on veut savoir exactement ou on a pas declaré%
+        if nom in self.noms_ambigus:
+            module, originaux = self.noms_ambigus[nom]
+            self.erreur(
+                f"Le nom '{nom}' est ambigu dans le module '{module}' ({', '.join(originaux)}) : "
+                f"utilisez 'depuis {module} inclure <nom exact> alias <autre nom>' // "
+                f"Name '{nom}' is ambiguous in module '{module}': use "
+                f"'depuis {module} inclure <exact name> alias <other name>' 🚫",
+                ligne,
+            )
+        self.erreur(f"Le symbole '{nom}' n'est pas déclaré 🚫", ligne)
 
     def erreur(self, message: str ="", ligne: int = -1) -> None:
         message = f"Analyseur_semantique → {message}"

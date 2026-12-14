@@ -127,17 +127,15 @@ class Interpreteur_Base:
         from MOTEURS import MOTEURS
         for m in ast.moteurs:
             if m.est_module_entier:
-                moteur = MOTEURS[m.moteur]
-                noms = moteur.noms_publics(m.module_original)
-                for nom in noms:
-                    cle = sans_accents(nom)
+                uniques, _ = MOTEURS[m.moteur].noms_resolus(m.module_original)
+                for cle, nom in uniques.items():
                     if cle in ("racine", "sqrt"):
                         continue
-                    self.moteurs_noms[nom] = MoteurImport(
+                    self.moteurs_noms[cle] = MoteurImport(
                         moteur=m.moteur,
                         module=m.module,
                         nom_externe=nom,
-                        nom_evana=nom,
+                        nom_evana=cle,
                         parametres=[],
                         retour="inconnu",
                         est_fonction=True,

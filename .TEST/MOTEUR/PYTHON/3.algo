@@ -1,0 +1,6 @@
+Algorithme test
+#Python: inclure calendar --> refusé
+Python: depuis calendar inclure Calendar alias cal
+debut
+	Ecrire(cal(2026))
+fin

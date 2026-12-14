@@ -16,7 +16,7 @@
 
 import math
 from UTILS.erreur import erreur
-
+from UTILS.utils import sans_accents
 
 class MoteurBase:
     """Interface commune à tous les moteurs externes."""
@@ -64,3 +64,12 @@ class MoteurBase:
     def noms_publics(self, module: str) -> list[str]:
         """Liste les noms publics du module (fonctions + constantes scalaires)."""
         raise NotImplementedError
+
+    def noms_resolus(self, module: str) -> tuple[dict[str, str], dict[str, list[str]]]:
+        """Sépare les noms publics en uniques {cle: original} et ambigus {cle: [originaux]}."""
+        groupes: dict[str, list[str]] = {}
+        for nom in self.noms_publics(module):
+            groupes.setdefault(sans_accents(nom), []).append(nom)
+        uniques = {cle: originaux[0] for cle, originaux in groupes.items() if len(originaux) == 1}
+        ambigus = {cle: originaux for cle, originaux in groupes.items() if len(originaux) > 1}
+        return uniques, ambigus

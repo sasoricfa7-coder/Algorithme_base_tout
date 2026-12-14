@@ -1,0 +1,9 @@
+Algorithme test
+Python: inclure calendar
+Python: inclure math
+Python: inclure random
+debut
+	Ecrire(monday)
+	Ecrire(Pi)
+	Ecrire(raNdinT(1, 6))
+fin

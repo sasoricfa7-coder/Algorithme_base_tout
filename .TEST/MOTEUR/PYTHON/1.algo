@@ -1,0 +1,6 @@
+Algorithme test
+Python: inclure calendar
+debut
+	Ecrire(MONDAY)
+	Ecrire(monday)
+fin
