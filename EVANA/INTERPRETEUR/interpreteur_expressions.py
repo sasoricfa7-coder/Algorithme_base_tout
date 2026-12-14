@@ -41,10 +41,12 @@ class Interpreteur_Expressions:
         if isinstance(un_cas, OperationBinaire):
             gauche = self.evaluer_expression(un_cas.gauche)
             droite = self.evaluer_expression(un_cas.droite)
+            self.verifier_operandes(gauche, droite, un_cas.operateur, un_cas.ligne)
             return self.operation_binaire(gauche, droite, un_cas.operateur, un_cas.ligne)
 
         if isinstance(un_cas, OperationUnaire):
             operande = self.evaluer_expression(un_cas.operande)
+            self.verifier_unaire(operande, un_cas.operateur, un_cas.ligne)
             if un_cas.operateur == "-":
                 return -operande
             elif un_cas.operateur == "+":
@@ -180,6 +182,52 @@ class Interpreteur_Expressions:
 
         else:
             self.gestion_erreur("Cas inconnu", un_cas.ligne)
+
+    # --- Contrôle à l'exécution : une valeur venue d'un moteur n'a pas de type connu avant ---
+    def nature(self, valeur) -> str:
+        if isinstance(valeur, bool): return "booleen"
+        if isinstance(valeur, int): return "entier"
+        if isinstance(valeur, float): return "reel"
+        if isinstance(valeur, str): return "chaine"
+        if isinstance(valeur, list): return "tableau"
+        return type(valeur).__name__
+
+    def est_nombre(self, valeur) -> bool:
+        return isinstance(valeur, (int, float)) and not isinstance(valeur, bool)
+
+    def verifier_operandes(self, gauche, droite, operateur, ligne: int = -1) -> None:
+        deux_nombres = self.est_nombre(gauche) and self.est_nombre(droite)
+        deux_textes = isinstance(gauche, str) and isinstance(droite, str)
+        deux_booleens = isinstance(gauche, bool) and isinstance(droite, bool)
+        if operateur in ("+", "-", "*", "/", "^", "div", "mod"):
+            ok, fr, en = deux_nombres, "deux nombres", "two numbers"
+        elif operateur in ("<", "<=", ">", ">="):
+            ok, fr, en = deux_nombres or deux_textes, "deux nombres ou deux textes", "two numbers or two texts"
+        elif operateur in ("=", "<>"):
+            ok, fr, en = deux_nombres or deux_textes or deux_booleens, "deux valeurs de même nature", "two values of the same kind"
+        elif operateur in ("et", "ou"):
+            ok, fr, en = deux_booleens, "deux booléens", "two booleans"
+        else:
+            return
+        if not ok:
+            g, d = self.nature(gauche), self.nature(droite)
+            self.gestion_erreur(
+                f"L'opérateur '{operateur}' exige {fr} : reçu '{g}' et '{d}' // "
+                f"Operator '{operateur}' requires {en}: got '{g}' and '{d}' 🚫",
+                ligne,
+            )
+
+    def verifier_unaire(self, operande, operateur, ligne: int = -1) -> None:
+        if operateur in ("-", "+") and not self.est_nombre(operande):
+            self.gestion_erreur(
+                f"L'opérateur unaire '{operateur}' exige un nombre : reçu '{self.nature(operande)}' // Unary '{operateur}' requires a number 🚫",
+                ligne,
+            )
+        elif operateur == "non" and not isinstance(operande, bool):
+            self.gestion_erreur(
+                f"L'opérateur 'non' exige un booléen : reçu '{self.nature(operande)}' // 'non' requires a boolean 🚫",
+                ligne,
+            )
 
     def verifie_zero(self, droite, ligne: int = -1) -> None:
         if droite == 0 or droite == 0.0:

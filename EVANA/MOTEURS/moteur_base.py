@@ -58,8 +58,17 @@ class MoteurBase:
             ligne,
         )
 
-    def erreur(self, exception: Exception, ligne: int, message: str = ""):
-        """Transforme une exception du moteur en erreur EVANA."""
+    def module_existe(self, module: str) -> bool:
+        """Vérifie, avant exécution, que le module existe."""
+        raise NotImplementedError
+
+    def erreur(self, exception: BaseException, ligne: int, message: str = ""):
+        """Transforme une exception du moteur en erreur EVANA (message brut du moteur conservé)."""
+        if isinstance(exception, SystemExit) and not message:
+            message = (f"Le moteur '{self.nom}' a demandé l'arrêt du programme // "
+                       f"The '{self.nom}' engine asked the program to stop")
+        elif not message:
+            message = f"Erreur du moteur '{self.nom}' // '{self.nom}' engine error"
         erreur(
             message=f"{message} --> {type(exception).__name__} : {exception}",
             ligne=ligne,

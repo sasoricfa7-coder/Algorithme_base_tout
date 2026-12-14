@@ -60,10 +60,10 @@ taper {ROUGE} evana aide{RESET} pour voir les commandes disponibles
 
 {VERT}evana version{RESET}                --> Voir la version du langage
 
-{VERT}evana test{RESET}                   --> Lancer les tests sur l'interpreteur 
+{VERT}evana test{RESET}                   --> TESTS complets
 
-{VERT}evana <nom_du_fichier.algo> -ast{RESET}                   --> Affiche l'AST complet sans interpretation
-
+{VERT}evana <nom_du_fichier.algo> ast{RESET}                   --> AST complet
+{VERT}evana <nom_du_fichier.algo> token{RESET}                   --> Token complet
 {VERT}evana aide{RESET}                   --> Voir toutes les commandes
             """
         )
@@ -84,8 +84,11 @@ taper {ROUGE} evana aide{RESET} pour voir les commandes disponibles
     print(f"\n=== {os.path.basename(guide)} ===\n")
 
     if len(sys.argv)>2 and sys.argv[2] in complet["ast"]:
-        return nom, guide, True
-    return nom, guide, False
+        return nom, guide, True, False
+
+    elif len(sys.argv)>2 and sys.argv[2] in complet["token"]:
+        return nom, guide, False, True
+    return nom, guide, False, False
 
 
 def charger_code(nom: str) -> str:
@@ -126,7 +129,7 @@ def construire_table(le_json: dict) -> dict[str, tuple[str, str]]:
 
 
 def main() -> tuple[str, dict]:
-    nom, guide, afficher_ast = verificateur()
+    nom, guide, afficher_ast, voir_token = verificateur()
     code_source: str = charger_code(nom)
     
     # ✅ Chemin basé sur l'emplacement du script
@@ -139,7 +142,7 @@ def main() -> tuple[str, dict]:
     # ✅ pré-calcul unique
     fichier_json["table_mots"] = construire_table(fichier_json)
 
-    return code_source, fichier_json, afficher_ast
+    return code_source, fichier_json, afficher_ast, voir_token
 
 
 if __name__ == "__main__":

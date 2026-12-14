@@ -31,7 +31,7 @@ sys.setrecursionlimit(5000)
 try:
 
     #CHARGEMENT DU CODE SOURCE 
-    code_source, fichier_json, doit_afficher_ast = avant_lexer()
+    code_source, fichier_json, doit_afficher_ast, voir_token = avant_lexer()
 
     #FORMATION DES TOKENS PAR LE LEXER
     token: list[dict] = Lexer(
@@ -40,6 +40,11 @@ try:
         _commentaire = fichier_json["commentaire"]
     ).token
 
+    if voir_token:
+        from pprint import pprint as p
+        p(token)
+        stopper(0)
+        
     #FORMATION DE L'AST PAR LE PARSEUR
     ast = Parseur(token).ast
 
@@ -53,6 +58,7 @@ try:
         from UTILS.afficher_ast import afficher_ast
         #sinon la plupart du temps son import est inutile.
         afficher_ast(AST_GLOBAL)
+        stopper(0)
 
     #INTERPRÉTATION
     else:

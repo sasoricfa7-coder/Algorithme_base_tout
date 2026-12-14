@@ -35,7 +35,7 @@ class lexer_alpha_numerique:
             mot: str = ""
             # ✅ Correction ici : on vérifie temp_i directement
             while (temp_i < len(self.code_source)
-                   and (self.code_source[temp_i].isalnum() or self.code_source[temp_i] in ("_", "."))):
+                   and (self.code_source[temp_i].isalnum() or self.code_source[temp_i] in ("_", ".", "'"))):
                 if (self.code_source[temp_i] == "."
                         and (temp_i + 1 >= len(self.code_source)
                              or not (self.code_source[temp_i + 1].isalnum()
@@ -76,8 +76,13 @@ class lexer_alpha_numerique:
             valeur_original: str = mot_brut
             valeur: str = sans_accents(mot_brut)
             meilleur_fin_i = depart_index + len(mot_brut)
+            if "'" in mot_brut:
+                self.erreur(
+                    "A part les mots clés du langage, ' est interdit dans un nom."
+                )
         else:
             valeur = meilleur_valeur
+            valeur_original = self.code_source[depart_index:meilleur_fin_i].strip()
 
         self.token_append(
             type_=meilleur_type,

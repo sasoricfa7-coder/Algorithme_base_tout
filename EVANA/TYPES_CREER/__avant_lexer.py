@@ -15,11 +15,12 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 complet: dict[str:set[str, ...]] = {
-    "test" : {"test", "tests", "-t"},
+    "test" : {"test"},
 
-    "aide" : {"--help", "help", "aide", "-h"},
+    "aide" : {"aide"},
 
-    "version" : {"version", "versions", "-v", "--version"},
+    "version" : {"version"},
 
-    "ast": {"-ast", "--a", "ast"}
+    "ast": {"ast"},
+    "token": {"token"},
 }
