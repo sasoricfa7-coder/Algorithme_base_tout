@@ -19,6 +19,7 @@ from UTILS.erreur import aide_remonter, erreur
 from UTILS.utils import sans_accents
 from TYPES_CREER.__couleur import *
 from TYPES_CREER.__avant_lexer import *
+from TYPES_CREER import __config as config_globale
 from UTILS.arret import arret as stopper
 
 
@@ -30,6 +31,13 @@ from pathlib import Path
 
 
 def verificateur() -> str:
+
+    # Option sans_moteur : acceptée n'importe où, puis retirée des arguments
+    options_sans_moteur = complet["sans_moteur"]
+    if any(arg in options_sans_moteur for arg in sys.argv[1:]):
+        sys.argv[:] = [sys.argv[0]] + [a for a in sys.argv[1:] if a not in options_sans_moteur]
+        config_globale.SANS_MOTEURS = True
+
     if len(sys.argv) < 2:
         erreur(
 f"""
@@ -63,7 +71,11 @@ taper {ROUGE} evana aide{RESET} pour voir les commandes disponibles
 {VERT}evana test{RESET}                   --> TESTS complets
 
 {VERT}evana <nom_du_fichier.algo> ast{RESET}                   --> AST complet
+
 {VERT}evana <nom_du_fichier.algo> token{RESET}                   --> Token complet
+
+{VERT}evana <nom_du_fichier.algo> sans_moteur{RESET}                   --> Bloquer l'utilisation de moteur
+
 {VERT}evana aide{RESET}                   --> Voir toutes les commandes
             """
         )
@@ -88,6 +100,7 @@ taper {ROUGE} evana aide{RESET} pour voir les commandes disponibles
 
     elif len(sys.argv)>2 and sys.argv[2] in complet["token"]:
         return nom, guide, False, True
+
     return nom, guide, False, False
 
 

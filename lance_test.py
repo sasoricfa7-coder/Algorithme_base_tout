@@ -360,6 +360,11 @@ CAS_CASSE_MOTEURS = [
     ("constante_moteur_dans_entier", _p("Python: depuis math inclure pi", 'x <-- pi\nEcrire(x)', variables="x: entier"), "ERREUR"),
     ("appeler_une_constante", _p("Python: depuis math inclure pi", 'Ecrire(pi())'), "ERREUR"),
     ("fonction_sans_parentheses", _p("Python: depuis math inclure cos", 'Ecrire(cos)'), "ERREUR"),
+    # --- appel qualifié module.nom(...) : non supporté, doit refuser proprement ---
+    ("qualifie_instruction", _p("Python: inclure os", 'os.system("echo SALUT")'), "ERREUR"),
+    ("qualifie_expression", _p("Python: inclure math", 'Ecrire(math.cos(0))'), "ERREUR"),
+    ("qualifie_depuis", _p("Python: depuis math inclure cos", 'Ecrire(math.cos(0))'), "ERREUR"),
+    ("nu_apres_inclure_ok", _p("Python: inclure math", 'Ecrire(cos(0))'), "1.0"),
     # --- ambiguïté (calendar / Calendar) ---
     ("ambigu_utilise", _p("Python: inclure calendar", 'Ecrire(calendar)'), "ERREUR"),
     ("ambigu_non_utilise_ok", _p("Python: inclure calendar", 'Ecrire(MONDAY)'), "0"),

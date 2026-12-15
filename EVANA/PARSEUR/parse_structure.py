@@ -15,6 +15,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 from TYPES_CREER.__parseur import *
+from TYPES_CREER import __config as config_globale
 from UTILS.utils import sans_accents
 
 MOTEURS_CONNUS = {"python"}
@@ -103,6 +104,11 @@ class Parse_Structure:
 
     def parse_moteur_import(self) -> list[MoteurImport]:
         """`Python: inclure <module>` OU `Python: depuis <module> inclure <nom> [alias <n>], ...`"""
+        if config_globale.SANS_MOTEURS:
+            self.erreur(
+                "Les lignes de moteur sont interdites avec --sans-moteurs // "
+                "Engine lines are forbidden with --sans-moteurs"
+            )
         token_debut = self.token_courant()
 
         moteur: str = self.token_courant()["valeur"]
