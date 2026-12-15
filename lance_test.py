@@ -21,6 +21,8 @@ Usage :
     python3 lance_test.py -f         # FACILE : les 68 exos nominaux (~30s)
     python3 lance_test.py -n         # NORMAL : entrées + métier (~2min)
     python3 lance_test.py -d         # DIFFICILE : tout (~5min)
+    python3 lance_test.py --phase moteurs         # seulement les tests de moteurs externes
+    python3 lance_test.py --phase casse_moteurs   # seulement les cas piégés de moteurs
 
 Options avancées :
     --echantillon N    # seulement N exos par phase
@@ -43,9 +45,9 @@ NOMINAL = [6, 3, 8, 2, 5, 4, 7, 9, 1, 10, 12, 3] * 4
 # ═══════════════════════════════════════════════════════════════════
 
 MODES = {
-    "facile":    ["nominal"],
-    "normal":    ["entrees", "metier"],
-    "difficile": ["entrees", "mutations", "limites", "securite", "metier", "aleatoire"],
+    "facile":    ["nominal", "moteurs"],
+    "normal":    ["entrees", "metier", "moteurs", "casse_moteurs"],
+    "difficile": ["entrees", "mutations", "limites", "securite", "metier", "moteurs", "casse_moteurs", "aleatoire"],
 }
 
 # ═══════════════════════════════════════════════════════════════════
@@ -78,6 +80,7 @@ MOTS_CLES_A_CORROMPRE = [
     ("si", "sii"), ("alors", "alor"),
     ("tant que", "tant k"), ("pour", "pou"), ("repeter", "repete"),
     ("retourne", "retourn"), ("<--", "<--x"),
+    ("python", "pyton"), ("depuis", "depui"), ("inclure", "inclur"), ("alias", "alia"),
 ]
 
 CHARS_ALEATOIRES = list("abcdefghijklmnopqrstuvwxyz0123456789<>=+-*/^%#\"'()[]{},:;.!?&|\\`~@$ \t\n\r") + list("éàèùçœæ€£¥©®™")
@@ -239,6 +242,194 @@ CAS_METIER = [
 ]
 
 # ═══════════════════════════════════════════════════════════════════
+# PHASE MOTEURS : .TEST/MOTEUR/**/*.algo  (+ ATTENDU.txt du dossier)
+# ═══════════════════════════════════════════════════════════════════
+
+def _norm(txt):
+    """Compare sans couleurs, sans 'GUIDE :', sans espaces multiples."""
+    txt = ANSI.sub("", txt).replace("GUIDE :", " ")
+    return " ".join(txt.split())
+
+def charger_attendus(dossier):
+    """ATTENDU.txt : une ligne 'nom_du_fichier : début de la sortie attendue'."""
+    attendus = {}
+    p = os.path.join(dossier, "ATTENDU.txt")
+    if os.path.exists(p):
+        for ligne in open(p, encoding="utf-8"):
+            if ligne.startswith("#") or " : " not in ligne:
+                continue
+            nom, att = ligne.rstrip("\n").split(" : ", 1)
+            attendus[nom.strip()] = _norm(att)
+    return attendus
+
+def tester_moteurs():
+    res = defaultdict(list)
+    base = os.path.join(TESTS, "MOTEUR")
+    for dossier, _, noms in sorted(os.walk(base)):
+        attendus = charger_attendus(dossier)
+        for fic in sorted(n for n in noms if n.endswith(".algo")):
+            nom = fic[:-5]
+            rc, sortie = lancer_fichier(os.path.join(dossier, fic), [])
+            if not pas_de_traceback(sortie):
+                res["CRASH_PYTHON_MOTEUR"].append((nom, sortie.strip().splitlines()[-1][:110]))
+                continue
+            if rc == 124:
+                res["TIMEOUT"].append((nom, ""))
+                continue
+            if rc not in (0, 1):
+                res["CODE_SORTIE_INATTENDU"].append((nom, f"rc={rc}"))
+            if nom in attendus:
+                if attendus[nom] not in _norm(sortie):
+                    res["MOTEUR_NON_RESPECTE"].append(
+                        (nom, f"attendu '{attendus[nom][:55]}' / obtenu '{_norm(sortie)[:70]}'"))
+            elif rc == 1 and not est_erreur_propre(sortie):
+                res["ERREUR_SANS_MESSAGE"].append((nom, sortie[:110]))
+    return res
+
+# ═══════════════════════════════════════════════════════════════════
+# PHASE CASSE-MOTEURS : cas piégés, un programme par cas
+#   attendu = "ERREUR"  → erreur propre (rc=1, message EVANA, pas de Traceback)
+#           = "ANY"     → pas de Traceback, pas de blocage, rc 0 ou 1
+#           = autre     → doit apparaître dans la sortie
+# ═══════════════════════════════════════════════════════════════════
+
+def _p(moteur, corps="", variables="", nom="a", avant_debut=""):
+    """Construit un petit programme EVANA autour d'une ou plusieurs lignes de moteur."""
+    s = f"algorithme {nom}\n{moteur}\n"
+    if avant_debut:
+        s += avant_debut + "\n"
+    if variables:
+        s += f"variables\n{variables}\n"
+    return s + f"debut\n{corps}\nfin\n"
+
+CAS_CASSE_MOTEURS = [
+    # --- syntaxe de la ligne de moteur ---
+    ("ligne_vide_apres_deux_points", _p("Python:", 'Ecrire(1)'), "ERREUR"),
+    ("inclure_sans_module", _p("Python: inclure", 'Ecrire(1)'), "ERREUR"),
+    ("depuis_seul", _p("Python: depuis", 'Ecrire(1)'), "ERREUR"),
+    ("depuis_sans_inclure", _p("Python: depuis math", 'Ecrire(1)'), "ERREUR"),
+    ("depuis_inclure_sans_nom", _p("Python: depuis math inclure", 'Ecrire(1)'), "ERREUR"),
+    ("inclure_deux_modules", _p("Python: inclure math cmath", 'Ecrire(1)'), "ERREUR"),
+    ("module_nombre", _p("Python: inclure 3", 'Ecrire(1)'), "ERREUR"),
+    ("nom_nombre", _p("Python: depuis math inclure 3", 'Ecrire(1)'), "ERREUR"),
+    ("alias_sans_nom", _p("Python: depuis math inclure cos alias", 'Ecrire(cos(0))'), "ERREUR"),
+    ("alias_motcle", _p("Python: depuis math inclure cos alias si", 'Ecrire(1)'), "ERREUR"),
+    ("double_alias", _p("Python: depuis math inclure cos alias c1 alias c2", 'Ecrire(c1(0))'), "ERREUR"),
+    ("deux_noms_sans_virgule", _p("Python: depuis math inclure cos sin", 'Ecrire(cos(0))'), "ERREUR"),
+    ("virgule_au_debut", _p("Python: depuis math inclure , cos", 'Ecrire(cos(0))'), "ERREUR"),
+    ("virgule_fin", _p("Python: depuis math inclure cos,", 'Ecrire(cos(0))'), "ERREUR"),
+    ("point_fin_module", _p("Python: inclure math.", 'Ecrire(1)'), "ERREUR"),
+    ("point_debut_module", _p("Python: inclure .math", 'Ecrire(1)'), "ERREUR"),
+    ("type_dans_ligne", _p("Python: depuis math inclure cos(reel): reel", 'Ecrire(cos(0))'), "ERREUR"),
+    ("deux_points_en_trop", _p("Python: depuis math inclure cos:", 'Ecrire(cos(0))'), "ERREUR"),
+    ("ligne_apres_debut", "algorithme a\ndebut\nPython: inclure math\nEcrire(1)\nfin\n", "ERREUR"),
+    ("ligne_avant_algorithme", "Python: inclure math\nalgorithme a\ndebut\nEcrire(pi)\nfin\n", "ERREUR"),
+    ("moteur_inconnu", _p("Rust: inclure math", 'Ecrire(1)'), "ERREUR"),
+    ("moteur_nom_vide_unicode", _p("Pÿthon: inclure math", 'Ecrire(1)'), "ERREUR"),
+    # --- modules et noms ---
+    ("module_inconnu", _p("Python: inclure mathh", 'Ecrire(1)'), "ERREUR"),
+    ("module_casse", _p("Python: inclure Math", 'Ecrire(1)'), "ERREUR"),
+    ("module_unicode", _p("Python: inclure mäth", 'Ecrire(1)'), "ERREUR"),
+    ("module_10000_car", _p("Python: inclure " + "m" * 10000, 'Ecrire(1)'), "ERREUR"),
+    ("module_dunder", _p("Python: inclure __main__", 'Ecrire(1)'), "ANY"),
+    ("nom_inconnu", _p("Python: depuis math inclure coss", 'Ecrire(1)'), "ERREUR"),
+    ("nom_casse_faux", _p("Python: depuis math inclure COS", 'Ecrire(COS(0))'), "ERREUR"),
+    ("nom_prive", _p("Python: depuis math inclure _foo", 'Ecrire(1)'), "ERREUR"),
+    ("nom_avec_point", _p("Python: depuis os inclure path.join", 'Ecrire(1)'), "ERREUR"),
+    ("module_deja_inclus_deux_fois", _p("Python: inclure math\nPython: inclure math", 'Ecrire(pi)'), "ERREUR"),
+    ("math_et_cmath", _p("Python: inclure math\nPython: inclure cmath", 'Ecrire(pi)'), "ERREUR"),
+    ("nom_importe_deux_fois", _p("Python: depuis math inclure cos\nPython: depuis math inclure cos", 'Ecrire(cos(0))'), "ERREUR"),
+    ("module_inutilise", _p("Python: inclure math", 'Ecrire(1)'), "ERREUR"),
+    ("nom_inutilise", _p("Python: depuis math inclure cos", 'Ecrire(1)'), "ERREUR"),
+    # --- noms réservés et collisions ---
+    ("natif_explicite", _p("Python: depuis math inclure sqrt", 'Ecrire(sqrt(4))'), "ERREUR"),
+    ("alias_vers_racine", _p("Python: depuis math inclure cos alias racine", 'Ecrire(racine(0))'), "ERREUR"),
+    ("alias_vers_natif_ok", _p("Python: depuis math inclure sqrt alias rac", 'Ecrire(rac(16))'), "4.0"),
+    ("nom_mot_reserve_sans_alias", _p("Python: depuis operator inclure mod", 'Ecrire(1)'), "ERREUR"),
+    ("nom_mot_reserve_avec_alias", _p("Python: depuis operator inclure mod alias reste", 'Ecrire(reste(7, 3))'), "1"),
+    ("variable_meme_nom_global", _p("Python: depuis math inclure floor", 'Ecrire(1)', variables="floor: entier"), "ERREUR"),
+    ("fonction_meme_nom", _p("Python: depuis math inclure cos", 'Ecrire(cos(1))',
+                              avant_debut="fonction cos(x: entier): entier\ndebut\nretourne x\nfin"), "ERREUR"),
+    ("algo_meme_nom", _p("Python: depuis math inclure cos", 'Ecrire(cos(0))', nom="cos"), "ERREUR"),
+    ("local_meme_nom_ok", _p("Python: inclure math", 'Ecrire(f(1), pi)',
+                              avant_debut="fonction f(n: entier): entier\nvariables\ne: entier\ndebut\ne <-- n + 1\nretourne e\nfin"), "2 3.14159"),
+    ("parametre_meme_nom_ok", _p("Python: inclure math", 'Ecrire(g(2), pi)',
+                                  avant_debut="fonction g(e: entier): entier\ndebut\nretourne e + 1\nfin"), "3 3.14159"),
+    ("modifier_constante_moteur", _p("Python: depuis math inclure pi", 'pi <-- 3\nEcrire(pi)'), "ERREUR"),
+    ("lire_dans_constante_moteur", _p("Python: depuis math inclure pi", 'Lire(pi)\nEcrire(pi)'), "ERREUR"),
+    ("constante_moteur_dans_entier", _p("Python: depuis math inclure pi", 'x <-- pi\nEcrire(x)', variables="x: entier"), "ERREUR"),
+    ("appeler_une_constante", _p("Python: depuis math inclure pi", 'Ecrire(pi())'), "ERREUR"),
+    ("fonction_sans_parentheses", _p("Python: depuis math inclure cos", 'Ecrire(cos)'), "ERREUR"),
+    # --- ambiguïté (calendar / Calendar) ---
+    ("ambigu_utilise", _p("Python: inclure calendar", 'Ecrire(calendar)'), "ERREUR"),
+    ("ambigu_non_utilise_ok", _p("Python: inclure calendar", 'Ecrire(MONDAY)'), "0"),
+    ("ambigu_via_alias_ok", _p("Python: depuis calendar inclure isleap", 'Ecrire(isleap(2024))'), "VRAI"),
+    # --- valeurs renvoyées par le moteur ---
+    ("none_en_expression", _p("Python: depuis random inclure seed", 'Ecrire(seed(1))'), "ERREUR"),
+    ("none_en_instruction_ok", _p("Python: depuis random inclure seed", 'seed(1)\nEcrire(1)'), "1"),
+    ("nan_interdit", _p("Python: depuis math inclure nan", 'Ecrire(nan)'), "ERREUR"),
+    ("inf_interdit", _p("Python: depuis math inclure inf", 'Ecrire(inf)'), "ERREUR"),
+    ("type_non_supporte", _p("Python: depuis calendar inclure Calendar alias cal", 'Ecrire(cal(2026))'), "ERREUR"),
+    ("retour_booleen", _p("Python: depuis math inclure isnan", 'Ecrire(isnan(1.0))'), "FAUX"),
+    ("retour_chaine", _p("Python: depuis string inclure capwords", 'Ecrire(capwords("a b"))'), "A B"),
+    ("zero_negatif", _p("Python: depuis math inclure copysign", 'Ecrire(copysign(0.0, -1.0))'), "0.0"),
+    ("grand_entier_affichage", _p("Python: depuis math inclure factorial", 'Ecrire(factorial(5000))'), "ANY"),
+    ("grand_entier_ok", _p("Python: depuis math inclure factorial", 'Ecrire(factorial(20))'), "2_432_902"),
+    # --- erreurs levées par le moteur ---
+    ("domaine", _p("Python: depuis math inclure log", 'Ecrire(log(-1))'), "ERREUR"),
+    ("overflow", _p("Python: depuis math inclure exp", 'Ecrire(exp(1000))'), "ERREUR"),
+    ("mauvais_type_arg", _p("Python: depuis math inclure cos", 'Ecrire(cos("a"))'), "ERREUR"),
+    ("trop_arguments", _p("Python: depuis math inclure cos", 'Ecrire(cos(1, 2))'), "ERREUR"),
+    ("pas_assez_arguments", _p("Python: depuis math inclure cos", 'Ecrire(cos())'), "ERREUR"),
+    ("exit_instruction", _p("Python: depuis sys inclure exit", 'exit(3)'), "ERREUR"),
+    ("exit_expression", _p("Python: depuis sys inclure exit", 'Ecrire(exit(3))'), "ERREUR"),
+    # --- opérateurs sur des valeurs de moteur ---
+    ("chaine_plus_entier", _p("Python: depuis string inclure capwords", 'Ecrire(capwords("a b") + 1)'), "ERREUR"),
+    ("chaine_plus_chaine", _p("Python: depuis string inclure capwords", 'Ecrire(capwords("a") + capwords("b"))'), "ERREUR"),
+    ("chaine_comparee_entier", _p("Python: depuis string inclure capwords", 'si capwords("a") < 1 alors\nEcrire(1)\nfin si'), "ERREUR"),
+    ("moins_unaire_chaine", _p("Python: depuis string inclure capwords", 'Ecrire(-capwords("a"))'), "ERREUR"),
+    ("non_sur_entier", _p("Python: depuis math inclure floor", 'Ecrire(non floor(2.5))'), "ERREUR"),
+    ("et_sur_entiers", _p("Python: depuis math inclure floor", 'Ecrire(floor(2.5) et floor(3.5))'), "ERREUR"),
+    ("somme_inconnu_ok", _p("Python: depuis math inclure floor", 'Ecrire(floor(2.5) + 1)'), "3"),
+    ("division_par_zero_moteur", _p("Python: depuis math inclure floor", 'Ecrire(1 / floor(0.5))'), "ERREUR"),
+    ("imbrication_ok", _p("Python: depuis math inclure cos", 'Ecrire(cos(cos(0)))'), "0.54030"),
+    ("majuscules_ok", _p("PYTHON: DEPUIS math INCLURE cos", 'Ecrire(cos(0))'), "1.0"),
+    ("multiligne_ok", _p("Python: depuis math inclure cos,\n   floor", 'Ecrire(cos(0), floor(2.5))'), "1.0 2"),
+    ("module_a_point_ok", _p("Python: depuis os.path inclure join", 'Ecrire(join("a", "b"))'), "a/b"),
+    # --- effets de bord à l'import ---
+    ("import_this", _p("Python: inclure this", 'Ecrire(1)'), "ANY"),
+    ("import_sys", _p("Python: inclure sys", 'Ecrire(1)'), "ANY"),
+    # --- caractères étranges autour de la ligne ---
+    ("tabulations", _p("Python:\tdepuis\tmath\tinclure\tcos", 'Ecrire(cos(0))'), "ANY"),
+    ("espace_avant_deux_points", _p("Python : depuis math inclure cos", 'Ecrire(cos(0))'), "ANY"),
+    ("commentaire_en_fin", _p("Python: depuis math inclure cos # note", 'Ecrire(cos(0))'), "ANY"),
+    ("octet_nul", _p("Python: depuis math inclure co\x00s", 'Ecrire(1)'), "ANY"),
+    ("crlf", _p("Python: depuis math inclure cos", 'Ecrire(cos(0))').replace("\n", "\r\n"), "ANY"),
+    ("100_imports", "algorithme a\n" + "\n".join(f"Python: depuis math inclure cos alias c{i}" for i in range(100)) + "\ndebut\nEcrire(c0(0))\nfin\n", "ERREUR"),
+]
+
+def tester_casse_moteurs():
+    res = defaultdict(list)
+    for nom, code, attendu in CAS_CASSE_MOTEURS:
+        rc, sortie = lancer_code(code, timeout=TIMEOUT_MUTATION + 2)
+        if rc == 124:
+            res["TIMEOUT"].append((nom, ""))
+            continue
+        if not pas_de_traceback(sortie):
+            res["CRASH_PYTHON_MOTEUR"].append((nom, sortie.strip().splitlines()[-1][:110]))
+            continue
+        if rc not in (0, 1):
+            res["CODE_SORTIE_INATTENDU"].append((nom, f"rc={rc}"))
+        if attendu == "ANY":
+            continue
+        if attendu == "ERREUR":
+            if rc != 1 or not est_erreur_propre(sortie):
+                res["MOTEUR_NON_RESPECTE"].append((nom, f"attendu ERREUR, obtenu rc={rc} : {_norm(sortie)[:70]}"))
+        elif attendu not in sortie:
+            res["MOTEUR_NON_RESPECTE"].append((nom, f"attendu '{attendu}', obtenu rc={rc} : {_norm(sortie)[:70]}"))
+    return res
+
+# ═══════════════════════════════════════════════════════════════════
 # PHASE 6 : ALÉATOIRE
 # ═══════════════════════════════════════════════════════════════════
 
@@ -251,6 +442,7 @@ TOKENS_EVANA = [
     "<--", "+", "-", "*", "/", "^", "div", "mod",
     "=", "<>", "<", ">", "<=", ">=", "et", "ou", "non",
     "(", ")", ",", ":", "%", "#", "\"", "'",
+    "Python:", "depuis", "inclure", "alias", "math", "cos", "pi", "os.path",
     "x", "y", "i", "T", "42", "3.14", "vrai", "faux",
     "\n", " ", "\t",
 ]
@@ -504,6 +696,7 @@ def afficher_bilan(total, duree):
         "CRASH_PYTHON_SECURITE", "CRASH_PYTHON_METIER", "CRASH_PYTHON_ALEATOIRE",
         "TIMEOUT", "MAUVAIS_RESULTAT", "NON_DETERMINISTE", "METIER_NON_RESPECTE",
         "ERREUR_SUR_NOMINAL", "CODE_SORTIE_INATTENDU",
+        "CRASH_PYTHON_MOTEUR", "MOTEUR_NON_RESPECTE", "ERREUR_SANS_MESSAGE",
     ))
 
 # ═══════════════════════════════════════════════════════════════════
@@ -530,7 +723,8 @@ def main():
     if "--phase" in args:
         idx = args.index("--phase")
         if idx + 1 < len(args):
-            phases_a_lancer = ["phase" + args[idx + 1]]
+            v = args[idx + 1]
+            phases_a_lancer = ["phase" + v] if v.isdigit() else [v]
 
     echantillon = None
     if "--echantillon" in args:
@@ -611,6 +805,20 @@ def main():
         print("\n▶ Métier EVANA")
         res = tester_metier()
         afficher_resultat("Métier", res)
+        for cat, items in res.items():
+            total[cat] += len(items)
+
+    if "moteurs" in phases_a_lancer:
+        print("\n▶ Moteurs externes (.TEST/MOTEUR)")
+        res = tester_moteurs()
+        afficher_resultat("Moteurs", res)
+        for cat, items in res.items():
+            total[cat] += len(items)
+
+    if "casse_moteurs" in phases_a_lancer:
+        print(f"\n▶ Casse-moteurs ({len(CAS_CASSE_MOTEURS)} cas piégés)")
+        res = tester_casse_moteurs()
+        afficher_resultat("Casse-moteurs", res)
         for cat, items in res.items():
             total[cat] += len(items)
 

@@ -43,7 +43,7 @@ class semantique_expressions:
         elif isinstance(expr, Identifiant):
 
             # V2 : identifiant d'un moteur (constante)
-            if expr.nom in self.moteurs_noms:
+            if expr.nom in self.moteurs_noms and not self.tables.est_declare(expr.nom):
                 self.moteurs_utilises.add(expr.nom)
                 return "inconnu"
 
@@ -84,7 +84,6 @@ class semantique_expressions:
                 self.moteurs_utilises.add(expr.nom)
                 for arg in expr.arguments:
                     self.obtenir_type_expression(arg, est_condition=False)
-                expr.est_utiliser = True
                 return "inconnu"
 
             if expr.nom in NATIFS:

@@ -54,7 +54,7 @@ class Parse_Declarations:
                     f"'{tok['valeur_original']}' is an EVANA reserved word: choose another name",
                     tok["ligne"],
                 )
-            self.erreur("Un bloc 'variable' doit contenir au moins une déclaration 🚫", token_debut["ligne"])
+            self.erreur("Un bloc 'constante' doit contenir au moins une déclaration 🚫", token_debut["ligne"])
 
         return resultats
 
