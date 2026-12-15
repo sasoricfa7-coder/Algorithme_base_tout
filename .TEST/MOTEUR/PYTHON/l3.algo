@@ -1,0 +1,6 @@
+Algorithme a
+Python: depuis math inclure pi
+debut
+	Ecrire(pi)
+	pi <-- 3
+fin

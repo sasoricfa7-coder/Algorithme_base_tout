@@ -63,6 +63,44 @@ class Parse_Structure:
             and self.token_suivant()["valeur"] == ":"
         )
 
+    def lire_nom_externe(self, apres_virgule: bool = False) -> tuple[str, str]:
+        """Lit un nom du moteur : (nom normalisé, nom original). Un mot réservé d'EVANA doit avoir un alias."""
+        tok = self.token_courant()
+        if tok["type"] == "identifiant":
+            self.avancer()
+            return tok["valeur"], tok["valeur_original"]
+        suivant = self.token_suivant()
+        est_mot = bool(tok.get("valeur_original")) and tok["type"] not in ("FIN_FICHIER", "PAREN_OUVRANT", "PAREN_FERMANT", "separateur", "declaration_type")
+        if est_mot and suivant["type"] == "mots_cles" and suivant["valeur"] == "alias":
+            self.avancer()
+            return tok["valeur"], tok["valeur_original"]
+        if apres_virgule:
+            self.erreur("Un nom est attendu après la virgule // A name is expected after the comma")
+        if est_mot:
+            self.erreur(
+                f"'{tok['valeur_original']}' est un mot réservé d'EVANA : écrivez "
+                f"'{tok['valeur_original']} alias <autre nom>' // "
+                f"'{tok['valeur_original']}' is an EVANA reserved word: write '{tok['valeur_original']} alias <other name>'"
+            )
+        self.erreur("Un nom est attendu ici // A name is expected here")
+
+    def fin_ligne_moteur(self) -> None:
+        """Fin d'une ligne de moteur, avec un message précis pour les erreurs courantes."""
+        tok = self.token_courant()
+        if self.tokens[self.position - 1]["ligne"] == tok["ligne"]:
+            if tok["type"] == "mots_cles" and tok["valeur"] == "alias":
+                self.erreur(
+                    "'alias' ne se combine pas avec 'inclure <module>' : utilisez "
+                    "'depuis <module> inclure <nom> alias <autre nom>' // "
+                    "'alias' cannot be used with 'inclure <module>'"
+                )
+            if tok["type"] in ("PAREN_OUVRANT", "declaration_type"):
+                self.erreur(
+                    "Les types sont interdits dans une ligne de moteur : écrivez seulement le nom // "
+                    "Types are not allowed in an engine line: write the name only"
+                )
+        self.fin_de_ligne()
+
     def parse_moteur_import(self) -> list[MoteurImport]:
         """`Python: inclure <module>` OU `Python: depuis <module> inclure <nom> [alias <n>], ...`"""
         token_debut = self.token_courant()
@@ -78,7 +116,7 @@ class Parse_Structure:
             module: str = self.token_courant()["valeur"]
             module_original: str = self.token_courant()["valeur_original"]
             self.consommer("identifiant")
-            self.fin_de_ligne()
+            self.fin_ligne_moteur()
             return [MoteurImport(
                 moteur=moteur,
                 module=module,
@@ -101,14 +139,16 @@ class Parse_Structure:
         self.consommer("mots_cles", "inclure")
 
         resultat: list[MoteurImport] = []
+        apres_virgule = False
         while True:
-            nom_externe: str = self.token_courant()["valeur_original"]
-            self.consommer("identifiant")
+            nom_externe_norm, nom_externe = self.lire_nom_externe(apres_virgule)
 
-            nom_evana: str = sans_accents(nom_externe)
+            nom_evana: str = nom_externe_norm
             if (self.token_courant()["type"] == "mots_cles"
                     and self.token_courant()["valeur"] == "alias"):
                 self.consommer("mots_cles", "alias")
+                if self.token_courant()["type"] != "identifiant":
+                    self.erreur("L'alias doit être un nom libre (pas un mot réservé) // The alias must be a free name (not a reserved word)")
                 nom_evana = self.token_courant()["valeur"]
                 self.consommer("identifiant")
 
@@ -128,10 +168,11 @@ class Parse_Structure:
 
             if self.token_courant()["type"] == "separateur":
                 self.consommer("separateur")
+                apres_virgule = True
                 continue
             break
 
-        self.fin_de_ligne()
+        self.fin_ligne_moteur()
         return resultat
 
     def parse_fonction(self) -> Fonction:

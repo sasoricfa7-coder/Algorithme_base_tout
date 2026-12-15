@@ -30,14 +30,7 @@ class Interpreteur_Appels:
             try:
                 fonction = moteur.charger(m.module_original, m.nom_externe)
                 resultat = fonction(*args_moteur)
-            except SystemExit as e:
-                print()
-                moteur.erreur(
-                    exception=e,
-                    ligne=inst.ligne,
-                    message="le moteur a demandé l'arrêt du programme",
-                )
-            except Exception as e:
+            except (Exception, SystemExit) as e:
                 moteur.erreur(e, inst.ligne)
             # Instruction : le retour n'est pas utilisé
             return

@@ -1,0 +1,10 @@
+algorithme a
+Variables
+ i : entier
+debut
+i <-- 0
+repeter
+ i <-- i + 1
+jusqu'a i = 3
+Ecrire(i)
+fin

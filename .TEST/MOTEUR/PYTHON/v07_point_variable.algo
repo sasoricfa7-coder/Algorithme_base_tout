@@ -1,0 +1,7 @@
+algorithme a
+Variables
+ x : entier
+debut
+x <-- 1
+Ecrire(x.y)
+fin

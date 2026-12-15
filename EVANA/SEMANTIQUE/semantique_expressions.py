@@ -45,7 +45,6 @@ class semantique_expressions:
             # V2 : identifiant d'un moteur (constante)
             if expr.nom in self.moteurs_noms:
                 self.moteurs_utilises.add(expr.nom)
-                expr.est_utiliser = True
                 return "inconnu"
 
             symbole = self.tables.rechercher(expr.nom, expr.ligne)
@@ -87,7 +86,7 @@ class semantique_expressions:
                     self.obtenir_type_expression(arg, est_condition=False)
                 expr.est_utiliser = True
                 return "inconnu"
-        
+
             if expr.nom in NATIFS:
                 if len(expr.arguments) != 1:
                     self.tables.erreur("La fonction 'racine/sqrt' prend exactement un argument.", expr.ligne)
@@ -169,7 +168,7 @@ class semantique_expressions:
                 if isinstance(expr.droite, Nombre) and expr.droite.valeur == 0:
                     self.tables.erreur("Division par zéro détectée à la compilation // Division by zero at compile time 🚫", expr.ligne)
             type_d = self.obtenir_type_expression(expr.droite, est_condition)
-            
+
             if expr.operateur in ("=", "<>", "<", ">", "<=", ">="):
                 if type_g.startswith("tableau") or type_d.startswith("tableau"):
                     self.tables.erreur("Un tableau ne peut pas être comparé directement : comparez ses éléments // An array cannot be compared directly 🚫", expr.ligne)

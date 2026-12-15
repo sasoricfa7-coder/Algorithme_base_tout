@@ -1,0 +1,5 @@
+algorithme a
+PYTHON: DEPUIS math INCLURE cos ALIAS cosinus
+debut
+Ecrire(cosinus(0))
+fin

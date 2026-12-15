@@ -1,0 +1,7 @@
+algorithme a
+Python: depuis builtins inclure print
+debut
+Ecrire("A")
+print("B")
+Ecrire("C")
+fin

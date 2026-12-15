@@ -1,0 +1,5 @@
+algorithme a
+Python: depuis sys inclure exit
+debut
+exit(1)
+fin

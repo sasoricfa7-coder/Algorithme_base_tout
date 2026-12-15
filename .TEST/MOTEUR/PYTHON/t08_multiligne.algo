@@ -1,0 +1,6 @@
+algorithme a
+Python: depuis math inclure cos,
+   floor
+debut
+Ecrire(cos(0), floor(2.5))
+fin

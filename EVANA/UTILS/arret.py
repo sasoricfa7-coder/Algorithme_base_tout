@@ -17,5 +17,6 @@
 import sys
 
 def arret(n: int = 0, message: str=""):
-    print(message)
+    if message:
+        print(message)
     sys.exit(n)

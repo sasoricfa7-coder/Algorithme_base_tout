@@ -1,0 +1,6 @@
+algorithme a
+Python: depuis time inclure sleep
+debut
+sleep(0)
+Ecrire(1)
+fin

@@ -1,0 +1,5 @@
+algorithme a
+Python: depuis math inclure floor
+debut
+Ecrire(floor("a"))
+fin

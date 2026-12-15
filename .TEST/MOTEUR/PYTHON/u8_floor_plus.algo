@@ -1,0 +1,8 @@
+algorithme a
+Python: depuis math inclure floor
+Variables
+ n : entier
+debut
+n <-- floor(2.5) + 1
+Ecrire(n)
+fin

@@ -1,0 +1,8 @@
+algorithme a
+Python: depuis math inclure cos
+Variables
+ y : reel
+debut
+y <-- cos(0)+1
+Ecrire(y)
+fin

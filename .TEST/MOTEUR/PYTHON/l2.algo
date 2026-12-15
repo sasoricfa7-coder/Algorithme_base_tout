@@ -1,0 +1,11 @@
+Algorithme a
+Python: inclure math
+
+fonction g(e: entier) : entier
+debut
+	retourne e + 1
+fin
+
+debut
+	Ecrire(g(1), pi)
+fin

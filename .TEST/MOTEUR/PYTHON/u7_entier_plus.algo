@@ -1,0 +1,8 @@
+algorithme a
+Python: depuis math inclure cos
+Variables
+ n : entier
+debut
+n <-- 1
+Ecrire(n + cos(0))
+fin

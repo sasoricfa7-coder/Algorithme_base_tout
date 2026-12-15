@@ -1,0 +1,7 @@
+algorithme a
+Variables
+ x : entier
+Python: depuis math inclure cos
+debut
+Ecrire(cos(0))
+fin

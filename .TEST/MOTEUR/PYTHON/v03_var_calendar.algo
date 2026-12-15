@@ -1,0 +1,8 @@
+algorithme a
+Python: inclure calendar
+Variables
+ calendar : entier
+debut
+calendar <-- 3
+Ecrire(calendar, MONDAY)
+fin

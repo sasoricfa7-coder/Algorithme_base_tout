@@ -1,0 +1,5 @@
+algorithme a
+Python: depuis math inclure sqrt alias rac
+debut
+Ecrire(rac(16))
+fin

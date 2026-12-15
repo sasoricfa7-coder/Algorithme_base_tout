@@ -20,7 +20,15 @@ from SEMANTIQUE.symbole import Symbole
 
 class semantique_instructions:
 
+    def refuser_nom_moteur(self, nom: str, ligne: int) -> None:
+        if nom in self.moteurs_noms and not self.tables.est_declare(nom):
+            self.tables.erreur(
+                f"'{nom}' vient d'un moteur et ne peut pas être modifié 🚫 // '{nom}' comes from an engine and cannot be modified",
+                ligne,
+            )
+
     def visiter_affectation(self, instruction: Affectation) -> None:
+        self.refuser_nom_moteur(instruction.cible.nom, instruction.ligne)
         symbole: Symbole = self.tables.rechercher(instruction.cible.nom, instruction.ligne)
         symbole.est_utilise = True   # ✅ la cible d'une affectation est "utilisée"
 
@@ -107,6 +115,7 @@ class semantique_instructions:
 
     def visiter_lire(self, instruction: Lire) -> None:
         for element in instruction.cibles :
+            self.refuser_nom_moteur(element.nom, instruction.ligne)
             symbole: Symbole = self.tables.rechercher(element.nom, instruction.ligne)
             if symbole.est_constante:
                 self.tables.erreur("Impossible de lire dans une constante.", instruction.ligne)

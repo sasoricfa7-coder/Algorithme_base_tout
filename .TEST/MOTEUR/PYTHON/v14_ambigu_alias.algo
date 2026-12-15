@@ -1,0 +1,5 @@
+algorithme a
+Python: depuis calendar inclure calendar alias cal, Calendar alias Cal2
+debut
+Ecrire(cal(2026, 1))
+fin

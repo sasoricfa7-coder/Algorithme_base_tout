@@ -32,8 +32,8 @@ class Interpreteur_Expressions:
                 m = self.moteurs_noms[un_cas.nom]
                 moteur = MOTEURS[m.moteur]
                 try:
-                    valeur = moteur.charger(m.module, m.nom_externe)
-                except Exception as e:
+                    valeur = moteur.charger(m.module_original, m.nom_externe)
+                except (Exception, SystemExit) as e:
                     moteur.erreur(e, un_cas.ligne)
                 return moteur.depuis_moteur(valeur, un_cas.ligne)
             return self.env_courant.obtenir(un_cas.nom, un_cas.ligne)
@@ -65,7 +65,7 @@ class Interpreteur_Expressions:
                 try:
                     fonction = moteur.charger(m.module_original, m.nom_externe)
                     resultat = fonction(*args_moteur)
-                except Exception as e:
+                except (Exception, SystemExit) as e:
                     moteur.erreur(e, un_cas.ligne)
                 return moteur.depuis_moteur(resultat, un_cas.ligne)
 

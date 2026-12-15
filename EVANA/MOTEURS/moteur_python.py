@@ -52,6 +52,9 @@ class MoteurPython(MoteurBase):
                 self._modules[module] = None
         return self._modules[module]
 
+    def module_existe(self, module: str) -> bool:
+        return self._importer(module) is not None
+
     def existe(self, module: str, nom: str) -> bool:
         mod = self._importer(module)
         if mod is None:

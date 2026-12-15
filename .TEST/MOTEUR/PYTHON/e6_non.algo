@@ -1,0 +1,6 @@
+algorithme a
+Python: depuis string inclure capwords
+Python: depuis math inclure cos
+debut
+Ecrire(non capwords("a"))
+fin

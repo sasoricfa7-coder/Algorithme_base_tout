@@ -1,0 +1,7 @@
+algorithme a
+Variables
+ alias : entier
+debut
+alias <-- 1
+Ecrire(alias)
+fin

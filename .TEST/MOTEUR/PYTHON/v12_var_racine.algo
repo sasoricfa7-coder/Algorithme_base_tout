@@ -1,0 +1,7 @@
+algorithme a
+Variables
+ racine : entier
+debut
+racine <-- 1
+Ecrire(racine)
+fin

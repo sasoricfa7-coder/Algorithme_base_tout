@@ -1,0 +1,8 @@
+algorithme a
+Python: inclure math
+Variables
+ e : entier
+debut
+e <-- 1
+Ecrire(e, pi)
+fin

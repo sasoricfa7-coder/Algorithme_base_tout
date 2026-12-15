@@ -1,0 +1,5 @@
+algorithme a
+Python: depuis string inclure capwords
+debut
+Ecrire(capwords("a") < 1)
+fin

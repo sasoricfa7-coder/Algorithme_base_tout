@@ -1,0 +1,14 @@
+Algorithme a
+Python: inclure math
+
+fonction f(n: entier) : entier
+variables
+e: entier
+debut
+	e <-- n + 1
+	retourne e
+fin
+
+debut
+	Ecrire(f(1), pi)
+fin

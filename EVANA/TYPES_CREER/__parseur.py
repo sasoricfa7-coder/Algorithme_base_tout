@@ -52,7 +52,6 @@ class MoteurImport:
     ligne: int = -1
     moteur_original: str = ""
     module_original: str = ""
-    est_utiliser: bool=False
 
 @dataclass
 class Algorithme:

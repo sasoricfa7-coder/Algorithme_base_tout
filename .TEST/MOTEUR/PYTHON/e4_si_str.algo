@@ -1,0 +1,8 @@
+algorithme a
+Python: depuis string inclure capwords
+Python: depuis math inclure cos
+debut
+Si capwords("a") alors
+ Ecrire(1)
+fin Si
+fin

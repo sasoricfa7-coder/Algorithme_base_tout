@@ -1,0 +1,5 @@
+algorithme a
+Python: depuis math inclure exp
+debut
+Ecrire(exp(1000))
+fin

@@ -28,6 +28,7 @@ class semantique_base:
         self.moteurs_noms: dict[str, MoteurImport] = {}
         self.moteurs_utilises: set[str] = set()
         self.moteurs_importes: set[str] = set()           # noms importés via "depuis"
+        self.modules_entiers: dict[str, tuple[set[str], int]] = {}  # module → (noms, ligne) pour la règle Go
         self.modules_importes: dict[str, list[str]] = {}  # module → noms importés via "inclure"
     
         self._dispatch = {
@@ -103,6 +104,15 @@ class semantique_base:
                     self.moteurs_noms[nom].ligne,
                 )
 
+        # ✅ Règle Go pour un module entier : au moins un de ses noms doit servir
+        for module, (cles, ligne) in self.modules_entiers.items():
+            if not (cles & self.moteurs_utilises):
+                self.tables.erreur(
+                    f"Le module '{module}' est inclus mais aucun de ses noms n'est utilisé 🚫 // "
+                    f"Module '{module}' is included but none of its names is used",
+                    ligne,
+                )
+
         self.tables.sortir_portee()
 
     def _traiter_moteur(self, m: MoteurImport) -> None:
@@ -110,21 +120,28 @@ class semantique_base:
         if m.moteur not in MOTEURS:
             disponibles = ", ".join(MOTEURS.keys())
             self.tables.erreur(
-                f"Moteur '{m.moteur}' inconnu (moteurs disponibles : {disponibles})",
+                f"Moteur '{m.moteur_original}' inconnu (moteurs disponibles : {disponibles}) // Unknown engine '{m.moteur_original}'",
                 m.ligne,
             )
         moteur = MOTEURS[m.moteur]
 
         if m.est_module_entier:
             uniques, ambigus = moteur.noms_resolus(m.module_original)
+            if not moteur.module_existe(m.module_original):
+                self.tables.erreur(
+                    f"Module '{m.module_original}' introuvable // Module '{m.module_original}' not found",
+                    m.ligne,
+                )
             if not uniques and not ambigus:
                 self.tables.erreur(
-                    f"Le module '{m.module_original}' est introuvable ou vide",
+                    f"Le module '{m.module_original}' ne contient aucun nom utilisable // Module '{m.module_original}' has no usable name",
                     m.ligne,
                 )
             for cle, originaux in ambigus.items():
                 self.tables.noms_ambigus[cle] = (m.module_original, originaux)
 
+            cles_module: set[str] = set()
+            self.modules_entiers[m.module_original] = (cles_module, m.ligne)
             for cle, nom in uniques.items():
                 if cle in NATIFS:
                     continue
@@ -135,6 +152,8 @@ class semantique_base:
                         m.ligne,
                     )
                 self.tables.noms_globaux.add(cle)
+                self.tables.noms_moteurs[cle] = m.module_original
+                cles_module.add(cle)
                 self.moteurs_noms[cle] = MoteurImport(
                     moteur=m.moteur,
                     module=m.module,
@@ -147,26 +166,36 @@ class semantique_base:
                     ligne=m.ligne,
                     moteur_original=m.moteur_original,
                     module_original=m.module_original,
-                    est_utiliser=False,
                 )
             return
         # Forme 2 : un seul nom
+        if not moteur.module_existe(m.module_original):
+            self.tables.erreur(
+                f"Module '{m.module_original}' introuvable // Module '{m.module_original}' not found",
+                m.ligne,
+            )
         if not moteur.existe(m.module_original, m.nom_externe):
             self.tables.erreur(
-                f"Le nom '{m.nom_externe}' n'existe pas dans le module '{m.module}'",
+                f"Le nom '{m.nom_externe}' n'existe pas dans le module '{m.module_original}' // "
+                f"Name '{m.nom_externe}' does not exist in module '{m.module_original}'",
                 m.ligne,
             )
 
         # ✅ Refus explicite : alias vers un natif
         if m.nom_evana in NATIFS and m.nom_externe != m.nom_evana:
             self.tables.erreur(
-                f"Le nom '{m.nom_evana}' est réservé par le langage. Choisissez un autre alias.",
+                f"Le nom '{m.nom_evana}' est réservé par le langage. Choisissez un autre alias. // "
+                f"'{m.nom_evana}' is reserved by the language. Choose another alias.",
                 m.ligne,
             )
 
-        # ✅ Skip : natif ré-importé sous son propre nom
+        # ✅ Natif importé explicitement : la ligne est inutile (le natif répond déjà)
         if m.nom_evana in NATIFS:
-            return
+            self.tables.erreur(
+                f"'{m.nom_evana}' est déjà natif dans EVANA : cette ligne est inutile // "
+                f"'{m.nom_evana}' is already built into EVANA: this line is useless",
+                m.ligne,
+            )
 
         if m.nom_evana in self.tables.noms_globaux:
             self.tables.erreur(
@@ -176,6 +205,7 @@ class semantique_base:
             )
 
         self.tables.noms_globaux.add(m.nom_evana)
+        self.tables.noms_moteurs[m.nom_evana] = m.module_original
         self.moteurs_noms[m.nom_evana] = m
         self.moteurs_importes.add(m.nom_evana)  # V4.3
         return

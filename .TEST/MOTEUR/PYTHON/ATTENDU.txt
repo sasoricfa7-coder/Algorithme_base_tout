@@ -1,0 +1,60 @@
+# Résultat attendu (première ligne utile) de chaque programme, avec les corrections appliquées
+e1_str_plus : GUIDE : Interpreteur → L'opérateur '+' exige deux nombres : reçu 'chaine' et 'entier' // Operator '+' requires two numbers: got 'chaine' and 'entier' 🚫 
+e2_str_mod : GUIDE : Interpreteur → L'opérateur 'mod' exige deux nombres : reçu 'chaine' et 'entier' // Operator 'mod' requires two numbers: got 'chaine' and 'entier' 🚫 
+e3_str_cmp : GUIDE : Interpreteur → L'opérateur '<' exige deux nombres ou deux textes : reçu 'chaine' et 'entier' // Operator '<' requires two numbers or two texts: got 'chaine' and 'entier' 🚫 
+e4_si_str : GUIDE : Analyseur_semantique → Une condition doit toujours produire un booleen 
+e5_div0 : GUIDE : Analyseur_semantique → Division par zéro détectée à la compilation // Division by zero at compile time 🚫 
+e6_non : GUIDE : Analyseur_semantique → L'opérateur 'non' s'applique uniquement à un booléen. 
+e7_neg : GUIDE : Analyseur_semantique → L'opérateur unaire '-' exige un nombre, pas 'inconnu' // Unary '-' requires a number 🚫 
+e8_str_plus_str : GUIDE : Interpreteur → L'opérateur '+' exige deux nombres : reçu 'chaine' et 'chaine' // Operator '+' requires two numbers: got 'chaine' and 'chaine' 🚫 
+l1 : 2 3.14159265359 
+l2 : 2 3.14159265359 
+l3 : GUIDE : Analyseur_semantique → 'pi' vient d'un moteur et ne peut pas être modifié 🚫 // 'pi' comes from an engine and cannot be modified 
+t01_type_decl : GUIDE : Parseur → Les types sont interdits dans une ligne de moteur : écrivez seulement le nom // Types are not allowed in an engine line: write the name only 
+t02_alias_module : GUIDE : Parseur → 'alias' ne se combine pas avec 'inclure <module>' : utilisez 'depuis <module> inclure <nom> alias <autre nom>' // 'alias' cannot be used with 'inclure <module>' 
+t03_var_e : GUIDE : Analyseur_semantique → Le nom 'e' est déjà pris par le module 'math' (ligne de moteur). Utilisez 'depuis math inclure <noms>' ou renommez votre donnée 🚫 // Name 'e' is already taken by module 'math' 
+t04_math_cmath : GUIDE : Analyseur_semantique → Le nom 'acos' (du module 'cmath') entre en collision. Utilisez 'depuis cmath inclure acos' ou renommez votre variable. 
+t05_doublon : GUIDE : Analyseur_semantique → Le nom 'cos' est déjà pris (collision avec l'algorithme, une fonction, une procédure, ou un autre nom de moteur) 
+t06_virgule_fin : GUIDE : Parseur → Un nom est attendu après la virgule // A name is expected after the comma 
+t07_virgule_double : GUIDE : Parseur → Un nom est attendu après la virgule // A name is expected after the comma 
+t08_multiligne : 1.0 2 
+t09_module_inconnu : GUIDE : Analyseur_semantique → Module 'mathh' introuvable // Module 'mathh' not found 
+t10_nom_inconnu : GUIDE : Analyseur_semantique → Le nom 'coss' n'existe pas dans le module 'math' // Name 'coss' does not exist in module 'math' 
+t11_Math_casse : GUIDE : Analyseur_semantique → Module 'Math' introuvable // Module 'Math' not found 
+t12_Rust : GUIDE : Analyseur_semantique → Moteur 'Rust' inconnu (moteurs disponibles : python) // Unknown engine 'Rust' 
+t13_domaine : GUIDE : Erreur du moteur 'python' // 'python' engine error --> ValueError : math domain error 
+t14_overflow : GUIDE : Erreur du moteur 'python' // 'python' engine error --> OverflowError : math range error 
+t15_reel_dans_entier : GUIDE : Interpreteur → Type attendu : 'entier', reçu : 'reel' 
+t16_inconnu_div : 0 
+t17_alias_motcle : GUIDE : Parseur → 'mod' est un mot réservé d'EVANA : écrivez 'mod alias <autre nom>' // 'mod' is an EVANA reserved word: write 'mod alias <other name>' 
+t18_majuscules_motscles : 1.0 
+t19_apres_variables : GUIDE : Parseur → Les lignes de moteur ('Python: …') doivent suivre directement 'Algorithme' // Engine lines must directly follow 'Algorithme' 
+t20_typeerror : GUIDE : Erreur du moteur 'python' // 'python' engine error --> TypeError : must be real number, not str 
+t21_import_deux_fois : GUIDE : Analyseur_semantique → Le nom 'cos' est déjà pris (collision avec l'algorithme, une fonction, une procédure, ou un autre nom de moteur) 
+t22_print_ordre : A B 
+t24_var_alias : GUIDE : Parseur → 'alias' est un mot réservé d'EVANA : choisissez un autre nom // 'alias' is an EVANA reserved word: choose another name 
+t25_assign_const : GUIDE : Analyseur_semantique → 'pi' vient d'un moteur et ne peut pas être modifié 🚫 // 'pi' comes from an engine and cannot be modified 
+t28_none_instr : 1 
+t30_inutilise : GUIDE : Analyseur_semantique → Le nom 'input' est importé mais jamais utilisé 🚫 
+u1_plus : 2.0 
+u2_mod : 0 
+u3_cmp : VRAI 
+u4_MONDAY : 0 
+u7_entier_plus : 2.0 
+u8_floor_plus : 3 
+v01_ambigu : GUIDE : Analyseur_semantique → Le nom 'calendar' est ambigu dans le module 'calendar' (calendar, Calendar) : utilisez 'depuis calendar inclure <nom exact> alias <autre nom>' // Name 'calendar' is ambiguous in module 'calendar': 
+v02_calendar_ok : 0 VRAI 
+v03_var_calendar : 3 0 
+v04_exit_expr : GUIDE : Le moteur 'python' a demandé l'arrêt du programme // The 'python' engine asked the program to stop --> SystemExit : 1 
+v05_exit_instr : GUIDE : Le moteur 'python' a demandé l'arrêt du programme // The 'python' engine asked the program to stop --> SystemExit : 1 
+v06_ospath : a/b 
+v07_point_variable : GUIDE : Analyseur_semantique → Le symbole 'x.y' n'est pas déclaré 🚫 
+v08_point_fin : GUIDE : LEXER --> Le point en fin de nom d'une donnée est interdite '.' 
+v09_natif_explicite : GUIDE : Analyseur_semantique → 'sqrt' est déjà natif dans EVANA : cette ligne est inutile // 'sqrt' is already built into EVANA: this line is useless 
+v10_natif_alias_rac : 4.0 
+v11_natif_alias_racine : GUIDE : Analyseur_semantique → Le nom 'racine' est réservé par le langage. Choisissez un autre alias. // 'racine' is reserved by the language. Choose another alias. 
+v12_var_racine : GUIDE : Analyseur_semantique → Le nom 'racine' est réservé par le langage pour la fonction racine carrée 🚫 
+v13_module_inutilise : GUIDE : Analyseur_semantique → Le module 'math' est inclus mais aucun de ses noms n'est utilisé 🚫 // Module 'math' is included but none of its names is used 
+v14_ambigu_alias : GUIDE : Analyseur_semantique → Le nom 'cal2' est importé mais jamais utilisé 🚫 
+v15_jusqua : 3 
+v16_jusqua2 : 3 

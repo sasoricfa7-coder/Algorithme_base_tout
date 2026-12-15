@@ -46,7 +46,15 @@ class Parse_Declarations:
                 resultats.append(self.parse_aide_constante())
 
         if not resultats:
-            self.erreur("Un bloc 'constante' doit contenir au moins une déclaration 🚫", token_debut["ligne"])
+            tok = self.token_courant()
+            if (tok["type"] not in ("identifiant", "FIN_FICHIER") and tok["valeur_original"]
+                    and self.token_suivant()["type"] in ("declaration_type", "separateur", "operateurs_affectation")):
+                self.erreur(
+                    f"'{tok['valeur_original']}' est un mot réservé d'EVANA : choisissez un autre nom // "
+                    f"'{tok['valeur_original']}' is an EVANA reserved word: choose another name",
+                    tok["ligne"],
+                )
+            self.erreur("Un bloc 'variable' doit contenir au moins une déclaration 🚫", token_debut["ligne"])
 
         return resultats
 
@@ -98,8 +106,14 @@ class Parse_Declarations:
                 resultats.extend(self.parse_aide_variable())
 
         if not resultats:
-            self.erreur("Un bloc 'variable' doit contenir au moins une déclaration 🚫", token_debut["ligne"])
-
+            tok = self.token_courant()
+            if (tok["type"] not in ("identifiant", "FIN_FICHIER") and tok["valeur_original"]
+                    and self.token_suivant()["type"] in ("declaration_type", "separateur", "operateurs_affectation")):
+                self.erreur(
+                    f"'{tok['valeur_original']}' est un mot réservé d'EVANA : choisissez un autre nom // "
+                    f"'{tok['valeur_original']}' is an EVANA reserved word: choose another name",
+                    tok["ligne"],
+                )
         return resultats
 
     def parse_aide_variable(self) -> list[DeclarationVariable]:
@@ -117,6 +131,12 @@ class Parse_Declarations:
         self.consommer("declaration_type")
         type_: str = self.token_courant()["valeur"]
         if type_ not in LES_TYPES_PRIS :
+            if type_ in ("depuis", "inclure"):
+                self.erreur(
+                    "Les lignes de moteur ('Python: …') doivent suivre directement 'Algorithme' // "
+                    "Engine lines must directly follow 'Algorithme'",
+                    token_debut["ligne"],
+                )
             self.erreur(f"{type_} non pris en charge dans le langage EVA", token_debut["ligne"])
         self.consommer("mots_cles")
         
@@ -165,7 +185,7 @@ class Parse_Declarations:
                     self.consommer("separateur")
                     dims2.append(self.parse_expression())
                 self.consommer("PAREN_FERMANT")
-                
+
                 # ✅ Vérification de la dimension avec message détaillé
                 if len(dims2) != nb_dim:
                     self.erreur(
@@ -191,6 +211,12 @@ class Parse_Declarations:
         self.consommer("declaration_type")
         type_: str = self.token_courant()["valeur"]
         if type_ not in LES_TYPES_PRIS:
+            if type_ in ("depuis", "inclure"):
+                self.erreur(
+                    "Les lignes de moteur ('Python: …') doivent suivre directement 'Algorithme' // "
+                    "Engine lines must directly follow 'Algorithme'",
+                    token_debut["ligne"],
+                )
             self.erreur(f"{type_} non pris en charge dans le langage EVA", token_debut["ligne"])
         self.consommer("mots_cles")
 
