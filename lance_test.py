@@ -23,6 +23,7 @@ Usage :
     python3 lance_test.py -d         # DIFFICILE : tout (~5min)
     python3 lance_test.py --phase moteurs         # seulement les tests de moteurs externes
     python3 lance_test.py --phase casse_moteurs   # seulement les cas piégés de moteurs
+    python3 lance_test.py --phase sans_moteur     # seulement l'option sans_moteur
 
 Options avancées :
     --echantillon N    # seulement N exos par phase
@@ -45,9 +46,9 @@ NOMINAL = [6, 3, 8, 2, 5, 4, 7, 9, 1, 10, 12, 3] * 4
 # ═══════════════════════════════════════════════════════════════════
 
 MODES = {
-    "facile":    ["nominal", "moteurs"],
-    "normal":    ["entrees", "metier", "moteurs", "casse_moteurs"],
-    "difficile": ["entrees", "mutations", "limites", "securite", "metier", "moteurs", "casse_moteurs", "aleatoire"],
+    "facile":    ["nominal", "moteurs", "sans_moteur"],
+    "normal":    ["entrees", "metier", "moteurs", "casse_moteurs", "sans_moteur"],
+    "difficile": ["entrees", "mutations", "limites", "securite", "metier", "moteurs", "casse_moteurs", "sans_moteur", "aleatoire"],
 }
 
 # ═══════════════════════════════════════════════════════════════════
@@ -412,6 +413,51 @@ CAS_CASSE_MOTEURS = [
     ("crlf", _p("Python: depuis math inclure cos", 'Ecrire(cos(0))').replace("\n", "\r\n"), "ANY"),
     ("100_imports", "algorithme a\n" + "\n".join(f"Python: depuis math inclure cos alias c{i}" for i in range(100)) + "\ndebut\nEcrire(c0(0))\nfin\n", "ERREUR"),
 ]
+
+# ═══════════════════════════════════════════════════════════════════
+# PHASE SANS_MOTEUR : l'option bloque toute ligne de moteur AVANT tout import
+# ═══════════════════════════════════════════════════════════════════
+
+def _lancer_avec_options(code, options, nom_option_avant=False):
+    """Écrit `code` dans un fichier temporaire et lance : main.py [option] fichier [option]."""
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".algo", delete=False, encoding="utf-8") as f:
+        f.write(code)
+        nom = f.name
+    try:
+        args = [sys.executable, "main.py"] + (options + [nom] if nom_option_avant else [nom] + options)
+        p = subprocess.run(args, cwd=EVANA, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=10)
+        return p.returncode, ANSI.sub("", p.stdout + p.stderr)
+    except subprocess.TimeoutExpired:
+        return 124, "TIMEOUT"
+    finally:
+        try:
+            os.unlink(nom)
+        except OSError:
+            pass
+
+def tester_sans_moteur():
+    res = defaultdict(list)
+    avec_moteur = _p("Python: depuis os inclure system", 'system("echo EXECUTE_REEL")')
+    sans = 'algorithme a\ndebut\nEcrire("bonjour")\nfin\n'
+    cas = [
+        # (nom, code, options, option_avant, doit_contenir, ne_doit_pas_contenir, rc_attendu)
+        ("moteur_bloque", avec_moteur, ["sans_moteur"], False, "interdites", "EXECUTE_REEL", 1),
+        ("option_avant_fichier", avec_moteur, ["sans_moteur"], True, "interdites", "EXECUTE_REEL", 1),
+        ("sans_option_marche", avec_moteur, [], False, "EXECUTE_REEL", "interdites", 0),
+        ("import_this_pas_execute", _p("Python: inclure this", 'Ecrire(1)'), ["sans_moteur"], False, "interdites", "Zen of Python", 1),
+        ("programme_sans_moteur_ok", sans, ["sans_moteur"], False, "bonjour", "interdites", 0),
+        ("avec_ast", avec_moteur, ["ast", "sans_moteur"], False, "interdites", "EXECUTE_REEL", 1),
+        ("moteur_inconnu_aussi_bloque", _p("Rust: inclure math", 'Ecrire(1)'), ["sans_moteur"], False, "interdites", "inconnu", 1),
+        ("module_inexistant_aussi_bloque", _p("Python: inclure mathh", 'Ecrire(1)'), ["sans_moteur"], False, "interdites", "introuvable", 1),
+    ]
+    for nom, code, opts, avant, doit, ne_doit_pas, rc_att in cas:
+        rc, sortie = _lancer_avec_options(code, opts, avant)
+        if not pas_de_traceback(sortie):
+            res["CRASH_PYTHON_MOTEUR"].append((nom, sortie.strip().splitlines()[-1][:110]))
+        elif rc != rc_att or doit not in sortie or ne_doit_pas in sortie:
+            res["MOTEUR_NON_RESPECTE"].append((nom, f"rc={rc} (attendu {rc_att}) : {_norm(sortie)[:80]}"))
+    return res
 
 def tester_casse_moteurs():
     res = defaultdict(list)
@@ -817,6 +863,13 @@ def main():
         print("\n▶ Moteurs externes (.TEST/MOTEUR)")
         res = tester_moteurs()
         afficher_resultat("Moteurs", res)
+        for cat, items in res.items():
+            total[cat] += len(items)
+
+    if "sans_moteur" in phases_a_lancer:
+        print("\n▶ Option sans_moteur")
+        res = tester_sans_moteur()
+        afficher_resultat("sans_moteur", res)
         for cat, items in res.items():
             total[cat] += len(items)
 

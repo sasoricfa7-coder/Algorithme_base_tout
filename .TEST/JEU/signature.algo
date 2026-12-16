@@ -1,0 +1,397 @@
+%
+SIGNATURE LUMINEUSE
+Tu entres un nom : EVANA dessine une rosace unique (elle dépend des lettres),
+trace chaque lettre en néon avec un halo, puis tire un feu d'artifice.
+Le dessin est fait par le module 'turtle' de Python (moteur externe).
+Toute la logique (couleurs, lettres, géométrie) est écrite en EVANA.
+%
+
+Algorithme signature
+Python: depuis turtle inclure setup, bgcolor, colormode, tracer, hideturtle, title, penup, pendown, goto, pensize, pencolor, dot, setheading, forward, update, exitonclick
+Python: depuis random inclure randint
+Python: depuis time inclure sleep
+Python: depuis builtins inclure len, ord
+Python: depuis operator inclure getitem
+
+% ---------- couleurs : arc-en-ciel calculé à la main (teinte 0..359) ---------- %
+
+fonction canal(h: entier) : entier
+debut
+	si h < 60 alors
+		retourne 255
+	fin si
+	si h < 120 alors
+		retourne 255 - (h - 60) * 255 div 60
+	fin si
+	si h < 240 alors
+		retourne 0
+	fin si
+	si h < 300 alors
+		retourne (h - 240) * 255 div 60
+	fin si
+	retourne 255
+fin
+
+fonction rouge(h: entier) : entier
+debut
+	retourne canal(h mod 360)
+fin
+
+fonction vert(h: entier) : entier
+debut
+	retourne canal((h + 240) mod 360)
+fin
+
+fonction bleu(h: entier) : entier
+debut
+	retourne canal((h + 120) mod 360)
+fin
+
+% ---------- alphabet : chaque lettre = un masque de 14 segments ---------- %
+
+% 65..90 = A..Z, 32 = espace, 45 = tiret, 0 = caractère inconnu %
+fonction normalise(c: entier) : entier
+debut
+	si c >= 97 et c <= 122 alors
+		retourne c - 32
+	fin si
+	si c >= 65 et c <= 90 alors
+		retourne c
+	fin si
+	si c = 32 alors
+		retourne 32
+	fin si
+	si c = 45 alors
+		retourne 45
+	fin si
+	si c = 224 ou c = 226 ou c = 228 ou c = 192 ou c = 194 alors
+		retourne 65
+	fin si
+	si c = 231 ou c = 199 alors
+		retourne 67
+	fin si
+	si (c >= 232 et c <= 235) ou (c >= 200 et c <= 203) alors
+		retourne 69
+	fin si
+	si c = 238 ou c = 239 ou c = 206 ou c = 207 ou c = 49 alors
+		retourne 73
+	fin si
+	si c = 244 ou c = 246 ou c = 212 ou c = 48 alors
+		retourne 79
+	fin si
+	si c = 249 ou c = 251 ou c = 252 ou c = 217 ou c = 219 ou c = 220 alors
+		retourne 85
+	fin si
+	si c = 50 alors
+		retourne 90
+	fin si
+	si c = 51 alors
+		retourne 69
+	fin si
+	si c = 52 alors
+		retourne 72
+	fin si
+	si c = 53 alors
+		retourne 83
+	fin si
+	si c = 54 alors
+		retourne 71
+	fin si
+	si c = 55 alors
+		retourne 84
+	fin si
+	si c = 56 alors
+		retourne 66
+	fin si
+	si c = 57 alors
+		retourne 80
+	fin si
+	retourne 0
+fin
+
+% masque de segments de la lettre l (0 = A ... 25 = Z) %
+fonction masque(l: entier) : entier
+debut
+	si l = 0 alors
+		retourne 247
+	fin si
+	si l = 1 alors
+		retourne 4751
+	fin si
+	si l = 2 alors
+		retourne 57
+	fin si
+	si l = 3 alors
+		retourne 4623
+	fin si
+	si l = 4 alors
+		retourne 121
+	fin si
+	si l = 5 alors
+		retourne 113
+	fin si
+	si l = 6 alors
+		retourne 189
+	fin si
+	si l = 7 alors
+		retourne 246
+	fin si
+	si l = 8 alors
+		retourne 4617
+	fin si
+	si l = 9 alors
+		retourne 30
+	fin si
+	si l = 10 alors
+		retourne 9328
+	fin si
+	si l = 11 alors
+		retourne 56
+	fin si
+	si l = 12 alors
+		retourne 1334
+	fin si
+	si l = 13 alors
+		retourne 8502
+	fin si
+	si l = 14 alors
+		retourne 63
+	fin si
+	si l = 15 alors
+		retourne 243
+	fin si
+	si l = 16 alors
+		retourne 8255
+	fin si
+	si l = 17 alors
+		retourne 8435
+	fin si
+	si l = 18 alors
+		retourne 237
+	fin si
+	si l = 19 alors
+		retourne 4609
+	fin si
+	si l = 20 alors
+		retourne 62
+	fin si
+	si l = 21 alors
+		retourne 3120
+	fin si
+	si l = 22 alors
+		retourne 10294
+	fin si
+	si l = 23 alors
+		retourne 11520
+	fin si
+	si l = 24 alors
+		retourne 5376
+	fin si
+	si l = 25 alors
+		retourne 3081
+	fin si
+	retourne 0
+fin
+
+% segment s : 4 chiffres x1 y1 x2 y2 sur une grille 0..2 %
+fonction segment(s: entier) : entier
+debut
+	si s = 0 alors
+		retourne 0222
+	fin si
+	si s = 1 alors
+		retourne 2221
+	fin si
+	si s = 2 alors
+		retourne 2120
+	fin si
+	si s = 3 alors
+		retourne 0020
+	fin si
+	si s = 4 alors
+		retourne 0100
+	fin si
+	si s = 5 alors
+		retourne 0201
+	fin si
+	si s = 6 alors
+		retourne 0111
+	fin si
+	si s = 7 alors
+		retourne 1121
+	fin si
+	si s = 8 alors
+		retourne 0211
+	fin si
+	si s = 9 alors
+		retourne 1211
+	fin si
+	si s = 10 alors
+		retourne 2211
+	fin si
+	si s = 11 alors
+		retourne 0011
+	fin si
+	si s = 12 alors
+		retourne 1110
+	fin si
+	si s = 13 alors
+		retourne 2011
+	fin si
+	retourne 0
+fin
+
+% ---------- dessin ---------- %
+
+% un trait néon : 3 passes (halo large sombre, corps, cœur clair) %
+procedure trait(x1: reel, y1: reel, x2: reel, y2: reel, h: entier)
+variables
+	r, v, b: entier
+debut
+	r <-- rouge(h)
+	v <-- vert(h)
+	b <-- bleu(h)
+
+	penup()
+	goto(x1, y1)
+	pendown()
+	pensize(18)
+	pencolor(r div 5, v div 5, b div 5)
+	goto(x2, y2)
+
+	penup()
+	goto(x1, y1)
+	pendown()
+	pensize(10)
+	pencolor(r div 2, v div 2, b div 2)
+	goto(x2, y2)
+
+	penup()
+	goto(x1, y1)
+	pendown()
+	pensize(4)
+	pencolor((r + 510) div 3, (v + 510) div 3, (b + 510) div 3)
+	goto(x2, y2)
+fin
+
+% une lettre (valeur normalisée 65..90) dessinée à partir de (x0, y0) %
+procedure lettre(code: entier, x0: reel, y0: reel, u: reel, h: entier)
+variables
+	m, s, p, g: entier
+debut
+	si code = 45 alors
+		m <-- 192
+	sinon
+		m <-- masque(code - 65)
+	fin si
+	p <-- 1
+	pour s <-- 0 à 13 pas 1 faire
+		si (m div p) mod 2 = 1 alors
+			g <-- segment(s)
+			trait(x0 + (g div 1000) * u, y0 + ((g div 100) mod 10) * u * 1.7, x0 + ((g div 10) mod 10) * u, y0 + (g mod 10) * u * 1.7, h)
+		fin si
+		p <-- p * 2
+	fin pour
+fin
+
+variables
+	nom: chaine
+	n, i, k, c, cl, tour, h, taille, ray, px, py: entier
+	largeur, depart, u: reel
+
+debut
+	Ecrire("==================================")
+	Ecrire("     ✨  SIGNATURE LUMINEUSE  ✨")
+	Ecrire("==================================")
+	Ecrire("Entre ton prénom (ou un mot, 12 lettres max) : ", fin(""))
+	Lire(nom)
+
+	n <-- len(nom)
+	si n = 0 alors
+		Ecrire("Il faut au moins une lettre !")
+	sinon
+		si n > 12 alors
+			n <-- 12
+		fin si
+
+		setup(1100, 700)
+		bgcolor("black")
+		title("Signature lumineuse")
+		colormode(255)
+		tracer(0)
+		hideturtle()
+
+		% 1) ciel étoilé %
+		pour i <-- 1 à 160 pas 1 faire
+			penup()
+			goto(randint(-540, 540), randint(-340, 340))
+			dot(randint(2, 5), randint(120, 255), randint(120, 255), randint(180, 255))
+		fin pour
+		update()
+
+		% 2) la rosace : 16 rayons par lettre, longueur et couleur issues du code de la lettre %
+		pour i <-- 0 à n * 16 - 1 pas 1 faire
+			cl <-- ord(getitem(nom, i mod n))
+			h <-- (cl * 37 + i * 7) mod 360
+			ray <-- 110 + (cl mod 9) * 22 + (i mod 4) * 12
+			penup()
+			goto(0, 0)
+			setheading(i * 360 div (n * 16))
+			pendown()
+			pensize(2)
+			pencolor(rouge(h) div 3, vert(h) div 3, bleu(h) div 3)
+			forward(ray)
+			dot(6, rouge(h), vert(h), bleu(h))
+			si i mod 4 = 0 alors
+				update()
+				sleep(0.01)
+			fin si
+		fin pour
+		update()
+
+		% 3) les lettres, tracées en néon une par une %
+		taille <-- 1000 div n
+		si taille > 150 alors
+			taille <-- 150
+		fin si
+		u <-- taille * 0.34
+		largeur <-- n * taille
+		depart <-- 0 - largeur / 2 + taille * 0.15
+		pour i <-- 0 à n - 1 pas 1 faire
+			cl <-- ord(getitem(nom, i))
+			c <-- normalise(cl)
+			si (c >= 65 et c <= 90) ou c = 45 alors
+				lettre(c, depart + i * taille, 0 - u * 1.7, u, i * 360 div n)
+				update()
+				sleep(0.15)
+			fin si
+		fin pour
+
+		% 4) feu d'artifice %
+		pour tour <-- 1 à 22 pas 1 faire
+			px <-- randint(-480, 480)
+			py <-- randint(220, 320)
+			k <-- randint(0, 1)
+			si k = 1 alors
+				py <-- 0 - py
+			fin si
+			h <-- randint(0, 359)
+			pour k <-- 0 à 15 pas 1 faire
+				penup()
+				goto(px, py)
+				setheading(k * 22.5)
+				pendown()
+				pensize(3)
+				pencolor(rouge(h + k * 9), vert(h + k * 9), bleu(h + k * 9))
+				forward(randint(40, 100))
+				dot(6, 255, 255, 255)
+			fin pour
+			update()
+			sleep(0.06)
+		fin pour
+		update()
+
+		Ecrire("Clique dans la fenêtre pour fermer. À bientôt !")
+		exitonclick()
+	fin si
+fin

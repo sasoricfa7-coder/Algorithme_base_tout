@@ -23,5 +23,5 @@ complet: dict[str:set[str, ...]] = {
 
     "ast": {"ast"},
     "token": {"token"},
-    "sans_moteur":{"sans_moteur"},
+    "sans_moteur":{"sans_moteur", "sans_moteurs"},
 }

@@ -106,8 +106,8 @@ class Parse_Structure:
         """`Python: inclure <module>` OU `Python: depuis <module> inclure <nom> [alias <n>], ...`"""
         if config_globale.SANS_MOTEURS:
             self.erreur(
-                "Les lignes de moteur sont interdites avec --sans-moteurs // "
-                "Engine lines are forbidden with --sans-moteurs"
+                "Les lignes de moteur sont interdites avec sans_moteur // "
+                "Engine lines are forbidden with sans_moteur"
             )
         token_debut = self.token_courant()
 

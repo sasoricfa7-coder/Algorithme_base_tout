@@ -114,6 +114,7 @@ class Parse_Declarations:
                     f"'{tok['valeur_original']}' is an EVANA reserved word: choose another name",
                     tok["ligne"],
                 )
+            self.erreur("Un bloc 'variable' doit contenir au moins une déclaration 🚫", token_debut["ligne"])
         return resultats
 
     def parse_aide_variable(self) -> list[DeclarationVariable]:
