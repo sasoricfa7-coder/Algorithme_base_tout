@@ -75,3 +75,31 @@ Si ... alors
 		Ecrire("...")
 	Fin Si
 fin Si
+
+================================================================================
+AJOUTS DU 16 DÉCEMBRE 2026
+================================================================================
+
+Backend (vision) : EVANA -> Nelua -> C -> Clang (toolchain GraalVM) -> bitcode LLVM -> Sulong
+(GraalVM). Intérêt : garder Python appelable sans pont écrit à la main, via l'API polyglot.
+Option légère : le même C compilé avec GCC/Clang en exécutable natif, sans moteurs
+(sauf à embarquer CPython). À mesurer avant de promettre : la vitesse de Sulong, la
+compatibilité de GraalPy, le poids de GraalVM. Garder l'AST indépendant du backend.
+
+Bootstrap : pas avant d'avoir, en natif, les chaînes (taille, caractère n°i), les fichiers
+et des enregistrements. Étape utile d'abord : un mini lexer écrit en EVANA pur.
+
+Chaînes natives : taille, caractère n°i, majuscule/minuscule. Elles évitent d'emprunter
+len/ord/getitem à Python pour des programmes courants.
+
+Type inconnu : accepter les valeurs de moteur partout avec contrôle à l'exécution
+(voir contexte.txt, MOTEURS EXTERNES).
+
+Traduire les erreurs de moteur en français (Argos, voir .TRADUCTEUR_ERREUR) : idée,
+à afficher à côté de l'erreur brute.
+
+Moteurs : ajouter d'autres moteurs que Python plus tard (le code les nomme déjà par
+dictionnaire MOTEURS) ; la syntaxe `<Moteur>: inclure ...` est prévue pour cela.
+Décision à clarifier : « nos librairies seront écrites en EVA pure » (en haut de ce fichier)
+et « les moteurs donnent accès à Python » ne se contredisent pas : les moteurs sont un pont,
+les bibliothèques du langage restent en EVA.

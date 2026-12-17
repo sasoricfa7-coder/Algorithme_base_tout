@@ -1,3 +1,13 @@
-* Prendre en charge <-- egale ← egale à := car les deux precedent ne sont pas si facile à faire.
-* prendre en charge \n , \t et meme ca $ pour ecrire les variable direct dans la chaine. Et comme en python
-un paramètre Ecrire("ma variable \n $x + 1 = \t ${x + 1}", fin="")
+IDÉES V2 : ÉTAT AU 16 DÉCEMBRE 2026
+
+✅ FAIT
+* Prendre en charge <-- et ← (le := n'est pas pris en charge : « = non pris en charge »).
+* Prendre en charge \n et \t, ainsi que $ pour écrire les variables directement dans la chaîne :
+  Ecrire("ma variable \n $x + 1 = \t ${x + 1}", fin("")).
+  Écritures disponibles : $nom, ${expression}, $T(i), $M(i, j) ; échappements \n \t \\ \" \$ \%.
+  Le paramètre de fin de ligne s'écrit fin("...") (et non fin="").
+* Commentaires de ligne avec # (en plus des blocs % ... %).
+
+⏳ RESTE À FAIRE
+* := comme autre forme d'affectation (si Sasori le veut encore).
+* Le ; en fin de ligne (ignoré).

@@ -1,0 +1,180 @@
+================================================================================
+  CODEATLAS — GUIDE COMPLET D'UTILISATION POUR EVANA
+  (Analyse statique, graphe d'appels, impact, garde-fous)
+================================================================================
+
+1. PRÉSENTATION
+----------------
+CodeAtlas (paquet `codeatlas-viz`) est un outil local qui analyse votre code
+Python (et d'autres langages) pour construire un graphe d'appels. Il répond à
+trois questions :
+  - Quelles fonctions sont les "hubs" (appelées partout) ?
+  - Quelles fonctions ne sont jamais appelées (code mort) ?
+  - Qu'est-ce qui casse si je modifie cette fonction (blast radius) ?
+
+Il fonctionne 100 % hors ligne, sans base de données, sans télémétrie.
+Il est installé dans votre environnement virtuel (~/.mon_venv).
+
+
+2. INSTALLATION
+---------------
+  pip install codeatlas-viz
+  # ou pour un usage sans installation :
+  uvx codeatlas-viz <commande>
+
+
+3. PREMIÈRE UTILISATION : SCAN RAPIDE
+-------------------------------------
+Depuis la racine de votre projet (mon_langage_propre) :
+
+  codeatlas scan .
+
+Affiche dans le terminal :
+  - le nombre de fichiers, symboles, arêtes
+  - les hubs (fonctions les plus appelées)
+  - les cycles (dépendances circulaires)
+  - le score de santé (0-100)
+
+
+4. INTERFACE WEB INTERACTIVE (MODE "SERVE")
+-------------------------------------------
+  codeatlas serve .
+
+Ouvre automatiquement http://127.0.0.1:4173 dans votre navigateur.
+Cette interface (Svelte) offre :
+  - Onglet Symbols : graphe des appels, avec hubs, cycles, code mort.
+  - Onglet Files : vue par fichiers.
+  - Onglet Folders : vue par dossiers (utile pour les gros projets).
+  - Recherche de symboles.
+  - Bouton "Impact" : calcule le rayon d'impact d'un symbole.
+  - "Path finder" : trouve le chemin d'appel le plus court entre deux fonctions.
+
+Options utiles :
+  --port 4173      (choisir un autre port)
+  --no-open        (ne pas ouvrir le navigateur automatiquement)
+
+
+5. ANALYSE D'IMPACT (BLAST RADIUS)
+----------------------------------
+En ligne de commande :
+  codeatlas impact .                       # impact des modifications non commitées
+  codeatlas impact . --symbol ma_fonction  # impact d'une fonction précise
+  codeatlas impact . --diff HEAD~1         # impact d'un commit
+
+En interface web : cliquez sur un nœud, puis sur "Impact" ou "What breaks if
+it changes?". Vous obtenez la liste des appelants (directs et indirects) et un
+niveau de risque.
+
+
+6. GARDE-FOUS D'ARCHITECTURE (RÈGLES)
+-------------------------------------
+CodeAtlas peut interdire certaines dépendances entre dossiers.
+
+  codeatlas init .
+    → crée un fichier .codeatlas.toml avec les métriques actuelles comme
+      référence et propose des règles de frontières (layer rules).
+
+Exemple de .codeatlas.toml :
+
+  [check]
+  max_cycles = 0
+  min_health = 80
+
+  [[rules]]
+  name = "Le parseur ne doit pas importer le sémantique"
+  from = "EVANA/PARSEUR/*"
+  forbid = "EVANA/SEMANTIQUE/*"
+
+Vérification :
+  codeatlas check . --baseline origin/main
+    → échoue si une nouvelle violation de règle ou un nouveau cycle apparaît.
+
+En mode "serve", les violations de règles sont aussi visibles.
+
+
+7. EXPORT DU GRAPHE
+-------------------
+  codeatlas export . --format html -o rapport.html
+  codeatlas export . --format markdown -o RESUME.md
+  codeatlas export . --format mermaid -o architecture.mmd
+  codeatlas export . --format json -o graph.json
+
+Le format HTML produit un rapport autonome (un seul fichier) consultable hors
+ligne. Le format Mermaid est utile pour les README ou les PR.
+
+
+8. MODE "WATCH" (MISE À JOUR EN TEMPS RÉEL)
+-------------------------------------------
+CodeAtlas peut surveiller les fichiers et ré-indexer automatiquement :
+
+  codeatlas watch .
+
+Dans le mode "serve", le graphe se rafraîchit aussi automatiquement lorsque les
+fichiers sources changent (d'après la documentation : "the graph also refreshes
+automatically when scanned files change").
+
+
+9. PEUT-ON MODIFIER SON CODE EN TEMPS RÉEL DANS CODEATLAS ?
+-----------------------------------------------------------
+NON. CodeAtlas n'est pas un éditeur de code. C'est un outil d'analyse statique
+et de visualisation. Il ne permet pas d'ouvrir un fichier pour le modifier.
+
+Pour éditer votre code tout en gardant le graphe sous les yeux, vous devez
+utiliser un éditeur externe (micro, VS Code, snapcontext, etc.) en parallèle.
+
+Workflow recommandé :
+  - Terminal 1 : codeatlas serve .   (graphe interactif, se met à jour)
+  - Terminal 2 : micro EVANA/PARSEUR/parse_structure.py (édition)
+  - Après sauvegarde, le graphe se rafraîchit (ou vous pouvez forcer avec
+    "rescan" dans l'interface).
+  - Lancez ensuite `evana -t -f` ou `evana -t -d` pour vérifier le comportement
+    fonctionnel.
+
+
+10. UTILISATION AVEC UN AGENT IA (MCP)
+--------------------------------------
+CodeAtlas expose un serveur MCP (Model Context Protocol) utilisable par Claude
+Code, Cursor, Windsurf, etc.
+
+  codeatlas mcp .
+
+Cela permet à un agent IA de consulter le graphe, de vérifier l'impact de ses
+modifications avant de les valider, et de détecter les cycles ou les violations
+de règles.
+
+
+11. COMMANDES RÉCAPITULATIVES
+-----------------------------
+  codeatlas scan .                # résumé terminal (hubs, cycles, santé)
+  codeatlas serve .               # interface web interactive (port 4173)
+  codeatlas impact .              # rayon d'impact des modifications
+  codeatlas check .               # vérification des règles d'architecture
+  codeatlas init .                # création du fichier .codeatlas.toml
+  codeatlas export . --format ... # export HTML/Markdown/Mermaid/JSON
+  codeatlas watch .               # ré-indexation incrémentale sur changement
+  codeatlas mcp .                 # serveur MCP pour agents IA
+
+
+12. CE QUE CODEATLAS NE FAIT PAS
+--------------------------------
+  - Il n'exécute pas votre code. Il ne détecte pas les exceptions à l'exécution.
+    Pour cela, utilisez votre fuzzer `evana -t`.
+  - Il n'édite pas les fichiers. Utilisez un éditeur séparé.
+  - Il ne remplace pas une suite de tests. Il complète l'analyse statique.
+  - Sur les méthodes appelées dynamiquement (votre `_dispatch`), certaines
+    fonctions peuvent apparaître comme "dead" à tort. Vérifiez manuellement.
+
+
+13. RACCOURCI POUR EVANA
+------------------------
+Depuis /home/sasori/mon_langage_propre :
+
+  codeatlas serve .
+  # puis ouvrir http://127.0.0.1:4173
+
+Les hubs principaux observés : token_courant, consommer, evaluer_expression,
+obtenir_type_expression. Les cycles détectés (2) sont à inspecter dans l'onglet
+"Cycles". Les fonctions non référencées (4) sont à vérifier (faux positifs
+possibles liés au dispatch).
+
+================================================================================

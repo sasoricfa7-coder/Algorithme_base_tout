@@ -1,12 +1,48 @@
-Ta liste de limitations v1 s'allonge (et c'est très bien)
-À noter dans ta doc :
+LIMITES VOLONTAIRES D'EVANA
+Mis à jour le 16 décembre 2026
 
-Limitation v1	Raison
-Pas de tableaux 2D constants	Complexité inutile
-Pas d'initialisation directe des variables	Évite les cas ambigus
-Pas de comparaison chaînée (a < b < c)	Pas nécessaire
-Pas d'affectation chaînée (a ← b ← c)	Pas nécessaire
-Une instruction par ligne	Simplicité
+Une limitation écrite n'est pas un défaut. C'est une décision. Et c'est ce qui distingue
+un langage pensé d'un langage bricolé.
 
-Une limitation écrite n'est pas un défaut. C'est une décision. Et c'est ce qui distingue un langage pensé d'un langage bricolé.
-pas de pas negatif
+## Langage
+
+Limitation                                               Raison
+-------------------------------------------------------  --------------------------------
+Pas de tableaux 2D constants                             Complexité inutile
+Un tableau constant a au moins 2 éléments                Une constante simple suffit sinon
+Un tableau 1D a des dimensions > 1                       Une variable simple suffit sinon
+Pas d'initialisation directe des variables               Évite les cas ambigus
+Pas de comparaison chaînée (a < b < c)                   Pas nécessaire
+Pas d'affectation chaînée (a ← b ← c)                    Pas nécessaire
+Une instruction par ligne                                Simplicité
+Pas de concaténation de chaînes (pas d'opérateur +)      Ecrire(a, b) suffit
+Pas de ; en fin de ligne (pour l'instant)                Reste à faire (voir contexte.txt)
+Tableaux : 2 dimensions maximum                          Limite de la v0
+Paramètres tableaux : 1 dimension                        Limite de la v0
+Pas de goto, pas de class                                Hors du pseudo-code de référence
+Le point est interdit dans un nom de donnée              Réservé aux noms de module (os.path)
+Le Sinon de Cas est obligatoire                          Tout cas doit être traité
+Le pas de Pour est obligatoire                           Tout est explicite
+
+Retiré de la liste : « pas de pas négatif ». Le pas négatif est PERMIS (Pour i ← 3 a 1 pas -1),
+seul le pas nul est interdit.
+
+## Moteurs externes (v0.1.0)
+
+Limitation                                               Raison
+-------------------------------------------------------  --------------------------------
+Pas d'appel qualifié module.nom()                        Après inclure, les noms s'écrivent nus
+Pas de types dans une ligne de moteur                    Le moteur n'est pas contrôlé, seule
+                                                         l'entrée dans EVANA l'est
+Un moteur ne renvoie que entier, reel, booleen, chaine   None, nan, inf et objets sont refusés
+Collision de nom = erreur                                Rien ne doit en cacher un autre
+Nom de moteur jamais utilisé = erreur                    Règle Go : rien d'inutile
+racine et sqrt restent natifs                            Compatibilité avec le pseudo-code de référence
+Un nom Python mot réservé (mod) exige un alias           Éviter toute ambiguïté avec le langage
+Pas de moteur avec l'option sans_moteur                  Exécuter sans risque un programme étranger
+Pas d'objet, de classe ni de fonction de rappel          EVANA ne manipule que 4 types de valeurs
+(donc pas de pygame, pas de tkinter direct,
+pas de jeu en temps réel)
+
+Conséquence : seules les bibliothèques dont les fonctions s'appellent avec des nombres,
+des booléens et du texte sont utilisables telles quelles (math, random, turtle, os…).

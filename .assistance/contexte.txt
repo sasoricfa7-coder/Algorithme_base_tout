@@ -1,6 +1,6 @@
 ================================================================================
 CONTEXTE COMPLET DU PROJET EVANA - LANGAGE ALGORITHMIQUE PÉDAGOGIQUE
-Mis à jour le 4 décembre 2026
+Mis à jour le 16 décembre 2026
 ================================================================================
 
 ## 🎯 OBJECTIF GLOBAL
@@ -9,20 +9,29 @@ Développer EVANA, un interpréteur Python pour le pseudo-code algorithmique
 français enseigné par le professeur Hassan El Bahi.
 
 Cible : les écoles qui enseignent l'algorithmique en français.
-Version actuelle : v0.0.0-PreAlpha (preuve de concept), prête à publier.
-Objectif de la v0.0.0 : exécuter TOUT le pseudo-code de Hassan El Bahi
-avant d'ajouter quoi que ce soit d'autre. Le numéro 0.0.0 est voulu :
-tout s'exécute, rien de nouveau n'existe encore.
 
-Règle d'or : ne PAS ajouter de fonctionnalités qui ne sont pas dans le
-pseudo-code de référence. Reprogrammer fidèlement, pas inventer.
+Versions :
+- v0.0.0-PreAlpha : PUBLIÉE (preuve de concept). Elle exécute TOUT le pseudo-code
+  de Hassan El Bahi, sans rien y ajouter. Le numéro 0.0.0 est voulu : tout
+  s'exécute, rien de nouveau n'existe encore.
+  Le tag v0.0.0-PreAlpha pointe l'état exact publié (commit a527313 sur GitHub,
+  changement Pijul « Ajout des entêtes » du 4 décembre 2026). Un canal Pijul local
+  `pre-alpha` conserve cet état.
+- v0.1.0 : EN PRÉPARATION. Première version qui AJOUTE au pseudo-code de référence :
+  les moteurs externes (appeler Python depuis un algorithme) et l'option sans_moteur.
+
+Règle d'or de la v0.0.0 (toujours vraie pour le cœur du langage) : ne PAS ajouter
+de fonctionnalités qui ne sont pas dans le pseudo-code de référence. Reprogrammer
+fidèlement, pas inventer. Les extensions (moteurs, etc.) sont des ajouts séparés,
+jamais une modification du pseudo-code de référence.
 
 Règle critique : compatibilité à 100% avec Hassan El Bahi, même quand sa
 syntaxe n'est pas standard. Un étudiant qui suit son cours doit pouvoir
 écrire EXACTEMENT ce que le prof écrit, et que ça marche.
-Exemple : le séparateur décimal est le point (2.3), pas la virgule.
+Exemples : le séparateur décimal est le point (2.3), pas la virgule ;
+racine et sqrt sont NATIFS (ils le sont dans le pseudo-code du prof).
 
-Idées pour après la v0.0.0 : voir .assistance/futur.txt et v2.txt.
+Idées pour la suite : voir .assistance/futur.txt et v2.txt.
 Limites volontaires : voir .assistance/limitte_volontaire.txt.
 
 ## 🏗️ ARCHITECTURE ET GESTION DE VERSIONS
@@ -32,13 +41,15 @@ Le projet est à ~/mon_langage_propre.
 Gestion de versions :
 - Outil local : PIJUL (pas Git). Commandes : pijul add, pijul record,
   pijul push, pijul pull, pijul diff, pijul status.
+  Ne jamais mettre `set -e` dans un script lancé dans le terminal interactif :
+  il ferme la fenêtre. Utiliser `bash <<'EOF' ... EOF`.
 - Remote Nest : sasoricfa7-coder@nest.pijul.com:sasoricfa7-coder/EVANA
 - Source de vérité : NEST (nest.pijul.com).
 - Miroir : GITHUB (sasoricfa7-coder/Algorithme_base_tout), mis à jour
   toutes les 2 heures par le workflow .github/workflows/sync-nest.yml
-  (commits "Sync depuis Nest"). Le workflow écrase le contenu de GitHub
-  avec celui de Nest, SAUF le dossier .github/ qui reste intact.
-  Conséquence : les workflows se modifient sur GitHub, jamais sur Nest.
+  (commits "Sync depuis Nest", avec la ligne "Change Pijul : <hash>"). Le workflow
+  écrase le contenu de GitHub avec celui de Nest, SAUF le dossier .github/ qui reste
+  intact. Conséquence : les workflows se modifient sur GitHub, jamais sur Nest.
 - Le fichier .ignore (racine) liste ce que Pijul ne suit pas : target et
   payload de l'installateur, __pycache__, *.pyc, A_IGNORER/, etc.
   Pijul ne lit PAS les fichiers .gitignore.
@@ -54,21 +65,23 @@ Si un jour des contributeurs arrivent (vision future) :
 - Chaque contributeur utilisera l'outil qu'il veut.
 MAIS ce n'est PAS pour maintenant.
 
-Arborescence (état au 4 décembre 2026) :
+Arborescence (état au 16 décembre 2026) :
 ~/mon_langage_propre/
 ├── EVANA/                         (le langage)
 │   ├── AVANT_TOUS/                (ligne de commande : evana ...)
-│   │   ├── avant_lexer.py         (commandes test/aide/version, charge le code)
+│   │   ├── avant_lexer.py         (commandes test/aide/version, options ast/token/sans_moteur, charge le code)
 │   │   └── langage.json           (mots-clés, opérateurs, normalisation)
-│   ├── LEXER/                     (aide_lexer.py, lexer.py)
-│   ├── PARSEUR/                   (9 fichiers, voir plus bas)
-│   ├── SEMANTIQUE/                (analyseur_semantique.py, symbole.py, tables.py)
-│   ├── INTERPRETEUR/              (interpreteur.py)
-│   ├── TYPES_CREER/               (types partagés : Token, nœuds de l'AST, couleurs)
+│   ├── LEXER/                     (lexer, lexer_base, lexer_alpha_numerique, lexer_symboles, lexer_texte, lexer_commentaires)
+│   ├── PARSEUR/                   (8 fichiers, voir plus bas)
+│   ├── SEMANTIQUE/                (analyseur_semantique, semantique_base/controle/expressions/instructions/structure, symbole, tables)
+│   ├── INTERPRETEUR/              (interpreteur, interpreteur_base/affectations/appels/controle/declarations/expressions/io/tableaux)
+│   ├── MOTEURS/                   (moteur_base.py = interface, moteur_python.py)
+│   ├── TYPES_CREER/               (types partagés : Token, nœuds de l'AST, couleurs, config globale)
 │   ├── UTILS/                     (erreur, environnement, afficher_ast, arrêt, utils)
 │   └── main.py                    (orchestrateur)
 ├── SYNTAXE/grammaire.md           (syntaxe du langage, vérifiée contre l'interpréteur)
-├── .TEST/                         (exercices .algo classés par thème)
+├── .TEST/                         (exercices .algo par thème, MOTEUR/PYTHON = tests de moteurs + ATTENDU.txt,
+│                                   JEU/ = programmes d'exemple code_secret.algo et signature.algo)
 ├── lance_test.py                  (banc d'essai, voir section TESTS)
 ├── helloWorld.algo                (exemple)
 ├── INSTALLATEUR/                  (installateur Rust multi-plateforme)
@@ -76,49 +89,60 @@ Arborescence (état au 4 décembre 2026) :
 ├── README.md
 ├── LICENSE                        (AGPL v3+)
 ├── .assistance/                   (notes de travail : ce fichier, futur, v2, limites)
-├── .TRADUCTEUR_ERREUR/            (outil hors ligne anglais -> français, Argos)
+├── .TRADUCTEUR_ERREUR/            (outil hors ligne anglais -> français, Argos ; idée : traduire les erreurs de moteur)
 ├── .github/workflows/             (sync-nest.yml, installateur.yml)
 └── .ignore
 
-Commande d'utilisation : evana mon_fichier.algo
-  evana version (ou -v)   affiche la version
-  evana test              lance le banc d'essai depuis n'importe quel dossier
-  evana aide (ou -h)      liste les commandes
+Commandes :
+  evana mon_fichier.algo            lance le programme
+  evana mon_fichier.algo ast        affiche l'AST sans exécuter
+  evana mon_fichier.algo token      affiche les jetons sans exécuter
+  evana mon_fichier.algo sans_moteur  refuse toute ligne de moteur (avant tout import)
+  evana version                     affiche la version
+  evana test [-f|-n|-d]             banc d'essai (facile par défaut) depuis n'importe quel dossier
+  evana aide                        liste les commandes
+Les anciens raccourcis (-v, -h, -t, --help, -ast) n'existent plus. Les options peuvent
+se placer avant ou après le fichier (sans_moteur est retiré des arguments avant tout).
 Les arguments de la ligne de commande sont gérés dans AVANT_TOUS
-(avant_lexer.py), pas dans main.py.
+(avant_lexer.py), pas dans main.py. L'option sans_moteur passe par un drapeau global
+(TYPES_CREER/__config.py : SANS_MOTEURS), lu par le parseur. Toujours importer le MODULE
+(`from TYPES_CREER import __config as config_globale`) et lire l'attribut au moment
+voulu : `from ... import SANS_MOTEURS` copierait la valeur et resterait à False.
 
 PARSEUR (une seule classe Parseur assemblée par héritage multiple) :
   methode_base.py        curseur, vérifier, consommer, erreur
-  parse_structure.py     algorithme, fonction, procédure, paramètres
+  parse_structure.py     algorithme, lignes de moteur, fonction, procédure, paramètres
   parse_declarations.py  variables, constantes, tableaux
   parse_instructions.py  affectation, écrire, lire, appels
   parse_controle.py      si, cas, pour, tant que, répéter
   parse_logique.py       ou, et, non, comparaison
   parse_arithmetique.py  + - * / div mod ^, unaire, primaire
-  parseur.py             assemble le tout (84 lignes)
+  parseur.py             assemble le tout
 Règle de taille voulue par SASORI : pas plus de 200 lignes par fichier et
-pas trop de fichiers (3 à 5 par couche, regroupés par thème).
-Restent à découper dans cet esprit : analyseur_semantique.py (683 lignes)
-et interpreteur.py (448 lignes). Méthode : un regroupement à la fois,
-`evana test` avant et après.
+pas trop de fichiers (3 à 5 par couche, regroupés par thème). L'analyseur
+sémantique et l'interpréteur ont été découpés dans cet esprit (6 et 9 fichiers).
+Le code Python d'EVANA : environ 3 300 lignes de code réel (4 900 avec commentaires).
 
 ## 🔄 LE PIPELINE
 
 1. AVANT_TOUS  : lit la ligne de commande, charge le code source et
                  langage.json, construit la table de normalisation.
-                 Retourne (code_source, fichier_json).
+                 Retourne (code_source, fichier_json, afficher_ast, voir_token).
                  Affiche "=== nom_fichier ===" au début.
 2. LEXER       : Lexer(le_json, code_source, _commentaire).token
                  → tokenisation via __post_init__, retourne list[Token].
-                 Token = TypedDict {ligne, type, valeur}.
+                 Token = TypedDict {ligne, type, valeur, valeur_original}.
+                 `valeur` est normalisée (sans accents, minuscules) ;
+                 `valeur_original` garde le texte exact (nécessaire pour les noms de moteur).
 3. PARSEUR     : Parseur(token).ast
                  → analyse dans __init__, retourne Algorithme via .ast.
 4. SEMANTIQUE  : AnalyseurSemantique(ast)
                  → analyse dans __post_init__ (lève des erreurs ou passe).
+                 C'est ici que les moteurs sont vérifiés (module, nom, collisions) et importés.
 5. INTERPRETEUR: Interpreteur(AST=ast)
                  → exécution dans __init__ (effets de bord).
 
-main.py enchaîne ces cinq étapes.
+main.py enchaîne ces étapes (et s'arrête après les jetons ou l'AST si demandé).
 
 ## ✅ CE QUI MARCHE DÉJÀ (testé et validé)
 
@@ -126,9 +150,11 @@ main.py enchaîne ces cinq étapes.
   lance_test.py, sans plantage Python).
 - Syntaxe complète : algorithme, variables, constantes, tableaux 1D/2D,
   fonctions, procédures, si/alors/sinon, cas/vaut/sinon, pour (pas
-  obligatoire), tant que, répéter/jusqu'a, ecrire, lire, retourne.
+  obligatoire, négatif permis), tant que, répéter/jusqu'a, ecrire, lire, retourne.
 - Accents et casse ignorés (sans_accents, unicodedata NFD).
-- Commentaires en bloc : % ... %
+- Commentaires : bloc % ... % (avec \% pour un % littéral) et ligne # ...
+- Interpolation "$nom", "${expr}", échappements \n \t \\ \" \$ \%, fin("...").
+- Fonctions intégrées : racine, sqrt, entier, reel, chaine.
 - Portées (variables locales aux fonctions, globales).
 - Tableaux 1D et 2D en paramètres et en retour de fonction.
 - Copie profonde des tableaux à l'entrée des fonctions.
@@ -141,26 +167,30 @@ main.py enchaîne ces cinq étapes.
 - Pas d'opérateur de concaténation de chaînes.
 - Priorités : ^ (droite), moins unaire, * / div mod, + -, comparaisons
   (non chaînées), non, et, ou. Exemples : -2^2 = -4 ; 2^3^2 = 512.
+- div et mod : troncature vers zéro (-5 div 2 = -2 ; -5 mod 3 = -2 ; 5 mod -3 = 2).
 - Synonymes de chaine (chaines de caractère, etc.) normalisés.
 - Compatibilité Hassan El Bahi : "a" (chaîne de 1) affecté à un caractere
   est accepté (règle contextuelle dans le sémantique, pas dans le lexer).
-- Affichage des réels : pas de notation scientifique, pas de bruit
-  flottant, pas de nan/inf, pas de -0.0.
+- Affichage : entiers groupés par milliers avec _ (1_000_000) ; réels à 12 chiffres
+  significatifs, jamais de notation scientifique, de bruit flottant, de nan/inf ni de -0.0.
 - Saisie (Lire) : valeurs hors norme refusées proprement.
+- Moteurs externes (Python) : voir la section MOTEURS EXTERNES.
 - Installateur Linux testé (fenêtre, terminal, mise à jour, désinstallation).
   Installateurs Windows et macOS : compilés par GitHub Actions, PAS encore
   testés sur machine réelle.
 
 ## 🚨 CONTRAINTES ET RÈGLES DU PROJET
 
-1. Le langage est INSENSIBLE à la casse. Sauf "a" traité spécialement :
+1. Le langage est INSENSIBLE à la casse (sauf les noms de moteur, voir plus bas).
+   Cas particulier du mot "a" :
    - "a" dans "pour i ← 0 a 3 pas 1" = mot de liaison
    - "a" hors contexte = identifiant valide
    Le lexer ne traite PAS "a" comme mot-clé. C'est parse_pour (dans
    parse_controle.py) qui gère "a" contextuellement.
 
 2. Unicité par portée : les variables peuvent avoir le même nom dans
-   différentes fonctions. Seul le nom de l'algorithme est globalement unique.
+   différentes fonctions. Le nom de l'algorithme est globalement unique :
+   aucune donnée globale, fonction ou procédure ne peut le porter.
 
 3. Règles imposées par le créateur (SASORI) :
    - Un bloc "variable" doit contenir au moins une déclaration
@@ -172,13 +202,13 @@ main.py enchaîne ces cinq étapes.
    - Pas de mélange tableaux 1D et 2D sur la même ligne de déclaration.
    - Pas de mélange tableaux et variables sur la même ligne.
    - Donnée déclarée mais inutilisée : le programme ne s'exécute pas
-     (idée inspirée de Go, étendue aux fonctions et procédures).
-   - Le pas de "pour" est obligatoire, entier positif (pas de pas négatif).
+     (idée inspirée de Go, étendue aux fonctions, procédures et noms de moteur).
+   - Le pas de "pour" est obligatoire, entier non nul (le pas négatif est PERMIS).
    - Le "sinon" de "cas" est obligatoire.
+   - Le point est interdit dans un nom de donnée (réservé aux noms de module).
 
-4. Les commentaires sont UNIQUEMENT des blocs % ... %. Pas de
-   commentaire de fin de ligne. Un % dans un commentaire (comme "8%")
-   termine le commentaire : limite documentée.
+4. Commentaires : blocs % ... % (un % littéral dans un bloc s'écrit \%) et
+   commentaires de ligne # ... (aussi en fin de ligne d'instruction).
 
 5. Tableaux limités à 2 dimensions maximum (en déclaration).
    Paramètres tableaux limités à 1D.
@@ -190,46 +220,97 @@ main.py enchaîne ces cinq étapes.
    même non standard :
    - `a <-- "a"` : chaîne de 1 caractère affectée à un `caractere`.
    - Le lexer NE transforme PAS "a" (guillemets doubles) en CARACTERE.
-   - `;` en fin de ligne : à ignorer. PAS ENCORE FAIT.
-   - Division : div et mod suivent la convention choisie par SASORI
-     (arrondi vers le bas). La convention exacte de Hassan El Bahi
-     est à confirmer.
+   - `;` en fin de ligne : à ignorer. PAS ENCORE FAIT (erreur « Terme non pris en charge »).
+   - Division : div et mod tronquent vers zéro (convention choisie par SASORI).
+     La convention exacte de Hassan El Bahi est à confirmer.
+
+## 🔌 MOTEURS EXTERNES (v0.1.0, en cours)
+
+Syntaxe : `Python: inclure <module>` ou `Python: depuis <module> inclure <nom> [alias <n>], ...`
+placées juste après `Algorithme`. Aucun type dans la ligne. L'appel qualifié module.nom()
+n'existe pas : après `inclure math`, on écrit cos(0).
+
+Décisions (de Sasori) :
+- Les erreurs du moteur s'affichent brutes, avec la ligne, sans Traceback.
+- On ne contrôle une valeur que lorsqu'elle ENTRE dans EVANA : entier, reel, booleen, chaine ;
+  None/nan/inf/objet refusés. Un appel de moteur comme instruction peut renvoyer n'importe quoi.
+- Collision de nom = erreur. Règle Go : un nom (ou un module entier) jamais utilisé est une erreur.
+- `racine` et `sqrt` restent NATIFS (compatibilité avec le pseudo-code de Hassan El Bahi) :
+  `depuis math inclure sqrt` = erreur « déjà natif » ; `sqrt alias rac` permis ; alias `racine` refusé.
+- Les noms de moteur respectent la casse ; un nom ambigu (calendar/Calendar) n'est une erreur
+  que s'il est utilisé.
+- `sans_moteur` bloque toute ligne de moteur dans le parseur, avant tout import (un import
+  peut avoir des effets : `Python: inclure this` afficherait le Zen de Python).
+- Les modules avec un point (os.path) sont permis ; un nom Python mot réservé d'EVANA (mod)
+  demande un alias.
+- Convention : côté EVANA on travaille sur le nom normalisé (sans accents, minuscules) ;
+  côté Python on utilise les originaux (nom_externe, module_original, moteur_original).
+- Le type des résultats de moteur est "inconnu" dans l'analyseur sémantique. Il est accepté
+  dans les opérateurs et l'affectation ; les opérandes sont contrôlés à l'exécution.
+
+Sécurité : un moteur exécute du vrai code Python (os.system lance n'importe quelle commande).
+Pour un programme dont on n'est pas l'auteur : sans_moteur.
+
+Fichiers : MOTEURS/moteur_base.py (interface : existe, module_existe, charger, noms_publics,
+noms_resolus, vers_moteur, depuis_moteur, erreur), MOTEURS/moteur_python.py.
+
+À TRANCHER : accepter le type `inconnu` partout (arguments de fonction, retourne, conditions,
+indices de tableau, bornes de pour, et/ou/non) avec contrôle du vrai type à l'exécution.
+Aujourd'hui ces endroits refusent `inconnu` : une fonction de moteur qui renvoie un booléen
+(isleap, isnan) est inutilisable dans un `si`.
+
+Vision lointaine : un backend EVANA → Nelua → C ; cibles GraalVM (Sulong, interopérabilité
+Python sans pont) ou GCC/Clang natif (petit exécutable, sans moteurs sauf si CPython est embarqué).
+Le futur backend aura besoin de types connus : le contrôle à l'entrée des valeurs de moteur s'y prête.
 
 ## 🧪 TESTS
 
 - `evana test` (ou python3 lance_test.py) lance le banc d'essai depuis
-  n'importe quel dossier. Durée complète : environ 4 minutes.
+  n'importe quel dossier. Trois modes :
+    -f facile (défaut) : les 68 exercices nominaux + phase moteurs + phase sans_moteur (~5 s)
+    -n normal          : entrées bizarres + métier + moteurs + casse_moteurs + sans_moteur
+    -d difficile       : tout, avec mutations, limites, sécurité, aléatoire (~5 min)
+  Une phase seule : python3 lance_test.py --phase moteurs | casse_moteurs | sans_moteur
 - Pour chaque exercice de .TEST : environ 160 scénarios (60+ valeurs
   bizarres, 8 séquences aléatoires reproductibles, un seul Lire piégé,
   fin de fichier), avec vérification d'invariants (pas de nan/inf, pas de
   -0.0, pas de notation scientifique, pas de fuite d'erreur Python,
   pas de bruit flottant, déterminisme).
+- Phase moteurs : tous les .algo de .TEST/MOTEUR (sous-dossiers compris), comparés à
+  ATTENDU.txt du même dossier (ligne « nom : début de la sortie attendue »).
+- Phase casse_moteurs : 95 cas piégés écrits dans lance_test.py (syntaxe cassée, collisions,
+  valeurs interdites, exit(), opérateurs, caractères étranges). Attendu ERREUR / ANY / texte.
+- Phase sans_moteur : 8 cas (option avant ou après le fichier, import sans effet, etc.).
 - Classes de résultats : CRASH_PYTHON, TIMEOUT, SUSPECT,
   ERREUR_SUR_NOMINAL, MAUVAIS_RESULTAT (si une référence existe),
-  LENT_(info) = information, pas un défaut.
+  CRASH_PYTHON_MOTEUR, MOTEUR_NON_RESPECTE, LENT_(info) = information, pas un défaut.
 - Références optionnelles : .TEST/refs/exoN.py (fonction ref(entrees)),
   entrées fixes optionnelles : exoN.in.
-- Dernier bilan : 68 exercices testés, 28 en LENT_(info), aucun plantage.
+- Les jeux de .TEST/JEU ne sont pas lancés par le banc d'essai (entrées interactives,
+  fenêtre graphique pour signature.algo).
 
 ## 🐛 BUGS CONNUS / À VÉRIFIER
 
 - Le `;` en fin de ligne n'est pas encore géré. Correction à faire :
   dans LEXER/lexer.py, traiter ";" comme un espace.
-- Le cas `1/I` avec `I` entier et `S` réel affichait un nombre bizarre
-  (ex : 111111111111111111). Le formatage des réels a été corrigé depuis ;
-  à re-vérifier.
-- Propagation de "ligne" : Environnement.obtenir et Environnement.modifier
-  doivent recevoir "ligne" partout. Vérifié dans la plupart des cas.
+- Le type `inconnu` est refusé à plusieurs endroits (voir MOTEURS EXTERNES, « À TRANCHER »).
+- Les conditions de l'interpréteur (si, tant que, repeter) utilisent la valeur Python telle
+  quelle : sans contrôle de type à l'exécution, une valeur de moteur non booléenne passerait.
+  À traiter avec la décision sur `inconnu`.
 - Dans visiter_fonctions et visiter_procedures, les appels à
   self.tables.rechercher(param.nom) ne passent pas param.ligne. Mineur.
 - Message d'erreur des déclarations inutilisées : double espace après
   "La variable" et accord "déclaré" (à écrire "déclarée" pour une variable).
-  Cosmétique, à corriger après la v0.0.0.
+  Cosmétique.
 - Une erreur de parseur sur `Si x <--5` pourrait être plus claire
   (message actuel peu explicite). Cosmétique.
+- Le message « pas : c'est ce qui était attendu » (Pour sans pas) est peu clair. Cosmétique.
+- La saisie d'un texte pour un entier arrête le programme avec une erreur EVANA
+  (comportement voulu, pas de relance).
 
-## 📋 ROADMAP v0.0.0 (état au 4 décembre 2026)
+## 📋 ROADMAPS
 
+v0.0.0-PreAlpha (PUBLIÉE)
 1.  ✅ Architecture modulaire
 2.  ✅ En-têtes AGPL v3+
 3.  ✅ Architecture POO du Lexer
@@ -239,16 +320,27 @@ main.py enchaîne ces cinq étapes.
 7.  ✅ Compatibilité Hassan El Bahi sur les caractères
 8.  ✅ Lancer tous les exercices (68, sans plantage Python)
 9.  ✅ Banc d'essai avec scénarios hostiles et `evana test`
-10. ✅ Parseur subdivisé (9 fichiers, tous sous 200 lignes)
+10. ✅ Parseur subdivisé (8 fichiers, tous sous 200 lignes)
 11. ✅ README.md
 12. ✅ Syntaxe documentée (SYNTAXE/grammaire.md)
 13. ✅ Installateur multi-plateforme (Rust) + workflow GitHub Actions
-14. ⏳ Gérer le `;` en fin de ligne (peut attendre la v0.0.1)
-15. ⏳ Découper analyseur_semantique.py et interpreteur.py (après la v0.0.0)
-16. ⏳ Icône du cheval sur le .exe Windows et l'app macOS
-17. ⏳ Publier v0.0.0-PreAlpha : GitHub > Releases > nouvelle version, tag
-     v0.0.0-PreAlpha (le workflow construit et attache les installateurs)
+14. ✅ Découpage de l'analyseur sémantique et de l'interpréteur
+15. ✅ Publication v0.0.0-PreAlpha
+16. ⏳ Gérer le `;` en fin de ligne
+17. ⏳ Icône du cheval sur le .exe Windows et l'app macOS
 18. ⏳ Tester les installateurs sur Windows et macOS réels
+19. ⏳ Patch installateur : glibc (zigbuild), cible macOS 11.0, crt-static
+
+v0.1.0 (EN COURS)
+1.  ✅ Moteurs externes (Python) : syntaxe, collisions, règle Go, alias, ambiguïtés, erreurs brutes
+2.  ✅ Contrôle des opérandes à l'exécution pour les valeurs de moteur
+3.  ✅ Option sans_moteur
+4.  ✅ Tests : .TEST/MOTEUR, phases moteurs / casse_moteurs / sans_moteur
+5.  ✅ Documentation à jour (README, grammaire, ce fichier)
+6.  ⏳ Décision et correction pour le type `inconnu` partout
+7.  ⏳ Changer les numéros de version (avant_lexer.py, Cargo.toml, README, grammaire, ce fichier)
+8.  ⏳ Publier la v0.1.0 (tag, le workflow fabrique les installateurs)
+Après : chaînes natives (taille, caractère n°i), puis backend (Nelua → C).
 
 ## 🧪 PHILOSOPHIE DE DÉBOGAGE
 
@@ -260,10 +352,13 @@ main.py enchaîne ces cinq étapes.
 
 - Un exo produit un résultat faux sans erreur :
   bug sémantique ou d'interprétation. Isoler le cas minimal, vérifier
-  avec afficher_ast.py.
+  avec `evana fichier.algo ast`.
 
 - Ne PAS corriger un bug avant d'avoir la liste complète : noter, puis
   prioriser.
+
+- Toute expérimentation se fait sur une COPIE du dépôt ; ne jamais committer ni modifier
+  le dépôt depuis un outil externe.
 
 ## 💡 PERFORMANCE (contexte)
 
@@ -280,7 +375,8 @@ Compromis acceptable pour un usage pédagogique.
 - Un seul code Rust, un exécutable par système (Linux, Windows,
   macOS Intel et Apple Silicon). Aucun BSD.
 - Embarque Python (python-build-standalone 3.12.7) + EVANA : installation
-  100% hors ligne, sans droits administrateur.
+  100% hors ligne, sans droits administrateur. Python étant inclus, les moteurs
+  externes fonctionnent après installation.
 - Interface graphique (eframe/egui, palette du logo) + mode terminal :
   --cli --yes --dir --no-path --no-tests --force --uninstall --help.
 - Détecte "déjà à jour" (empreinte du contenu) : ne réinstalle pas.
@@ -294,21 +390,22 @@ Compromis acceptable pour un usage pédagogique.
   publiant une version (tag v...). Le fichier installateur.yml vit sur
   GitHub (.github/workflows), pas sur Nest.
 - Les exécutables ne sont pas signés (avertissement SmartScreen/Gatekeeper).
+- Le signature.algo de .TEST/JEU demande tkinter (module turtle) : à vérifier dans le Python
+  embarqué avant de promettre ce jeu aux utilisateurs de l'installateur.
 
 ## 📄 LICENCE
 
 AGPL v3+ (GNU Affero General Public License version 3 ou ultérieure).
 Copyright (C) 2026 SASORI.
-Fichier LICENSE à la racine.
+Fichier LICENSE à la racine. En-tête SPDX à ajouter dans les fichiers (à faire).
 
 ## 🎯 CE QUE JE VEUX FAIRE MAINTENANT
 
 [Décrire ici la tâche du moment]
 
 Exemples :
-- Publier la v0.0.0-PreAlpha
+- Décider du type `inconnu` partout, puis publier la v0.1.0
 - Gérer le `;` en fin de ligne
-- Découper analyseur_semantique.py puis interpreteur.py
 - Tester l'installateur sur Windows et macOS
 
 ## 🧠 NOTES POUR L'IA QUI LIT CE FICHIER
@@ -316,38 +413,7 @@ Exemples :
 Tu es un assistant technique qui aide SASORI à développer EVANA.
 Répartition des rôles : SASORI écrit lui-même la logique du langage ;
 toi tu guides, tu corriges et tu prends en charge les couches désignées
-(interfaces, installateur, documentation).
-
-Ton rôle :
-1. Fournir du code Python propre, sans régression.
-2. Respecter l'architecture modulaire existante (fichiers de 200 lignes
-   maximum, regroupés par thème).
-3. Ne pas inventer de fonctionnalités hors du pseudo-code de référence.
-4. Proposer des corrections ciblées (pas de refactor global sans demande).
-5. Vérifier la propagation du paramètre "ligne" dans toute erreur.
-6. Répondre en français, ton direct et technique, messages courts :
-   SASORI est sur un forfait gratuit, son quota est limité.
-7. Donner le code complet dans des blocs copiables, en un seul message.
-8. Pour les tests, proposer des cas concrets à copier dans test.algo puis
-   lancer avec "evana test.algo", et vérifier avec `evana test`.
-9. Priorité absolue : compatibilité à 100% avec Hassan El Bahi.
-
-Quand SASORI envoie un fichier de code, tu peux lui dire :
-- "Ce fichier est bon, rien à changer."
-- "Il y a un bug à la ligne X, voici la correction."
-- "Ce fichier est incomplet, il manque la méthode Y."
-
-Ne sois pas condescendant, ne refais pas tout, corrige uniquement
-ce qui est cassé.
-
-Contexte multi-outils :
-- SASORI utilise Pijul en local (pas Git) pour le développement quotidien.
-- Le remote Pijul est Nest (nest.pijul.com).
-- GitHub est un miroir mis à jour toutes les 2h.
-- Ne PAS proposer de commandes git pour le travail quotidien.
-- Pour voir le dépôt complet, consulter le miroir GitHub (lecture seule,
-  l'IA ne modifie ni ne publie le dépôt).
-
-================================================================================
-FIN DU CONTEXTE
-================================================================================
+(interfaces, installateur, documentation). Les fiches se livrent en .md avec badges,
+emoji et tableaux ; le code se donne en blocs complets (jamais en fragments
+avec numéros de ligne, qui bougent quand il édite). Vérifie sur une copie avant
+d'affirmer, et sois économe : le quota est limité (éviter de relancer les phases lentes).

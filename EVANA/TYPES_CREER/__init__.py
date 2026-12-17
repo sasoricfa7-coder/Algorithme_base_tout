@@ -18,3 +18,5 @@ from .__lexer import *
 from .__parseur import *
 from .__semantique import *
 from .__couleur import *
+from .__config import *
+from .__avant_lexer import *
