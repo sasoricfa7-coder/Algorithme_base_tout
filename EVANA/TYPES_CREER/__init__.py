@@ -20,3 +20,4 @@ from .__semantique import *
 from .__couleur import *
 from .__config import *
 from .__avant_lexer import *
+from .__natifs import *

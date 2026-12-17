@@ -21,6 +21,23 @@ from SEMANTIQUE.symbole import Symbole
 
 class semantique_expressions:
 
+    def verifier_appel_bibliotheque(self, expr) -> None:
+        from TYPES_CREER.__natifs import BIBLIOTHEQUE, ErreurNative
+        nat = BIBLIOTHEQUE[expr.nom]
+        if len(expr.arguments) != len(nat.arguments):
+            raise ErreurNative(
+                f"{expr.nom} attend {len(nat.arguments)} mais en a reçu {len(expr.arguments)}",
+            )
+        types_recus = [self.obtenir_type_expression(arg, est_condition=False) for arg in expr.arguments]
+        types_attendu = [self.obtenir_type_expression(arg, est_condition=False) for arg in nat.arguments]
+
+        for position, (recu, attendu) in enumerate(zip(types_recus, types_attendu), start=1):
+            if recu != attendu:
+                raise ErreurNative(
+                    f"votre argument {position} est du mauvais type : attendu {attendu} mais recu {recu}"
+                )
+        return nat.retour
+
     def contient_identifiant(self, expr) -> bool:
         """Vérifie si une expression contient un identifiant (variable ou constante)."""
         if isinstance(expr, Identifiant):
@@ -95,6 +112,12 @@ class semantique_expressions:
                     self.tables.erreur(f"L'argument de 'racine' doit être numérique, pas '{type_arg}'.", expr.ligne)
 
                 return "reel"
+
+            if expr.nom in BIBLIOTHEQUE:    
+                if self.tables.est_declare(expr.nom):
+                    expr.natif = True
+                return
+                
 
             if expr.nom in Fonctions_Bases:
                 if len(expr.arguments) != 1:

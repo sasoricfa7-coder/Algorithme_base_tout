@@ -38,6 +38,7 @@ Fonctions_Bases: set[str, ...] = {
 }
 
 NATIFS: frozenset[str] = frozenset({"racine", "sqrt"})
+from TYPES_CREER.__natifs import BIBLIOTHEQUE, ErreurNative
 
 @dataclass
 class MoteurImport:
@@ -237,6 +238,7 @@ class AppelFonction:
     arguments: list[Expression]
     ligne: int = -1
     nom_original: str = ""
+    natif: bool = False
 
 @dataclass
 class Indexation:
