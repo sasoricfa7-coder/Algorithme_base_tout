@@ -12,6 +12,14 @@ class Native:
     fonction: Callable[..., Any]      # la fonction Python
 
 def _sous_chaine(s: str, debut: int, nb: int) -> str:
+    if debut > len(s):
+        raise ErreurNative(
+            f"Le debut du decoupage depasse la chaine entière : longueur={len(s)} : vous voulez commencer a {debut}"
+        )
+    if debut+nb > len(s):
+        raise ErreurNative(
+            "La longueur a extraire depasse la chaine entière: longueur={len(s)} : vous voulez commencer a {debut} et extraire {debut+nb} caractères"
+        )
     return s[debut:debut+nb]
     
 def _remplacer(s: str, ancien: str, nouveau: str) -> str:

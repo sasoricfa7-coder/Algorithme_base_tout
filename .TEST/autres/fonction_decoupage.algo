@@ -1,0 +1,28 @@
+algorithme t1
+variables
+	s, r: chaine
+	x: reel
+	b: booleen
+debut
+	s ← "  Bonjour le monde  "
+	r ← nettoyer(s)
+	Ecrire(longueur(r))
+	Ecrire(majuscule(r))
+	Ecrire(minuscule(r))
+	Ecrire(sous_chaine(r, 0, 7))
+	Ecrire(position(r, "monde"))
+	Ecrire(position(r, "zzz"))
+	Ecrire(remplacer(r, "monde", "EVANA"))
+	b ← commence_par(r, "Bon") et finit_par(r, "de") et contient(r, "le")
+	Ecrire(b)
+	Ecrire(abs(-5))
+	Ecrire(abs(-2.5))
+	Ecrire(arrondi(2.5))
+	Ecrire(arrondi(-2.5))
+	Ecrire(plancher(-2.1))
+	Ecrire(plafond(2.1))
+	Ecrire(min(3, 7))
+	Ecrire(max(3, 7.5))
+	x ← max(2, 5)
+	Ecrire(x)
+fin

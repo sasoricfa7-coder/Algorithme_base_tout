@@ -78,6 +78,19 @@ class Interpreteur_Expressions:
                 import math
                 return math.sqrt(valeur)
 
+            if un_cas.natif:
+                arguments = [
+                    self.evaluer_expression(arg)
+                    for arg in un_cas.arguments
+                ]
+                try:
+                    return BIBLIOTHEQUE[un_cas.nom].fonction(*arguments)
+                except ErreurNative as e:
+                    self.gestion_erreur(
+                        str(e),
+                        un_cas.ligne,
+                    )
+
             if un_cas.nom in Fonctions_Bases:
                 valeur = self.evaluer_expression(un_cas.arguments[0])
                 try:

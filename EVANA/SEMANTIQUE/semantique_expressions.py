@@ -22,21 +22,36 @@ from SEMANTIQUE.symbole import Symbole
 class semantique_expressions:
 
     def verifier_appel_bibliotheque(self, expr) -> None:
-        from TYPES_CREER.__natifs import BIBLIOTHEQUE, ErreurNative
         nat = BIBLIOTHEQUE[expr.nom]
         if len(expr.arguments) != len(nat.arguments):
-            raise ErreurNative(
-                f"{expr.nom} attend {len(nat.arguments)} mais en a reçu {len(expr.arguments)}",
+            self.tables.erreur(
+                message=f""" 
+La fonction '{expr.nom}' attend {len(nat.arguments)} argument(s), mais en reçoit {len(expr.arguments)} // Function '{expr.nom}' expects {len(nat.arguments)} argument(s), got {len(expr.arguments)} 🚫
+                """,
+                ligne=expr.ligne,
             )
         types_recus = [self.obtenir_type_expression(arg, est_condition=False) for arg in expr.arguments]
-        types_attendu = [self.obtenir_type_expression(arg, est_condition=False) for arg in nat.arguments]
 
-        for position, (recu, attendu) in enumerate(zip(types_recus, types_attendu), start=1):
-            if recu != attendu:
-                raise ErreurNative(
-                    f"votre argument {position} est du mauvais type : attendu {attendu} mais recu {recu}"
+        for position, (recu, attendu) in enumerate(zip(types_recus, nat.arguments), start=1):
+            ok: bool = False
+            if attendu == "numerique":
+                ok = True if recu in ("entier", "reel") else False
+            elif attendu == "chaine":
+                ok = True if recu in ("chaine", "caractere") else False
+            else:
+                ok = True if attendu == recu else False
+            if not ok:
+                self.tables.erreur(
+                    message=f"""
+Argument {position} : type '{attendu}' attendu, {recu} reçu // Argument {position} of 'NOM': expected '{attendu}', got {recu} 🚫
+                    """,
+                    ligne=expr.ligne,
                 )
-        return nat.retour
+        if nat.retour == "numerique":
+            retour: str = "reel" if "reel" in types_recus else "entier"
+        else:
+            retour: str = nat.retour
+        return retour
 
     def contient_identifiant(self, expr) -> bool:
         """Vérifie si une expression contient un identifiant (variable ou constante)."""
@@ -114,9 +129,9 @@ class semantique_expressions:
                 return "reel"
 
             if expr.nom in BIBLIOTHEQUE:    
-                if self.tables.est_declare(expr.nom):
+                if not self.tables.est_declare(expr.nom):
                     expr.natif = True
-                return
+                    return self.verifier_appel_bibliotheque(expr)
                 
 
             if expr.nom in Fonctions_Bases:

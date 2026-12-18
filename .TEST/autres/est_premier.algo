@@ -1,0 +1,11 @@
+Algorithme nombre_premier
+Variables
+    n, i : entier
+Debut
+    Lire(n)
+    Pour i <-- 2 à n pas 1 faire
+        Si (((2^i) - 2) mod i) = 0 Alors
+            Ecrire(i)
+        Fin si
+    Fin pour
+Fin
