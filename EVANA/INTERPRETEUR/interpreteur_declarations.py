@@ -18,15 +18,15 @@ from TYPES_CREER.__parseur import *
 
 class Interpreteur_Declarations:
 
-    def executer_declaration_constante(self, inst):
+    def executer_declaration_constante(self, inst)->None:
         self.tout_type[inst.nom] = inst.type
         self.env_courant.definir(inst.nom, self.evaluer_expression(inst.valeur))
 
-    def executer_declaration_variable(self, inst):
+    def executer_declaration_variable(self, inst)->None:
         self.tout_type[inst.nom] = inst.type
         self.env_courant.definir(inst.nom, self.aide_moi(inst.type))
 
-    def executer_declaration_tableau(self, inst):
+    def executer_declaration_tableau(self, inst)->None:
         self.tout_type[inst.nom] = f"tableau {inst.type}" if inst.type else "tableau"
         if inst.type is None:
             tableau = [self.evaluer_expression(el) for el in inst.valeurs_initiales]
@@ -46,3 +46,7 @@ class Interpreteur_Declarations:
             else:
                 self.gestion_erreur("Tableaux de plus de 2 dimensions non supportés", inst.ligne)
         self.env_courant.definir(inst.nom, tableau)
+
+    def executer_declaration_liste(self, inst)->None:
+        self.tout_type[inst.nom] = f"liste {inst.type}"
+        self.env_courant.definir(inst.nom, [])

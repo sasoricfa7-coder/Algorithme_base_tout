@@ -198,6 +198,18 @@ Argument {position} : type '{attendu}' attendu, {recu} reçu // Argument {positi
                         self.tables.erreur(f"Argument {position} de '{expr.nom}' : type '{attendu}' attendu, '{recu}' reçu // Argument {position} of '{expr.nom}': expected '{attendu}', got '{recu}' 🚫", expr.ligne)
                 return symbole.type
 
+            if symbole.nature == "liste":
+                if len(expr.arguments):
+                    self.tables.erreur(
+                        "Une liste ne supporte qu'un seul argument actuellement.",
+                        expr.ligne,
+                    )
+
+                for arg in expr.arguments:
+                    if self.obtenir_type_expression(arg, est_condition=False) != "entier":
+                        self.tables.erreur(f"L'indice d'une liste '{expr.nom}' doit être un entier.", expr.ligne)
+                return symbole.type
+
             self.tables.erreur(f"'{expr.nom}' n'est ni une fonction ni un tableau. Impossible d'utiliser des parenthèses. 🚫", expr.ligne)
 
         elif isinstance(expr, OperationBinaire):
@@ -210,6 +222,11 @@ Argument {position} : type '{attendu}' attendu, {recu} reçu // Argument {positi
             if expr.operateur in ("=", "<>", "<", ">", "<=", ">="):
                 if type_g.startswith("tableau") or type_d.startswith("tableau"):
                     self.tables.erreur("Un tableau ne peut pas être comparé directement : comparez ses éléments // An array cannot be compared directly 🚫", expr.ligne)
+                if type_g.startswith("liste") or type_d.startswith("liste"):
+                    self.tables.erreur(
+                        "Une liste ne peut pas être comparée directement : comparez ses éléments // A list cannot be compared directly 🚫",
+                        expr.ligne,
+                    )
                 memes_familles = (type_g in numeriques and type_d in numeriques) or (type_g in textes and type_d in textes) or type_g == type_d
                 if not memes_familles:
                     self.tables.erreur(f"Comparaison impossible entre '{type_g}' et '{type_d}' // Cannot compare '{type_g}' with '{type_d}' 🚫", expr.ligne)

@@ -49,10 +49,12 @@ class Interpreteur_IO:
             nom = cible.nom
             saisie = input()
 
-            # ✅ Extraire le type de base (pour les tableaux)
+            # ✅ Extraire le type de base (pour les tableaux & listes)
             type_cible = self.tout_type[nom]
             if type_cible.startswith("tableau "):
                 type_base = type_cible[len("tableau "):]
+            elif type_cible.startswith("liste "):
+                type_base = type_cible[len("liste "):]
             else:
                 type_base = type_cible
 
@@ -81,6 +83,9 @@ class Interpreteur_IO:
 
             if isinstance(cible, Identifiant):
                 self.env_courant.modifier(nom, saisie, inst.ligne)
+            elif "liste" in type_base:
+                notre_liste = self.env_courant.obtenir(nom, inst.ligne)
+                notre_liste.append(saisie)
             else:
                 tableau = self.env_courant.obtenir(nom, inst.ligne)
                 indices = [self.evaluer_expression(idx) for idx in cible.indices]

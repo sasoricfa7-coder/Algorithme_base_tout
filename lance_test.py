@@ -487,7 +487,8 @@ def tester_casse_moteurs():
 #           = "ERREUR"  → erreur propre (rc=1, message EVANA, pas de Traceback)
 #   Décisions : indices à partir de 0 ; arrondi : 0,5 s'éloigne de zéro
 #   (2.5 → 3, -2.5 → -3) ; remplacer accepte un motif vide mais refuse
-#   ancien = nouveau (remplacement inutile).
+#   ancien = nouveau (remplacement inutile). sous_chaine refuse 0 caractère
+#   (mentalité « Go » : on bloque ce qui est inutile).
 # ═══════════════════════════════════════════════════════════════════
 
 def _n(corps, variables=""):
@@ -518,7 +519,6 @@ CAS_NATIFS = [
     ("sous_chaine_debut", _n('Ecrire(sous_chaine("bonjour", 0, 3))'), ["bon"]),
     ("sous_chaine_fin", _n('Ecrire(sous_chaine("bonjour", 4, 3))'), ["our"]),
     ("sous_chaine_tout", _n('Ecrire(sous_chaine("bonjour", 0, 7))'), ["bonjour"]),
-    ("sous_chaine_vide_fin", _n('Ecrire("[${sous_chaine("bonjour", 7, 0)}]")'), ["[]"]),
     ("majuscule", _n('Ecrire(majuscule("evana"))'), ["EVANA"]),
     ("minuscule", _n('Ecrire(minuscule("EVANA"))'), ["evana"]),
     ("nettoyer", _n('Ecrire("[${nettoyer("  salut  ")}]")'), ["[salut]"]),
@@ -588,6 +588,10 @@ CAS_NATIFS = [
     # ── erreurs d'exécution (valeurs hors limites) ──
     ("err_remplacer_ancien_egal_nouveau", _n('Ecrire(remplacer("abc", "a", "a"))'), "ERREUR"),
     ("err_remplacer_deux_vides", _n('Ecrire(remplacer("abc", "", ""))'), "ERREUR"),
+    ("err_sous_chaine_zero_caractere", _n('Ecrire(sous_chaine("bonjour", 3, 0))'), "ERREUR"),
+    ("err_sous_chaine_zero_en_fin", _n('Ecrire(sous_chaine("bonjour", 7, 0))'), "ERREUR"),
+    ("err_tableau_indice_chaine", _n('T("a") ← 1;Ecrire(T(0))', "tableau T(3): entier"), "ERREUR"),
+    ("err_tableau_indice_reel", _n('T(1.5) ← 1;Ecrire(T(0))', "tableau T(3): entier"), "ERREUR"),
     ("err_sous_chaine_trop_long", _n('Ecrire(sous_chaine("abc", 2, 5))'), "ERREUR"),
     ("err_sous_chaine_debut_negatif", _n('Ecrire(sous_chaine("abc", -1, 1))'), "ERREUR"),
     ("err_sous_chaine_nb_negatif", _n('Ecrire(sous_chaine("abc", 1, -1))'), "ERREUR"),

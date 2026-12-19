@@ -37,6 +37,7 @@ class Interpreteur_Base:
             DeclarationConstante: self.executer_declaration_constante,
             DeclarationVariable: self.executer_declaration_variable,
             DeclarationTableau: self.executer_declaration_tableau,
+            DeclarationListe: self.executer_declaration_liste,
             Affectation: self.executer_affectation,
             Ecrire: self.executer_ecrire,
             Lire: self.executer_lire,

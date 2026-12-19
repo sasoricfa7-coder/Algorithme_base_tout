@@ -133,13 +133,18 @@ class semantique_instructions:
             symbole: Symbole = self.tables.rechercher(element.nom, instruction.ligne)
             if symbole.est_constante:
                 self.tables.erreur("Impossible de lire dans une constante.", instruction.ligne)
-            if symbole.type == "booleen":
+            elif symbole.type == "booleen":
                 self.tables.erreur("On ne peut pas lire un booléen. Veuillez faire une affectation directe.", instruction.ligne)
-            if symbole.est_verrouille:
+            elif symbole.est_verrouille:
                 self.tables.erreur(f"Impossible de modifier '{symbole.nom}' via 'lire' car c'est l'indice d'une boucle 'pour' en cours d'exécution. 🚫", instruction.ligne)
-            if isinstance(element, Indexation):
+            elif isinstance(element, Indexation):
                 for args in element.indices:
                     self.obtenir_type_expression(args)
+            else:
+                self.tables.erreur(
+                    "Impossible de lire une liste entière : lisez ses éléments un par un // Cannot read a whole list: read its elements one by one 🚫",
+                    instruction.ligne,
+                )
 
             symbole.est_initialise = True
             symbole.est_lu = True
