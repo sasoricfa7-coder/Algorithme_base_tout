@@ -89,7 +89,7 @@ class Interpreteur_Base:
             )
 
         # ✅ Cas spécial : tableaux
-        if type_attendu.startswith("tableau"):
+        if type_attendu.startswith("tableau") or type_attendu.startswith("liste"):
             if isinstance(valeur, list):
                 return
             type_reel = self._type_de(valeur)

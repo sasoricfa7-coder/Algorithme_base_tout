@@ -26,9 +26,10 @@ class Interpreteur_Affectations:
             type_cible = self.tout_type.get(nom)
             if type_cible is not None:
                 self.exiger_type(valeur, type_cible, inst.ligne)
-            self.env_courant.modifier(nom, valeur, inst.ligne)
-        if isinstance(inst.cible, DeclarationListe) and isinstance(valeur, list):
-             self.env_courant.modifier(nom, self.copie_profonde(self.env_courant.obtenir(nom, inst.ligne)), inst.ligne)   
+            if isinstance(valeur, list):
+                self.env_courant.modifier(nom, self.copie_profonde(self.env_courant.obtenir(nom, inst.ligne)), inst.ligne)
+            else:
+                self.env_courant.modifier(nom, valeur, inst.ligne)
 
         else:
             tableau = self.env_courant.obtenir(nom, inst.ligne)

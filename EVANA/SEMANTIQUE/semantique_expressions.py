@@ -199,9 +199,9 @@ Argument {position} : type '{attendu}' attendu, {recu} reçu // Argument {positi
                 return symbole.type
 
             if symbole.nature == "liste":
-                if len(expr.arguments):
+                if len(expr.arguments) != 1:
                     self.tables.erreur(
-                        "Une liste ne supporte qu'un seul argument actuellement.",
+                        "Une liste ne supporte qu'un seul indice // A list only supports a single index 🚫",
                         expr.ligne,
                     )
 

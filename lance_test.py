@@ -25,6 +25,7 @@ Usage :
     python3 lance_test.py --phase casse_moteurs   # seulement les cas piégés de moteurs
     python3 lance_test.py --phase sans_moteur     # seulement l'option sans_moteur
     python3 lance_test.py --phase natifs          # seulement les fonctions natives (chaînes et maths)
+    python3 lance_test.py --phase saisie          # seulement la re-demande des saisies invalides
 
 Options avancées :
     --echantillon N    # seulement N exos par phase
@@ -47,9 +48,9 @@ NOMINAL = [6, 3, 8, 2, 5, 4, 7, 9, 1, 10, 12, 3] * 4
 # ═══════════════════════════════════════════════════════════════════
 
 MODES = {
-    "facile":    ["nominal", "natifs", "moteurs", "sans_moteur"],
-    "normal":    ["entrees", "metier", "natifs", "moteurs", "casse_moteurs", "sans_moteur"],
-    "difficile": ["entrees", "mutations", "limites", "securite", "metier", "natifs", "moteurs", "casse_moteurs", "sans_moteur", "aleatoire"],
+    "facile":    ["nominal", "saisie", "natifs", "moteurs", "sans_moteur"],
+    "normal":    ["entrees", "metier", "saisie", "natifs", "moteurs", "casse_moteurs", "sans_moteur"],
+    "difficile": ["entrees", "mutations", "limites", "securite", "metier", "saisie", "natifs", "moteurs", "casse_moteurs", "sans_moteur", "aleatoire"],
 }
 
 # ═══════════════════════════════════════════════════════════════════
@@ -482,6 +483,51 @@ def tester_casse_moteurs():
     return res
 
 # ═══════════════════════════════════════════════════════════════════
+# PHASE SAISIE : l'interpréteur redemande tant que la saisie est invalide
+#   (entier, réel, caractère). Une saisie refusée donne une « Interpellation »,
+#   pas une erreur grave ; la saisie citée dans le message est tronquée.
+# ═══════════════════════════════════════════════════════════════════
+
+def _lire(type_, nom="v"):
+    return f"algorithme a\nvariables\n\t{nom}: {type_}\ndebut\n\tlire({nom})\n\tEcrire(\"lu:\", {nom})\nfin\n"
+
+CAS_SAISIE = [
+    # (nom, code, entrées, doit contenir, nombre d'« Interpellation » attendu, longueur max de la sortie)
+    ("entier_valide_direct", _lire("entier"), ["8"], "lu: 8", 0, 2000),
+    ("entier_reboucle_texte_reel", _lire("entier"), ["abc", "3.5", "12"], "lu: 12", 2, 2000),
+    ("entier_refuse_vide", _lire("entier"), ["", "4"], "lu: 4", 1, 2000),
+    ("entier_refuse_chiffres_arabes", _lire("entier"), ["١٢٣", "5"], "lu: 5", 1, 2000),
+    ("entier_refuse_espaces_internes", _lire("entier"), ["1 2", "6"], "lu: 6", 1, 2000),
+    ("entier_saisie_geante_tronquee", _lire("entier"), ["x" * 100000, "5"], "lu: 5", 1, 3000),
+    ("entier_saisie_multiligne_echappee", _lire("entier"), ["a\x00b", "7"], "lu: 7", 1, 2000),
+    ("reel_valide_direct", _lire("reel"), ["2.5"], "lu: 2.5", 0, 2000),
+    ("reel_reboucle_virgule", _lire("reel"), ["x", "2,5", "2.5"], "lu: 2.5", 2, 2000),
+    ("reel_refuse_nan_inf", _lire("reel"), ["nan", "inf", "-inf", "7.5"], "lu: 7.5", 3, 2000),
+    ("reel_refuse_1e999", _lire("reel"), ["1e999", "3"], "lu: 3.0", 1, 2000),
+    ("caractere_valide_direct", _lire("caractere"), ["z"], "lu: z", 0, 2000),
+    ("caractere_reboucle", _lire("caractere"), ["ab", "", "z"], "lu: z", 2, 2000),
+    ("chaine_jamais_refusee", _lire("chaine"), ["n'importe quoi"], "lu: n'importe quoi", 0, 2000),
+]
+
+def tester_saisie():
+    res = defaultdict(list)
+    for nom, code, entrees, doit, nb_interp, taille_max in CAS_SAISIE:
+        rc, sortie = lancer_code(code, entrees, timeout=TIMEOUT_MUTATION + 2)
+        if rc == 124:
+            res["TIMEOUT"].append((nom, ""))
+            continue
+        if not pas_de_traceback(sortie):
+            res["CRASH_PYTHON"].append((nom, sortie.strip().splitlines()[-1][:110]))
+            continue
+        if doit not in sortie or sortie.count("Interpellation") != nb_interp or len(sortie) > taille_max:
+            res["SAISIE_NON_RESPECTEE"].append((nom, f"attendu '{doit}' + {nb_interp} interpellation(s), obtenu {sortie.count('Interpellation')} / {len(sortie)} car. : {_norm(sortie)[-80:]}"))
+    # fin de saisie pendant une re-demande : pas de Traceback, pas de blocage
+    rc, sortie = lancer_code(_lire("entier"), ["abc"], timeout=TIMEOUT_MUTATION + 2)
+    if rc == 124 or not pas_de_traceback(sortie):
+        res["SAISIE_NON_RESPECTEE"].append(("eof_apres_refus", f"rc={rc} : {_norm(sortie)[-80:]}"))
+    return res
+
+# ═══════════════════════════════════════════════════════════════════
 # PHASE NATIFS : fonctions natives (chaînes et maths)
 #   attendu = liste de lignes de sortie exactes (après l'en-tête du fichier)
 #           = "ERREUR"  → erreur propre (rc=1, message EVANA, pas de Traceback)
@@ -704,11 +750,15 @@ def scenarios(fichier, code):
 def verifier_sortie(sortie, code):
     pb = []
     corps = re.sub(r"=== .*? ===", "", sortie)
+    # Les messages « Interpellation » (saisie refusée, l'interpréteur redemande) citent la saisie
+    # rejetée : ils ne doivent pas être pris pour une fuite (nan, -0.0, True…) dans la sortie.
+    corps = "\n".join(l for l in corps.splitlines() if "Interpellation" not in l and "Essayez à nouveau" not in l)
     if re.search(r"\b(nan|inf)\b", corps, re.I):            pb.append("nan/inf affiché")
     if re.search(r"(?<![\w.])-0\.0\b", corps):             pb.append("-0.0 affiché")
     if re.search(r"\d[eE][+-]\d", corps):                  pb.append("notation scientifique")
     if re.search(r"\b(None|True|False)\b", corps):         pb.append("fuite Python")
-    if re.search(r"\d+\.\d{13,}", corps):                  pb.append("bruit flottant")
+    # Bruit flottant : plus de 12 chiffres significatifs (0.00411522633745 en a 12 : légitime)
+    if any(len(m.replace(".", "").lstrip("0")) > 12 for m in re.findall(r"\d+\.\d{13,}", corps)): pb.append("bruit flottant")
     if re.search(r"[\[{]\s*\d", corps) and "[" not in code: pb.append("liste Python affichée")
     return pb
 
@@ -759,7 +809,9 @@ def tester_entrees(fichier):
             res["CRASH_PYTHON"].append((nom, sortie.strip().splitlines()[-1][:110]))
             continue
         if rc == 124:
-            res["LENT_(info)" if any(m in nom for m in ("10^18", "5000", "2^", "9999999")) else "TIMEOUT"].append((nom, ""))
+            # Un scénario aléatoire peut finir par fournir une valeur valide énorme (l'interpréteur
+            # redemande tant que la saisie est invalide) : le programme est alors légitimement long.
+            res["LENT_(info)" if any(m in nom for m in ("10^18", "5000", "2^", "9999999", "aleatoire#")) else "TIMEOUT"].append((nom, ""))
             continue
         if rc not in (0, 1, 130):
             res["CODE_SORTIE_INATTENDU"].append((nom, f"rc={rc}"))
@@ -889,7 +941,7 @@ def afficher_bilan(total, duree):
         "TIMEOUT", "MAUVAIS_RESULTAT", "NON_DETERMINISTE", "METIER_NON_RESPECTE",
         "ERREUR_SUR_NOMINAL", "CODE_SORTIE_INATTENDU",
         "CRASH_PYTHON_MOTEUR", "MOTEUR_NON_RESPECTE", "ERREUR_SANS_MESSAGE",
-        "CRASH_PYTHON_NATIF", "NATIF_NON_RESPECTE",
+        "CRASH_PYTHON_NATIF", "NATIF_NON_RESPECTE", "SAISIE_NON_RESPECTEE",
     ))
 
 # ═══════════════════════════════════════════════════════════════════
@@ -1005,6 +1057,13 @@ def main():
         print("\n▶ Moteurs externes (.TEST/MOTEUR)")
         res = tester_moteurs()
         afficher_resultat("Moteurs", res)
+        for cat, items in res.items():
+            total[cat] += len(items)
+
+    if "saisie" in phases_a_lancer:
+        print(f"\n▶ Re-demande des saisies invalides ({len(CAS_SAISIE) + 1} cas)")
+        res = tester_saisie()
+        afficher_resultat("Saisie", res)
         for cat, items in res.items():
             total[cat] += len(items)
 

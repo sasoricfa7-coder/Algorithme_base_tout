@@ -140,7 +140,7 @@ class semantique_instructions:
             elif isinstance(element, Indexation):
                 for args in element.indices:
                     self.obtenir_type_expression(args)
-            else:
+            elif symbole.nature == "liste":
                 self.tables.erreur(
                     "Impossible de lire une liste entière : lisez ses éléments un par un // Cannot read a whole list: read its elements one by one 🚫",
                     instruction.ligne,
