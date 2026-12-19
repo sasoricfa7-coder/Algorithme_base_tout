@@ -43,7 +43,7 @@ La fonction '{expr.nom}' attend {len(nat.arguments)} argument(s), mais en reçoi
             if not ok:
                 self.tables.erreur(
                     message=f"""
-Argument {position} : type '{attendu}' attendu, {recu} reçu // Argument {position} of 'NOM': expected '{attendu}', got {recu} 🚫
+Argument {position} : type '{attendu}' attendu, {recu} reçu // Argument {position} of '{expr.nom}': expected '{attendu}', got {recu} 🚫
                     """,
                     ligne=expr.ligne,
                 )

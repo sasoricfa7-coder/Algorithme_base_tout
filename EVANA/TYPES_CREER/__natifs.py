@@ -18,14 +18,20 @@ def _sous_chaine(s: str, debut: int, nb: int) -> str:
         )
     if debut+nb > len(s):
         raise ErreurNative(
-            "La longueur a extraire depasse la chaine entière: longueur={len(s)} : vous voulez commencer a {debut} et extraire {debut+nb} caractères"
+            f"La longueur a extraire depasse la chaine entière: longueur={len(s)} : vous voulez commencer a {debut} et extraire {debut+nb} caractères"
+        )
+    if debut < 0:
+        raise ErreurNative(
+            f"Le debut de l'extraction doit être > 0"
         )
     return s[debut:debut+nb]
     
 def _remplacer(s: str, ancien: str, nouveau: str) -> str:
     if ancien == nouveau:
         raise ErreurNative(
-            "Le texte a remplacer doit être different de celui à inserer sinon inutile",
+"""
+remplacer : le texte à remplacer et le nouveau texte sont identiques, l'opération est inutile // remplacer: the text to replace and the new text are identical, the operation is useless
+"""
         )
     return s.replace(ancien, nouveau)
 

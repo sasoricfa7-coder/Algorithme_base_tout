@@ -24,6 +24,7 @@ Usage :
     python3 lance_test.py --phase moteurs         # seulement les tests de moteurs externes
     python3 lance_test.py --phase casse_moteurs   # seulement les cas piégés de moteurs
     python3 lance_test.py --phase sans_moteur     # seulement l'option sans_moteur
+    python3 lance_test.py --phase natifs          # seulement les fonctions natives (chaînes et maths)
 
 Options avancées :
     --echantillon N    # seulement N exos par phase
@@ -46,9 +47,9 @@ NOMINAL = [6, 3, 8, 2, 5, 4, 7, 9, 1, 10, 12, 3] * 4
 # ═══════════════════════════════════════════════════════════════════
 
 MODES = {
-    "facile":    ["nominal", "moteurs", "sans_moteur"],
-    "normal":    ["entrees", "metier", "moteurs", "casse_moteurs", "sans_moteur"],
-    "difficile": ["entrees", "mutations", "limites", "securite", "metier", "moteurs", "casse_moteurs", "sans_moteur", "aleatoire"],
+    "facile":    ["nominal", "natifs", "moteurs", "sans_moteur"],
+    "normal":    ["entrees", "metier", "natifs", "moteurs", "casse_moteurs", "sans_moteur"],
+    "difficile": ["entrees", "mutations", "limites", "securite", "metier", "natifs", "moteurs", "casse_moteurs", "sans_moteur", "aleatoire"],
 }
 
 # ═══════════════════════════════════════════════════════════════════
@@ -481,6 +482,142 @@ def tester_casse_moteurs():
     return res
 
 # ═══════════════════════════════════════════════════════════════════
+# PHASE NATIFS : fonctions natives (chaînes et maths)
+#   attendu = liste de lignes de sortie exactes (après l'en-tête du fichier)
+#           = "ERREUR"  → erreur propre (rc=1, message EVANA, pas de Traceback)
+#   Décisions : indices à partir de 0 ; arrondi : 0,5 s'éloigne de zéro
+#   (2.5 → 3, -2.5 → -3) ; remplacer accepte un motif vide mais refuse
+#   ancien = nouveau (remplacement inutile).
+# ═══════════════════════════════════════════════════════════════════
+
+def _n(corps, variables=""):
+    """Petit programme EVANA autour de quelques instructions."""
+    s = "algorithme a\n"
+    if variables:
+        s += "variables\n" + "".join(f"\t{v}\n" for v in variables.split(";"))
+    s += "debut\n" + "".join(f"\t{c}\n" for c in corps.split(";")) + "fin\n"
+    return s
+
+def _lignes_sortie(sortie):
+    """Lignes écrites par le programme (sans l'en-tête '=== fichier ===' ni les vides)."""
+    morceaux = re.split(r"=== .* ===\n", ANSI.sub("", sortie), maxsplit=1)
+    corps = morceaux[-1]
+    return [l.strip() for l in corps.splitlines() if l.strip()]
+
+_FONCTION_MAX_UTILISATEUR = (
+    "algorithme a\nFonction max(x: entier, y: entier): entier\ndebut\n"
+    "\tSi x > y alors\n\t\tretourne x\n\tfin Si\n\tretourne y\nfin\n"
+    "debut\n\tEcrire(max(3, 9))\nfin\n"
+)
+
+CAS_NATIFS = [
+    # ── chaînes : cas valides ──
+    ("longueur", _n('Ecrire(longueur("salut"))'), ["5"]),
+    ("longueur_vide", _n('Ecrire(longueur(""))'), ["0"]),
+    ("sous_chaine_milieu", _n('Ecrire(sous_chaine("bonjour", 1, 3))'), ["onj"]),
+    ("sous_chaine_debut", _n('Ecrire(sous_chaine("bonjour", 0, 3))'), ["bon"]),
+    ("sous_chaine_fin", _n('Ecrire(sous_chaine("bonjour", 4, 3))'), ["our"]),
+    ("sous_chaine_tout", _n('Ecrire(sous_chaine("bonjour", 0, 7))'), ["bonjour"]),
+    ("sous_chaine_vide_fin", _n('Ecrire("[${sous_chaine("bonjour", 7, 0)}]")'), ["[]"]),
+    ("majuscule", _n('Ecrire(majuscule("evana"))'), ["EVANA"]),
+    ("minuscule", _n('Ecrire(minuscule("EVANA"))'), ["evana"]),
+    ("nettoyer", _n('Ecrire("[${nettoyer("  salut  ")}]")'), ["[salut]"]),
+    ("position_trouve", _n('Ecrire(position("bonjour le monde", "monde"))'), ["11"]),
+    ("position_premiere", _n('Ecrire(position("banane", "an"))'), ["1"]),
+    ("position_absent", _n('Ecrire(position("bonjour", "zzz"))'), ["-1"]),
+    ("contient_oui", _n('Ecrire(contient("bonjour", "jou"))'), ["VRAI"]),
+    ("contient_non", _n('Ecrire(contient("bonjour", "xyz"))'), ["FAUX"]),
+    ("commence_par_oui", _n('Ecrire(commence_par("bonjour", "bon"))'), ["VRAI"]),
+    ("commence_par_non", _n('Ecrire(commence_par("bonjour", "jour"))'), ["FAUX"]),
+    ("finit_par_oui", _n('Ecrire(finit_par("bonjour", "jour"))'), ["VRAI"]),
+    ("finit_par_non", _n('Ecrire(finit_par("bonjour", "bon"))'), ["FAUX"]),
+    ("remplacer_simple", _n('Ecrire(remplacer("evana", "e", "a"))'), ["avana"]),
+    ("remplacer_toutes", _n('Ecrire(remplacer("banane", "a", "o"))'), ["bonone"]),
+    ("remplacer_plusieurs_lettres", _n('Ecrire(remplacer("bonjour le monde", "le", "la"))'), ["bonjour la monde"]),
+    ("remplacer_absent", _n('Ecrire(remplacer("abc", "z", "x"))'), ["abc"]),
+    ("remplacer_supprime", _n('Ecrire("[${remplacer("a-b-c", "-", "")}]")'), ["[abc]"]),
+    ("remplacer_motif_vide_autorise", _n('Ecrire(remplacer("abc", "", "-"))'), ["-a-b-c-"]),
+    ("remplacer_casse", _n('Ecrire(remplacer("Evana", "e", "a"))'), ["Evana"]),
+    ("caractere_accepte_comme_chaine", _n("c ← 'a';Ecrire(majuscule(c))", "c: caractere"), ["A"]),
+    ("imbrication", _n('Ecrire(longueur(majuscule("ab")))'), ["2"]),
+    ("dans_condition", _n('Si longueur("abc") = 3 alors;Ecrire("ok");fin Si'), ["ok"]),
+    ("dans_interpolation", _n('Ecrire("n=${longueur("abcd")}")'), ["n=4"]),
+    ("dans_variable", _n('n ← longueur("abcd");Ecrire(n)', "n: entier"), ["4"]),
+    # ── maths : cas valides ──
+    ("abs_entier", _n("Ecrire(abs(-5))"), ["5"]),
+    ("abs_reel", _n("Ecrire(abs(-2.5))"), ["2.5"]),
+    ("abs_positif", _n("Ecrire(abs(7))"), ["7"]),
+    ("arrondi_demi_haut", _n("Ecrire(arrondi(2.5))"), ["3"]),
+    ("arrondi_demi_negatif", _n("Ecrire(arrondi(-2.5))"), ["-3"]),
+    ("arrondi_bas", _n("Ecrire(arrondi(2.4))"), ["2"]),
+    ("arrondi_bas_negatif", _n("Ecrire(arrondi(-2.4))"), ["-2"]),
+    ("arrondi_haut", _n("Ecrire(arrondi(2.6))"), ["3"]),
+    ("arrondi_entier", _n("Ecrire(arrondi(4))"), ["4"]),
+    ("plancher", _n("Ecrire(plancher(-2.1))"), ["-3"]),
+    ("plancher_positif", _n("Ecrire(plancher(2.9))"), ["2"]),
+    ("plafond", _n("Ecrire(plafond(2.1))"), ["3"]),
+    ("plafond_negatif", _n("Ecrire(plafond(-2.9))"), ["-2"]),
+    ("min_entiers", _n("Ecrire(min(3, 7))"), ["3"]),
+    ("max_entiers", _n("Ecrire(max(3, 7))"), ["7"]),
+    ("max_mixte_reel", _n("Ecrire(max(3, 7.5))"), ["7.5"]),
+    ("min_mixte_reel", _n("Ecrire(min(2, 1.5))"), ["1.5"]),
+    ("max_dans_reel", _n("x ← max(2, 5);Ecrire(x)", "x: reel"), ["5.0"]),
+    ("max_negatifs", _n("Ecrire(max(-3, -7))"), ["-3"]),
+    # ── le nom déclaré par le programme gagne ──
+    ("variable_nommee_max", _n("max ← 5;Ecrire(max)", "max: entier"), ["5"]),
+    ("variable_nommee_longueur", _n("longueur ← 4;Ecrire(longueur)", "longueur: entier"), ["4"]),
+    ("fonction_utilisateur_max", _FONCTION_MAX_UTILISATEUR, ["9"]),
+    # ── erreurs d'analyse (avant l'exécution) ──
+    ("err_type_entier_pour_chaine", _n("Ecrire(longueur(5))"), "ERREUR"),
+    ("err_type_reel_pour_chaine", _n("Ecrire(majuscule(2.5))"), "ERREUR"),
+    ("err_type_booleen_pour_chaine", _n("Ecrire(longueur(VRAI))"), "ERREUR"),
+    ("err_type_chaine_pour_nombre", _n('Ecrire(abs("a"))'), "ERREUR"),
+    ("err_type_chaine_dans_max", _n('Ecrire(max("a", 1))'), "ERREUR"),
+    ("err_type_booleen_pour_nombre", _n("Ecrire(arrondi(VRAI))"), "ERREUR"),
+    ("err_type_sous_chaine_debut", _n('Ecrire(sous_chaine("abc", "a", 1))'), "ERREUR"),
+    ("err_type_sous_chaine_reel", _n('Ecrire(sous_chaine("abc", 1.5, 1))'), "ERREUR"),
+    ("err_arite_trop", _n('Ecrire(longueur("a", "b"))'), "ERREUR"),
+    ("err_arite_pas_assez", _n('Ecrire(longueur())'), "ERREUR"),
+    ("err_arite_max_un_seul", _n("Ecrire(max(3))"), "ERREUR"),
+    ("err_arite_sous_chaine", _n('Ecrire(sous_chaine("abc", 1))'), "ERREUR"),
+    ("err_resultat_reel_dans_entier", _n("n ← max(1, 2.5);Ecrire(n)", "n: entier"), "ERREUR"),
+    ("err_resultat_entier_dans_chaine", _n('s ← longueur("a");Ecrire(s)', "s: chaine"), "ERREUR"),
+    ("err_resultat_chaine_dans_entier", _n('n ← majuscule("a");Ecrire(n)', "n: entier"), "ERREUR"),
+    ("err_resultat_booleen_dans_entier", _n('n ← contient("a", "a");Ecrire(n)', "n: entier"), "ERREUR"),
+    ("err_valeur_inconnue_moteur", "algorithme a\nPython: depuis math inclure sqrt\ndebut\n\tEcrire(longueur(sqrt(4.0)))\nfin\n", "ERREUR"),
+    # ── erreurs d'exécution (valeurs hors limites) ──
+    ("err_remplacer_ancien_egal_nouveau", _n('Ecrire(remplacer("abc", "a", "a"))'), "ERREUR"),
+    ("err_remplacer_deux_vides", _n('Ecrire(remplacer("abc", "", ""))'), "ERREUR"),
+    ("err_sous_chaine_trop_long", _n('Ecrire(sous_chaine("abc", 2, 5))'), "ERREUR"),
+    ("err_sous_chaine_debut_negatif", _n('Ecrire(sous_chaine("abc", -1, 1))'), "ERREUR"),
+    ("err_sous_chaine_nb_negatif", _n('Ecrire(sous_chaine("abc", 1, -1))'), "ERREUR"),
+    ("err_sous_chaine_debut_apres_fin", _n('Ecrire(sous_chaine("abc", 4, 0))'), "ERREUR"),
+    ("err_sous_chaine_vide_trop", _n('Ecrire(sous_chaine("", 0, 1))'), "ERREUR"),
+    ("err_sous_chaine_via_variable", _n("n ← 9;Ecrire(sous_chaine(\"abc\", 0, n))", "n: entier"), "ERREUR"),
+]
+
+def tester_natifs():
+    res = defaultdict(list)
+    for nom, code, attendu in CAS_NATIFS:
+        rc, sortie = lancer_code(code, timeout=TIMEOUT_MUTATION + 2)
+        if rc == 124:
+            res["TIMEOUT"].append((nom, ""))
+            continue
+        if not pas_de_traceback(sortie):
+            res["CRASH_PYTHON_NATIF"].append((nom, sortie.strip().splitlines()[-1][:110]))
+            continue
+        if attendu == "ERREUR":
+            if rc != 1 or not est_erreur_propre(sortie):
+                res["NATIF_NON_RESPECTE"].append((nom, f"attendu ERREUR, obtenu rc={rc} : {_lignes_sortie(sortie)[:3]}"))
+            elif ("{" in sortie and "}" in sortie) or "'NOM'" in sortie:
+                res["NATIF_NON_RESPECTE"].append((nom, f"message mal formé (accolades ou NOM visibles) : {_norm(sortie)[-90:]}"))
+        else:
+            lignes = _lignes_sortie(sortie)
+            if rc != 0 or lignes != attendu:
+                res["NATIF_NON_RESPECTE"].append((nom, f"attendu {attendu}, obtenu rc={rc} {lignes[:3]}"))
+    return res
+
+# ═══════════════════════════════════════════════════════════════════
 # PHASE 6 : ALÉATOIRE
 # ═══════════════════════════════════════════════════════════════════
 
@@ -748,6 +885,7 @@ def afficher_bilan(total, duree):
         "TIMEOUT", "MAUVAIS_RESULTAT", "NON_DETERMINISTE", "METIER_NON_RESPECTE",
         "ERREUR_SUR_NOMINAL", "CODE_SORTIE_INATTENDU",
         "CRASH_PYTHON_MOTEUR", "MOTEUR_NON_RESPECTE", "ERREUR_SANS_MESSAGE",
+        "CRASH_PYTHON_NATIF", "NATIF_NON_RESPECTE",
     ))
 
 # ═══════════════════════════════════════════════════════════════════
@@ -863,6 +1001,13 @@ def main():
         print("\n▶ Moteurs externes (.TEST/MOTEUR)")
         res = tester_moteurs()
         afficher_resultat("Moteurs", res)
+        for cat, items in res.items():
+            total[cat] += len(items)
+
+    if "natifs" in phases_a_lancer:
+        print(f"\n▶ Fonctions natives ({len(CAS_NATIFS)} cas)")
+        res = tester_natifs()
+        afficher_resultat("Natifs", res)
         for cat, items in res.items():
             total[cat] += len(items)
 
