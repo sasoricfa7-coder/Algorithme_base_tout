@@ -233,6 +233,19 @@ class semantique_base:
                     )
                 )
 
+            elif isinstance(decl, DeclarationListe):
+                self.tables.declarer(
+                    decl.nom,
+                    Symbole(
+                        decl.nom,
+                        type=decl.type,
+                        nature="liste",
+                        nb_dimensions=1,
+                        est_initialise=True,
+                        ligne=decl.ligne,
+                    )
+                )
+
             else:
                 # Gestion des tableaux (DeclarationTableau)
                 dims_statiques: list[int] = []

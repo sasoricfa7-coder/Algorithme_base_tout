@@ -22,7 +22,13 @@ def _sous_chaine(s: str, debut: int, nb: int) -> str:
         )
     if debut < 0:
         raise ErreurNative(
-            f"Le debut de l'extraction doit être > 0"
+            f"Le debut de l'extraction doit être >= 0"
+        )
+    if nb<=0:
+        raise ErreurNative(
+"""
+La longueur a extraire doit être > 0
+"""
         )
     return s[debut:debut+nb]
     

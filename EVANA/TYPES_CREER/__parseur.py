@@ -119,6 +119,13 @@ class DeclarationTableau:
     nom_original: str = ""
 
 @dataclass
+class DeclarationListe:
+    nom: str
+    type: str                 # le type des éléments : "chaine", "entier"…
+    ligne: int = -1
+    nom_original: str = ""
+
+@dataclass
 class Affectation:
     cible: Identifiant | Indexation
     valeur: Expression
@@ -254,6 +261,6 @@ Expression = Union[Nombre, ChaineCaractere, Caractere, Booleen, Identifiant,
 Instruction = Union[Affectation, Ecrire, Lire, Si, Cas, Pour, TantQue,
                     Repeter, Retourne, AppelInstruction]
 
-Declaration = Union[DeclarationVariable, DeclarationConstante, DeclarationTableau]
+Declaration = Union[DeclarationVariable, DeclarationConstante, DeclarationTableau, DeclarationListe]
 
 Noeud = Union[Expression, Instruction, Declaration] # La pour tout

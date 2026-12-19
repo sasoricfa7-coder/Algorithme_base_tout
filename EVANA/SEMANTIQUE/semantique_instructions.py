@@ -58,16 +58,20 @@ class semantique_instructions:
 
         if isinstance(instruction.cible, Indexation):
 
-            if symbole.nature != "tableau":
+            if symbole.nature not in ("tableau", "liste"):
                 self.tables.erreur(f"La variable '{instruction.cible.nom}' est de type '{symbole.type}', ce n'est pas un tableau. Impossible d'utiliser des parenthèses. 🚫", instruction.ligne)
 
-            
             self.visiter_indexation_statique(symbole, instruction.cible)
             if len(instruction.cible.indices) != symbole.nb_dimensions:
+                if symbole.nature == "liste":
+                    self.tables.erreur(
+                        "Une liste n'a qu'un seul indice // A list has only one index 🚫"
+                    )
                 self.tables.erreur(f"Le tableau '{symbole.nom}' attend {symbole.nb_dimensions} dimension(s), mais {len(instruction.cible.indices)} ont été fournies.", instruction.ligne)
-            for indice in instruction.cible.indices:
-                if self.obtenir_type_expression(indice) != "entier":
-                    self.tables.erreur("L'indice d'un tableau doit être de type entier.", instruction.ligne)
+            if symbole.nature == "liste":
+                for indice in instruction.cible.indices:
+                    if self.obtenir_type_expression(indice) != "entier":
+                        self.tables.erreur("L'indice d'un tableau doit être de type entier.", instruction.ligne)
 
         type_affecte = self.obtenir_type_expression(instruction.valeur)
         
@@ -75,7 +79,12 @@ class semantique_instructions:
         if isinstance(instruction.cible, Indexation):
             type_cible = symbole.type
         else:
-            type_cible = f"tableau {symbole.type}" if symbole.nature == "tableau" else symbole.type
+            if symbole.nature == "tableau":
+                type_cible = f"tableau {symbole.type}"
+            elif symbole.nature == "liste":
+                type_cible = f"liste {symbole.type}"
+            else:
+                type_cible = symbole.type
         
         # ✅ Compatibilité Hassan El Bahi : "a" (chaine de 1) affecté à un caractere
         if type_cible == "caractere" and type_affecte == "chaine":
@@ -90,8 +99,12 @@ class semantique_instructions:
         elif type_affecte == "inconnu":
             # ✅ V4.1 : le type sera vérifié à l'exécution via exiger_type
             pass
-                
+
         elif type_cible != type_affecte:
+            if "liste" in type_cible and "liste" in type_affecte:
+                self.tables.erreur(
+                    f"Listes incompatibles : '{type_cible}' et '{type_affecte}' // Incompatible lists: '{type_cible}' and '{type_affecte}' 🚫"
+                )
             if not (type_cible == "reel" and type_affecte == "entier"):
                 self.tables.erreur(
                     f"Type incompatible : impossible d'affecter un '{type_affecte}' à une variable de type '{type_cible}'.",

@@ -88,15 +88,16 @@ Argument {position} : type '{attendu}' attendu, {recu} reçu // Argument {positi
                 symbole.est_consomme = True
             if symbole.nature == "tableau":
                 return f"tableau {symbole.type}"
+            if symbole.nature == "liste":
+                return f"liste {symbole.type}"
             return symbole.type
 
         elif isinstance(expr, Indexation):
             symbole = self.tables.rechercher(expr.nom, expr.ligne)
 
-            if symbole.nature != "tableau":
-                self.tables.erreur(f"La variable '{expr.nom}' est de type '{symbole.type}', ce n'est pas un tableau. Impossible d'utiliser des parenthèses. 🚫", expr.ligne)
+            if symbole.nature not in ("tableau", "liste"):
+                self.tables.erreur(f"La variable '{expr.nom}' est de type '{symbole.type}', ce n'est pas un tableau/liste. Impossible d'utiliser des parenthèses. 🚫", expr.ligne)
 
-            
             if not symbole.est_initialise:
                 self.tables.erreur(f"Le tableau '{expr.nom}' est utilisé avant d'être initialisé 🚫", expr.ligne)
 

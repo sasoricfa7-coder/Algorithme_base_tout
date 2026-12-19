@@ -94,14 +94,58 @@ class Parse_Declarations:
             ligne=token_debut["ligne"],
             nom_original=nom_original,
         )
-        
+
+
+    def parse_aide_liste(self)-> list[Declaration]:
+        token_debut = self.token_courant()
+        self.consommer("mots_cles", "liste")
+        les_listes: list[tuple[str, str]] = []
+        # 1. Première liste
+        les_listes.append((self.token_courant()["valeur"], self.token_courant()["valeur_original"],))
+        self.consommer("identifiant")
+        if self.token_courant()["type"] == "PAREN_OUVRANT":
+            self.erreur(
+                "Une liste n'a pas de taille : écrivez 'liste L: entier' // A list has no size: write 'liste L: entier' 🚫"
+            )
+
+        while self.token_courant()["type"] == "separateur":
+            self.consommer("separateur")
+            les_listes.append((self.token_courant()["valeur"], self.token_courant()["valeur_original"],))
+            self.consommer("identifiant")
+
+        self.consommer("declaration_type")
+        type_: str = self.token_courant()["valeur"]
+        if type_ not in LES_TYPES_PRIS:
+            self.erreur(
+                f"Type '{type_}' non pris en charge pour une liste // Type '{type_}' is not supported for a list 🚫",
+                token_debut["ligne"],
+            )
+
+        self.consommer("mots_cles")
+
+        # 4. On construit le résultat
+        resultats: list[Declaration] = []
+        for n, n_original in les_listes:
+            resultats.append(
+                DeclarationListe(
+                    nom=n,
+                    type=type_,
+                    ligne=token_debut["ligne"],
+                    nom_original=n_original,
+                )
+            )
+        return resultats
+                      
+
     def parse_bloc_variables(self) -> list[Declaration]:
         token_debut = self.token_courant()
         self.consommer("mots_cles", "variable")
         resultats: list[Declaration] = []
-        while self.token_courant()["valeur"] == "tableau" or self.token_courant()["type"] == "identifiant" :
+        while self.token_courant()["valeur"] in ("tableau", "liste") or self.token_courant()["type"] == "identifiant" :
             if self.token_courant()["valeur"] == "tableau" :
                 resultats += self.parse_aide_tableau()
+            elif self.token_courant()["valeur"] == "liste" :
+                resultats += self.parse_aide_liste()
             else :
                 resultats.extend(self.parse_aide_variable())
 
@@ -138,7 +182,7 @@ class Parse_Declarations:
                     "Engine lines must directly follow 'Algorithme'",
                     token_debut["ligne"],
                 )
-            self.erreur(f"{type_} non pris en charge dans le langage EVA", token_debut["ligne"])
+            self.erreur(f"{type_} non pris en charge dans le langage EVANA", token_debut["ligne"])
         self.consommer("mots_cles")
         
         return [
