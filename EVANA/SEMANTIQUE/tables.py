@@ -35,7 +35,7 @@ class TableSymboles:
             if symbole.nature == "variable" and symbole.est_lu and not symbole.est_consomme:
                 self.erreur(f"La variable '{nom}' est lue mais sa valeur n'est jamais exploitée 🚫", symbole.ligne)
         
-            if not symbole.est_utilise and symbole.nature in ("variable", "constante", "tableau", "fonction", "procedure"):
+            if not symbole.est_utilise and symbole.nature in ("variable", "constante", "tableau", "fonction", "procedure", "liste"):
 
                 match symbole.nature:
                     case "variable": vrai_nom = "La variable"
@@ -43,7 +43,8 @@ class TableSymboles:
                     case "tableau": vrai_nom = "Le tableau"
                     case "fonction": vrai_nom = "La fonction"
                     case "procedure": vrai_nom = "La procedure"
-                    case _ : vrai_nom = symbole
+                    case "liste": vrai_nom = "La liste"
+                    case _ : vrai_nom = symbole.nature
                 self.erreur(f"{vrai_nom}  '{nom}' est déclaré mais jamais utilisé 🚫", symbole.ligne)
         self.pile.pop()
 

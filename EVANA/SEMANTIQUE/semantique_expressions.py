@@ -21,8 +21,20 @@ from SEMANTIQUE.symbole import Symbole
 
 class semantique_expressions:
 
-    def verifier_appel_bibliotheque(self, expr) -> None:
-        nat = BIBLIOTHEQUE[expr.nom]
+    def verifier_appel_bibliotheque(self, expr) -> str:
+        # 1. Calculer d'abord les types des arguments
+        types_recus = [self.obtenir_type_expression(arg, est_condition=False) for arg in expr.arguments]
+
+        if expr.nom in BIBLIOTHEQUE_LISTES and types_recus and types_recus[0].startswith("liste "):
+            nat = BIBLIOTHEQUE_LISTES[expr.nom]
+        elif expr.nom in BIBLIOTHEQUE:
+            nat = BIBLIOTHEQUE[expr.nom]
+        else:
+            self.tables.erreur(
+                message=f"{expr.nom} : le premier argument doit être une liste // {expr.nom}: the first argument must be a list 🚫",
+                ligne=expr.ligne,
+            )
+
         if len(expr.arguments) != len(nat.arguments):
             self.tables.erreur(
                 message=f""" 
@@ -30,20 +42,30 @@ La fonction '{expr.nom}' attend {len(nat.arguments)} argument(s), mais en reçoi
                 """,
                 ligne=expr.ligne,
             )
-        types_recus = [self.obtenir_type_expression(arg, est_condition=False) for arg in expr.arguments]
 
+        type_element: str = ""
         for position, (recu, attendu) in enumerate(zip(types_recus, nat.arguments), start=1):
             ok: bool = False
             if attendu == "numerique":
                 ok = True if recu in ("entier", "reel") else False
             elif attendu == "chaine":
                 ok = True if recu in ("chaine", "caractere") else False
+            elif attendu == "liste":
+                if recu.startswith("liste "):
+                    type_element = recu[len("liste "):]
+                    ok = True
+            elif attendu=="element":
+                ok = (recu == type_element) or (type_element == "reel" and recu == "entier")
             else:
                 ok = True if attendu == recu else False
             if not ok:
+                if attendu in ("liste", "element"):
+                    attendu_affiche = type_element
+                else:
+                    attendu_affiche = attendu
                 self.tables.erreur(
                     message=f"""
-Argument {position} : type '{attendu}' attendu, {recu} reçu // Argument {position} of '{expr.nom}': expected '{attendu}', got {recu} 🚫
+Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument {position} of '{expr.nom}': expected '{attendu_affiche}', got {recu} 🚫
                     """,
                     ligne=expr.ligne,
                 )

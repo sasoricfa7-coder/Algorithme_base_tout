@@ -162,6 +162,14 @@ class semantique_instructions:
                     )
 
     def visiter_appel_instruction(self, instruction: AppelInstruction) -> None:
+        if instruction.nom in BIBLIOTHEQUE_LISTES and not self.tables.est_declare(instruction.nom):
+            retour = self.verifier_appel_bibliotheque(instruction)
+            if retour != "rien":
+                self.tables.erreur(
+                    message=f"{instruction.nom} renvoie une valeur : utilisez-la (par exemple Ecrire({instruction.nom}(...))) // {instruction.nom} returns a value: use it (for example Ecrire({instruction.nom}(...))) 🚫",
+                    ligne=instruction.ligne,
+                )
+            return
         # V1 : appel de moteur externe en instruction
         if instruction.nom in self.moteurs_noms:
             self.moteurs_utilises.add(instruction.nom)

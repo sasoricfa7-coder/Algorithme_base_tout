@@ -38,7 +38,7 @@ Fonctions_Bases: set[str, ...] = {
 }
 
 NATIFS: frozenset[str] = frozenset({"racine", "sqrt"})
-from TYPES_CREER.__natifs import BIBLIOTHEQUE, ErreurNative
+from TYPES_CREER.__natifs import BIBLIOTHEQUE, ErreurNative, BIBLIOTHEQUE_LISTES
 
 @dataclass
 class MoteurImport:

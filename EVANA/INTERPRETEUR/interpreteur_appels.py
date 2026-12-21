@@ -35,6 +35,15 @@ class Interpreteur_Appels:
             # Instruction : le retour n'est pas utilisé
             return
 
+        if inst.nom in BIBLIOTHEQUE_LISTES and inst.nom not in self.procedures:
+            for arg in inst.arguments:
+                self.evaluer_expression(arg)
+            type_liste = self.tout_type[inst.arguments[0].nom]
+            element = inst.arguments[-1] if commande == "ajouter" else inst.arguments[2]
+            
+            if type_liste == "liste reel" and isinstance(element, int) and not isinstance(element, bool):
+                element = float(element)
+
         procedure: Procedure = self.procedures[inst.nom]
         arguments = [self.evaluer_expression(arg) for arg in inst.arguments]
 
