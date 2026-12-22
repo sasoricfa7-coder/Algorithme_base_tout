@@ -50,14 +50,11 @@ def _arrondi(x: int | float) -> int:
     from decimal import Decimal, ROUND_HALF_UP
     return int(Decimal(str(x)).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
 
-def verifie_bornes(L: list, i: int)->None:
-    if len(L) < abs(i): #Car ici je veux supporter les indices negatifs avec la meme phylosophie que python
-        leve_erreur(
-            f"position {i} invalide, la liste a {len(L)} élément(s) (valeurs permises : {-len(L)} à {len(L)-1}) // supprimer: invalid position {i}, the list has {len(L)} element(s) (allowed: {-len(L)} to {len(L)-1}) 🚫",
-        )
-
 def _inserer(L: list, i: int, x)->None:
-    verifie_bornes(L, i)
+    if i < -len(L) or i > len(L):
+        leve_erreur(
+            f"inserer : position {i} invalide, la liste a {len(L)} élément(s) (valeurs permises : {-len(L)} à {len(L)}) // inserer: invalid position {i}, the list has {len(L)} element(s) (allowed: {-len(L)} to {len(L)}) 🚫"
+        )
     L.insert(i, x)
 
 def _supprimer(L: list, i: int)->None:
@@ -66,7 +63,7 @@ def _supprimer(L: list, i: int)->None:
             "supprimer : la liste est vide // supprimer: the list is empty"
         )
     verifie_bornes(L, i)
-    if (i>=0 and len(L) == i):
+    if (i>=0 and len(L) == i) or len(L) < abs(i):
         leve_erreur(
             f"supprimer : position {i} invalide, la liste a {len(L)} élément(s) (valeurs permises : {-len(L)} à {len(L)-1}) // supprimer: invalid position {i}, the list has {len(L)} element(s) (allowed: {-len(L)} to {len(L)-1}) 🚫"
         )
