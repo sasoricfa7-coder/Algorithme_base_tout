@@ -148,7 +148,7 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
             for indice in expr.indices:
                 type_indice = self.obtenir_type_expression(indice, est_condition)
                 if type_indice != "entier":
-                    self.tables.erreur("L'indice d'un tableau doit être un entier.", expr.ligne)
+                    self.tables.erreur(f"L'indice de '{expr.nom}' doit être un entier, pas '{type_indice}' // The index of '{expr.nom}' must be an integer, not '{type_indice}' 🚫", expr.ligne)
             return symbole.type
         elif isinstance(expr, AppelFonction):
 
@@ -168,6 +168,9 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
                     self.tables.erreur(f"L'argument de 'racine' doit être numérique, pas '{type_arg}'.", expr.ligne)
 
                 return "reel"
+
+            if expr.nom in BIBLIOTHEQUE_LISTES and expr.nom not in BIBLIOTHEQUE and not self.tables.est_declare(expr.nom):
+                self.tables.erreur(f"{expr.nom} est une instruction, elle ne renvoie pas de valeur // {expr.nom} is a statement, it returns no value 🚫", expr.ligne)
 
             if expr.nom in BIBLIOTHEQUE:    
                 if not self.tables.est_declare(expr.nom):

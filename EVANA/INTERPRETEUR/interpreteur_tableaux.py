@@ -25,7 +25,7 @@ class Interpreteur_Tableaux:
         elif len(indices) == 2:
             self.verifier_bornes(tableau, indices[0], len(tableau), ligne)
             sous_tableau = tableau[indices[0]]
-            self.verifier_bornes(sous_tableau, indices[1], len(sous_tableau), ligne)
+            self.verifier_bornes(sous_tableau, indices[1], len(sous_tableau), ligne, negatifs)
             return sous_tableau[indices[1]]
         else:
             self.gestion_erreur(f"Tableau : {len(indices)} dimension(s) non supportée(s) (max 2)", ligne)
@@ -37,17 +37,15 @@ class Interpreteur_Tableaux:
         elif len(indices) == 2:
             self.verifier_bornes(tableau, indices[0], len(tableau), ligne)
             sous_tableau = tableau[indices[0]]
-            self.verifier_bornes(sous_tableau, indices[1], len(sous_tableau), ligne)
+            self.verifier_bornes(sous_tableau, indices[1], len(sous_tableau), ligne, negatifs)
             sous_tableau[indices[1]] = valeur
         else:
             self.gestion_erreur(f"Tableau : {len(indices)} dimension(s) non supportée(s) (max 2)", ligne)
     
     def verifier_bornes(self, tableau: list, indice: int, taille: int, ligne: int = -1, negatifs: bool = False) -> None:
-
-        if negatifs and indice < -taille or indice >= taille:
-            self.gestion_erreur(
-                f"valeurs permises : {-taille} à {taille - 1}"
-            )
+        if negatifs:
+            if indice < -taille or indice >= taille:
+                self.gestion_erreur(f"Indice {indice} hors bornes à l'exécution : valeurs permises {-taille} à {taille - 1} (taille : {taille}) // Index {indice} out of range at runtime: allowed {-taille} to {taille - 1} (size: {taille}) 🚫", ligne)
         elif indice < 0 or indice >= taille:
             self.gestion_erreur(f"Indice {indice} hors bornes à l'exécution (taille : {taille})", ligne)
 

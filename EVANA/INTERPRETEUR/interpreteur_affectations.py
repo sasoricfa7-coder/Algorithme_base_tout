@@ -20,7 +20,7 @@ class Interpreteur_Affectations:
     def executer_affectation(self, inst):
         valeur = self.evaluer_expression(inst.valeur)
         nom = inst.cible.nom
-        if self.tout_type.get(nom) in ("reel", "tableau reel", "liste reel") and not isinstance(valeur, bool):
+        if self.tout_type.get(nom) in ("reel", "tableau reel", "liste reel") and not isinstance(valeur, (bool, list)):
             valeur = float(valeur)
         if isinstance(inst.cible, Identifiant):
             type_cible = self.tout_type.get(nom)

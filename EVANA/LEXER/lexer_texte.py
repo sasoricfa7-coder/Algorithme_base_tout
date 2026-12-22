@@ -133,6 +133,24 @@ class lexer_texte:
                         contenu = self.code_source[debut_p:self.index + 1]  # inclut les ()
                         self.index += 1
                         self._sous_lexer_dans(nom + contenu, ligne_depart)
+
+                    elif self.index_Error() and self.code_source[self.index] == "[":
+                        debut_c = self.index
+                        profondeur = 1
+                        self.index += 1
+                        while self.index_Error() and profondeur > 0:
+                            if self.code_source[self.index] == "[":
+                                profondeur += 1
+                            elif self.code_source[self.index] == "]":
+                                profondeur -= 1
+                            if profondeur > 0:
+                                self.index += 1
+                        if profondeur > 0:
+                            self.erreur("Crochet non fermé dans l'interpolation // Unclosed bracket in interpolation 🚫", ligne_depart)
+                        contenu = self.code_source[debut_c:self.index + 1]
+                        self.index += 1
+                        self._sous_lexer_dans(nom + contenu, ligne_depart)
+
                     else:
                         self.token_append("identifiant", sans_accents(nom), ligne_depart)
     
