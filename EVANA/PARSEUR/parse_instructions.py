@@ -31,6 +31,32 @@ class Parse_Instructions:
         token_debut = self.token_courant()
         if self.token_suivant()["type"] == "operateurs_affectation":
             return self.parse_affectation()
+
+        elif self.token_suivant()["type"] == "CROCHET_OUVRANT":
+            nom: str = token_debut["valeur"]
+            nom_original: str = self.token_courant()["valeur_original"]
+            self.consommer("identifiant")
+            les_arguments = self.parse_arguments()
+            if self.token_courant()["type"] == "operateurs_affectation":
+                self.consommer("operateurs_affectation")
+                retour: Expression = self.parse_expression()
+                return Affectation(
+                    cible=Indexation(
+                        nom=nom,
+                        indices=les_arguments,
+                        ligne=token_debut["ligne"],
+                        nom_original=nom_original,
+                        crochets=True,
+                        ),
+                    valeur=retour,
+                    ligne=token_debut["ligne"],
+                )
+            else:
+                self.erreur(
+                    "Un indice ne peut pas être une instruction à lui seul // An index cannot be a statement on its own 🚫",
+                    token_debut["ligne"],
+                )
+            
         elif self.token_suivant()["type"] == "PAREN_OUVRANT":
             nom: str = token_debut["valeur"]
             nom_original: str = self.token_courant()["valeur_original"]
@@ -113,6 +139,24 @@ class Parse_Instructions:
         self.consommer("PAREN_FERMANT")
         return expr
 
+    def parse_indices_crochets(self) -> list[Expression]:
+        token_debut = self.token_courant()
+        self.consommer("CROCHET_OUVRANT")
+        les_arguments: list[Expression] = []
+        if self.token_courant()["type"] != "CROCHET_FERMANT":
+            les_arguments.append(self.parse_expression())
+            while self.token_courant()["type"] == "separateur":
+                self.consommer("separateur")
+                les_arguments.append(self.parse_expression())
+
+        self.consommer("CROCHET_FERMANT")
+        if les_arguments:
+            self.erreur(
+                "Un indice est attendu entre les crochets // An index is expected between the brackets 🚫",
+                token_debut["ligne"],
+            )
+        return les_arguments
+
     def parse_arguments(self) -> list[Expression]:
         self.consommer("PAREN_OUVRANT")
         les_arguments: list[Expression] = []
@@ -143,6 +187,17 @@ class Parse_Instructions:
         nom: str = self.token_courant()["valeur"]
         nom_original: str = self.token_courant()["valeur_original"]
         self.consommer("identifiant")
+
+        if self.token_courant()["type"] == "CROCHET_OUVRANT" :
+            indices = self.parse_arguments()
+            return Indexation(
+                nom=nom,
+                indices=indices,
+                ligne=token_debut["ligne"],
+                nom_original=nom_original,
+                crochets=True,
+            )
+        
         if self.token_courant()["type"] == "PAREN_OUVRANT" :
             indices = self.parse_arguments()
             return Indexation(

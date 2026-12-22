@@ -81,6 +81,15 @@ class Parse_Arithmetique:
         elif type_token == "identifiant" :
             nom: str = str(valeur_token)
             self.consommer("identifiant")
+            if self.token_courant()["type"] == "CROCHET_OUVRANT" :
+                indices = self.parse_indices_crochets()
+                return Indexation(
+                    nom=nom,
+                    indices=indices,
+                    ligne=token["ligne"],
+                    nom_original=token["valeur_original"],
+                    crochets=True,
+                )
             if self.token_courant()["type"] == "PAREN_OUVRANT" :
                 les_arguments: list[Expression] = self.parse_arguments()
                 return AppelFonction(

@@ -253,6 +253,7 @@ class Indexation:
     indices: list[Expression]
     ligne: int = -1
     nom_original: str = ""
+    crochets: bool = False
 
 
 Expression = Union[Nombre, ChaineCaractere, Caractere, Booleen, Identifiant,

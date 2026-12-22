@@ -22,6 +22,11 @@ class lexer_symboles:
         self.token_append(type_, self.code_source[self.index])
         self.index += 1
 
+    def crochet(self) -> None:
+        type_: str = "CROCHET_OUVRANT" if self.code_source[self.index] == "(" else "CROCHET_FERMANT"
+        self.token_append(type_, self.code_source[self.index])
+        self.index += 1
+
     #---------------------------------------------------------------------------------------------
     def symbole(self) -> None:
         index_depart: int = self.index

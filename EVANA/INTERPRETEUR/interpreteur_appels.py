@@ -36,13 +36,21 @@ class Interpreteur_Appels:
             return
 
         if inst.nom in BIBLIOTHEQUE_LISTES and inst.nom not in self.procedures:
-            for arg in inst.arguments:
-                self.evaluer_expression(arg)
-            type_liste = self.tout_type[inst.arguments[0].nom]
-            element = inst.arguments[-1] if commande == "ajouter" else inst.arguments[2]
+            nat = BIBLIOTHEQUE_LISTES[inst.nom]
+            arguments = [self.evaluer_expression(arg) for arg in inst.arguments]
+
+            # Si la liste contient des réels, un entier qu'on y range devient un réel
+            if self.tout_type[inst.arguments[0].nom] == "liste reel":
+                for position, attendu in enumerate(nat.arguments):
+                    if attendu == "element" and isinstance(arguments[position], int) and not isinstance(arguments[position], bool):
+                        arguments[position] = float(arguments[position])
+
+            try:
+                nat.fonction(*arguments)
+            except ErreurNative as e:
+                self.gestion_erreur(str(e), inst.ligne)
+            return
             
-            if type_liste == "liste reel" and isinstance(element, int) and not isinstance(element, bool):
-                element = float(element)
 
         procedure: Procedure = self.procedures[inst.nom]
         arguments = [self.evaluer_expression(arg) for arg in inst.arguments]

@@ -84,6 +84,8 @@ class Interpreteur_Expressions:
                     for arg in un_cas.arguments
                 ]
                 try:
+                    if isinstance(arguments[0], list) and un_cas.nom in BIBLIOTHEQUE_LISTES:
+                        return BIBLIOTHEQUE_LISTES[un_cas.nom].fonction(*arguments)
                     return BIBLIOTHEQUE[un_cas.nom].fonction(*arguments)
                 except ErreurNative as e:
                     self.gestion_erreur(

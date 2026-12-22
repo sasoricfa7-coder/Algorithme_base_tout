@@ -120,6 +120,17 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
             if symbole.nature not in ("tableau", "liste"):
                 self.tables.erreur(f"La variable '{expr.nom}' est de type '{symbole.type}', ce n'est pas un tableau/liste. Impossible d'utiliser des parenthèses. 🚫", expr.ligne)
 
+            if symbole.nature == "liste" and not expr.crochets:
+                self.tables.erreur(
+                    f"'{expr.nom}' est une liste : utilisez des crochets, par exemple {expr.nom}[0] // '{expr.nom}' is a list: use square brackets, for example {expr.nom}[0] 🚫",
+                    expr.ligne,
+                )
+
+            if symbole.nature == "tableau" and expr.crochets:
+                self.tables.erreur(
+                    f"'{expr.nom}' est un tableau : utilisez des parenthèses, par exemple {expr.nom}(0) // '{expr.nom}' is an array: use parentheses, for example {expr.nom}(0) 🚫",
+                    expr.ligne,
+                )
             if not symbole.est_initialise:
                 self.tables.erreur(f"Le tableau '{expr.nom}' est utilisé avant d'être initialisé 🚫", expr.ligne)
 
@@ -209,6 +220,12 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
                     if self.obtenir_type_expression(arg, est_condition=False) != "entier":
                         self.tables.erreur(f"L'indice du tableau '{expr.nom}' doit être un entier.", expr.ligne)
                 return symbole.type
+
+            if symbole.nature == "liste":
+                self.tables.erreur(
+                    f"'{expr.nom}' est une liste : utilisez des crochets, par exemple {expr.nom}[0] // '{expr.nom}' is a list: use square brackets, for example {expr.nom}[0] 🚫",
+                    expr.ligne,
+                )
 
             # ✅ CAS 2 : C'est une fonction → c'est un appel
             if symbole.nature == "fonction":

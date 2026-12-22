@@ -84,6 +84,9 @@ class lexer_base:
             elif caractere in ("(", ")"):
                 self.parenthese()
 
+            elif caractere in ("[", "]"):
+                self.crochet()
+
             elif caractere.isdigit():
                 self.numerique()
 
