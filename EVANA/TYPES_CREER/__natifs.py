@@ -53,22 +53,22 @@ def _arrondi(x: int | float) -> int:
 def verifie_bornes(L: list, i: int)->None:
     if len(L) < abs(i): #Car ici je veux supporter les indices negatifs avec la meme phylosophie que python
         leve_erreur(
-            f"position {i} invalide, la liste a {len(L)} élément(s) (valeurs permises : 0 à {len(L)}) // invalid position {i}, the list has {len(L)} element(s) (allowed: 0 to {len(L)})"
+            f"position {i} invalide, la liste a {len(L)} élément(s) (valeurs permises : {-len(L)} à {len(L)-1}) // supprimer: invalid position {i}, the list has {len(L)} element(s) (allowed: {-len(L)} to {len(L)-1}) 🚫",
         )
 
 def _inserer(L: list, i: int, x)->None:
     verifie_bornes(L, i)
-    L[i] = x
+    L.insert(i, x)
 
 def _supprimer(L: list, i: int)->None:
-    if L:
+    if not L:
         leve_erreur(
             "supprimer : la liste est vide // supprimer: the list is empty"
         )
     verifie_bornes(L, i)
     if (i>=0 and len(L) == i):
         leve_erreur(
-            f"indice hors bornes: longueur de la liste: {len(L)}"
+            f"supprimer : position {i} invalide, la liste a {len(L)} élément(s) (valeurs permises : {-len(L)} à {len(L)-1}) // supprimer: invalid position {i}, the list has {len(L)} element(s) (allowed: {-len(L)} to {len(L)-1}) 🚫"
         )
     del L[i]
 

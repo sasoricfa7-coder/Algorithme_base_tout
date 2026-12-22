@@ -146,7 +146,8 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
                 symbole.est_consomme = True
 
             for indice in expr.indices:
-                if self.obtenir_type_expression(indice, est_condition) != "entier":
+                type_indice = self.obtenir_type_expression(indice, est_condition)
+                if type_indice != "entier":
                     self.tables.erreur("L'indice d'un tableau doit être un entier.", expr.ligne)
             return symbole.type
         elif isinstance(expr, AppelFonction):

@@ -18,7 +18,7 @@ from TYPES_CREER.__parseur import *
 
 class Interpreteur_Tableaux:
 
-    def lire_tableau(self, tableau: list, indices: list[int], ligne: int = -1):
+    def lire_tableau(self, tableau: list, indices: list[int], ligne: int = -1, negatifs: bool = False):
         if len(indices) == 1:
             self.verifier_bornes(tableau, indices[0], len(tableau), ligne)
             return tableau[indices[0]]
@@ -30,7 +30,7 @@ class Interpreteur_Tableaux:
         else:
             self.gestion_erreur(f"Tableau : {len(indices)} dimension(s) non supportée(s) (max 2)", ligne)
     
-    def ecrire_tableau(self, tableau: list, indices: list[int], valeur, ligne: int = -1) -> None:
+    def ecrire_tableau(self, tableau: list, indices: list[int], valeur, ligne: int = -1, negatifs: bool = False) -> None:
         if len(indices) == 1:
             self.verifier_bornes(tableau, indices[0], len(tableau), ligne)
             tableau[indices[0]] = valeur
@@ -42,8 +42,13 @@ class Interpreteur_Tableaux:
         else:
             self.gestion_erreur(f"Tableau : {len(indices)} dimension(s) non supportée(s) (max 2)", ligne)
     
-    def verifier_bornes(self, tableau: list, indice: int, taille: int, ligne: int = -1) -> None:
-        if indice < 0 or indice >= taille:
+    def verifier_bornes(self, tableau: list, indice: int, taille: int, ligne: int = -1, negatifs: bool = False) -> None:
+
+        if negatifs and indice < -taille or indice >= taille:
+            self.gestion_erreur(
+                f"valeurs permises : {-taille} à {taille - 1}"
+            )
+        elif indice < 0 or indice >= taille:
             self.gestion_erreur(f"Indice {indice} hors bornes à l'exécution (taille : {taille})", ligne)
 
     def copie_profonde(self, tableau: list) -> list:

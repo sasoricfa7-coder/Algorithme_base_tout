@@ -34,4 +34,4 @@ class Interpreteur_Affectations:
         else:
             tableau = self.env_courant.obtenir(nom, inst.ligne)
             indices = [self.evaluer_expression(idx) for idx in inst.cible.indices]
-            self.ecrire_tableau(tableau, indices, valeur, inst.ligne)
+            self.ecrire_tableau(tableau, indices, valeur, inst.ligne, negatifs=inst.cible.crochets)

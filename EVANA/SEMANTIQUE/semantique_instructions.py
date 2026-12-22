@@ -82,7 +82,8 @@ class semantique_instructions:
                     )
                 self.tables.erreur(f"Le tableau '{symbole.nom}' attend {symbole.nb_dimensions} dimension(s), mais {len(instruction.cible.indices)} ont été fournies.", instruction.ligne)
             for indice in instruction.cible.indices:
-                if self.obtenir_type_expression(indice) != "entier":
+                type_indice = self.obtenir_type_expression(indice)
+                if type_indice != "entier":
                     self.tables.erreur(
                         f"L'indice de '{instruction.cible.nom}' doit être un entier, pas '{type_indice}' // The index of '{instruction.cible.nom}' must be an integer, not '{type_indice}' 🚫",
                         instruction.ligne,

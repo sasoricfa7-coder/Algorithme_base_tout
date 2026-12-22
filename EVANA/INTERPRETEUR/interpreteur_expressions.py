@@ -193,7 +193,7 @@ class Interpreteur_Expressions:
             for idx in indices:
                 if not isinstance(idx, int):
                     self.gestion_erreur(f"{un_cas.nom} : les indices d'un tableau doivent toujours être des entiers.", un_cas.ligne)
-            return self.lire_tableau(tableau, indices, un_cas.ligne)
+            return self.lire_tableau(tableau, indices, un_cas.ligne, negatifs=un_cas.crochets)
 
         else:
             self.gestion_erreur("Cas inconnu", un_cas.ligne)

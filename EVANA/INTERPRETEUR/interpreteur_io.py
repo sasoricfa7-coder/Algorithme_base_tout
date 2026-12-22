@@ -105,4 +105,4 @@ class Interpreteur_IO:
             else:
                 tableau = self.env_courant.obtenir(nom, inst.ligne)
                 indices = [self.evaluer_expression(idx) for idx in cible.indices]
-                self.ecrire_tableau(tableau, indices, saisie, inst.ligne)
+                self.ecrire_tableau(tableau, indices, saisie, inst.ligne, negatifs=cible.crochets)
