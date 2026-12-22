@@ -61,6 +61,18 @@ class semantique_instructions:
             if symbole.nature not in ("tableau", "liste"):
                 self.tables.erreur(f"La variable '{instruction.cible.nom}' est de type '{symbole.type}', ce n'est pas un tableau/liste. Impossible d'utiliser des parenthèses. 🚫", instruction.ligne)
 
+            if symbole.nature == "liste" and not instruction.cible.crochets:
+                self.tables.erreur(
+                    f"'{instruction.cible.nom}' est une liste : utilisez des crochets, par exemple {instruction.cible.nom}[0] // '{instruction.cible.nom}' is a list: use square brackets, for example {instruction.cible.nom}[0] 🚫",
+                    instruction.ligne,
+                )
+
+            if symbole.nature == "tableau" and instruction.cible.crochets:
+                self.tables.erreur(
+                    f"'{instruction.cible.nom}' est un tableau : utilisez des parenthèses, par exemple {instruction.cible.nom}(0) // '{instruction.cible.nom}' is an array: use parentheses, for example {instruction.cible.nom}(0) 🚫",
+                    instruction.ligne,
+                )
+
             self.visiter_indexation_statique(symbole, instruction.cible)
             if len(instruction.cible.indices) != symbole.nb_dimensions:
                 if symbole.nature == "liste":
@@ -71,7 +83,10 @@ class semantique_instructions:
                 self.tables.erreur(f"Le tableau '{symbole.nom}' attend {symbole.nb_dimensions} dimension(s), mais {len(instruction.cible.indices)} ont été fournies.", instruction.ligne)
             for indice in instruction.cible.indices:
                 if self.obtenir_type_expression(indice) != "entier":
-                    self.tables.erreur("L'indice d'un tableau/liste doit être de type entier.", instruction.ligne)
+                    self.tables.erreur(
+                        f"L'indice de '{instruction.cible.nom}' doit être un entier, pas '{type_indice}' // The index of '{instruction.cible.nom}' must be an integer, not '{type_indice}' 🚫",
+                        instruction.ligne,
+                    )
 
         type_affecte = self.obtenir_type_expression(instruction.valeur)
 
@@ -138,6 +153,21 @@ class semantique_instructions:
             elif symbole.est_verrouille:
                 self.tables.erreur(f"Impossible de modifier '{symbole.nom}' via 'lire' car c'est l'indice d'une boucle 'pour' en cours d'exécution. 🚫", instruction.ligne)
             elif isinstance(element, Indexation):
+                if symbole.nature == "liste" and not element.crochets:
+                    self.tables.erreur(
+                        f"'{element.nom}' est une liste : utilisez des crochets, par exemple {element.nom}[0] // '{element.nom}' is a list: use square brackets, for example {element.nom}[0] 🚫",
+                        instruction.ligne,
+                    )
+                if symbole.nature == "tableau" and element.crochets:
+                    self.tables.erreur(
+                        f"'{element.nom}' est un tableau : utilisez des parenthèses, par exemple {element.nom}(0) // '{element.nom}' is an array: use parentheses, for example {element.nom}(0) 🚫",
+                        instruction.ligne,
+                    )
+                if symbole.nature == "liste" and len(element.indices) != 1:
+                    self.tables.erreur(
+                        f"Une liste n'a qu'un seul indice : {element.nom}[i] // A list has only one index: {element.nom}[i] 🚫",
+                        instruction.ligne,
+                    )
                 for args in element.indices:
                     self.obtenir_type_expression(args)
             elif symbole.nature == "liste":

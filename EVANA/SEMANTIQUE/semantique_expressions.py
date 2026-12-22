@@ -131,6 +131,12 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
                     f"'{expr.nom}' est un tableau : utilisez des parenthèses, par exemple {expr.nom}(0) // '{expr.nom}' is an array: use parentheses, for example {expr.nom}(0) 🚫",
                     expr.ligne,
                 )
+
+            if symbole.nature == "liste" and len(expr.indices) != 1:
+                self.tables.erreur(
+                    f"Une liste n'a qu'un seul indice : {expr.nom}[i] // A list has only one index: {expr.nom}[i] 🚫",
+                    expr.ligne,
+                )
             if not symbole.est_initialise:
                 self.tables.erreur(f"Le tableau '{expr.nom}' est utilisé avant d'être initialisé 🚫", expr.ligne)
 

@@ -36,7 +36,7 @@ class Parse_Instructions:
             nom: str = token_debut["valeur"]
             nom_original: str = self.token_courant()["valeur_original"]
             self.consommer("identifiant")
-            les_arguments = self.parse_arguments()
+            les_arguments = self.parse_indices_crochets()
             if self.token_courant()["type"] == "operateurs_affectation":
                 self.consommer("operateurs_affectation")
                 retour: Expression = self.parse_expression()
@@ -150,7 +150,7 @@ class Parse_Instructions:
                 les_arguments.append(self.parse_expression())
 
         self.consommer("CROCHET_FERMANT")
-        if les_arguments:
+        if not les_arguments:
             self.erreur(
                 "Un indice est attendu entre les crochets // An index is expected between the brackets 🚫",
                 token_debut["ligne"],
@@ -189,7 +189,7 @@ class Parse_Instructions:
         self.consommer("identifiant")
 
         if self.token_courant()["type"] == "CROCHET_OUVRANT" :
-            indices = self.parse_arguments()
+            indices = self.parse_indices_crochets()
             return Indexation(
                 nom=nom,
                 indices=indices,

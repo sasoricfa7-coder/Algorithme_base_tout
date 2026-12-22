@@ -23,7 +23,7 @@ class lexer_symboles:
         self.index += 1
 
     def crochet(self) -> None:
-        type_: str = "CROCHET_OUVRANT" if self.code_source[self.index] == "(" else "CROCHET_FERMANT"
+        type_: str = "CROCHET_OUVRANT" if self.code_source[self.index] == "[" else "CROCHET_FERMANT"
         self.token_append(type_, self.code_source[self.index])
         self.index += 1
 
