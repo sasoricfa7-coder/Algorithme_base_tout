@@ -62,8 +62,7 @@ def _supprimer(L: list, i: int)->None:
         leve_erreur(
             "supprimer : la liste est vide // supprimer: the list is empty"
         )
-    verifie_bornes(L, i)
-    if (i>=0 and len(L) == i) or len(L) < abs(i):
+    if i < -len(L) or i >= len(L):
         leve_erreur(
             f"supprimer : position {i} invalide, la liste a {len(L)} élément(s) (valeurs permises : {-len(L)} à {len(L)-1}) // supprimer: invalid position {i}, the list has {len(L)} element(s) (allowed: {-len(L)} to {len(L)-1}) 🚫"
         )
