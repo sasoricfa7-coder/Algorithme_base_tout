@@ -20,24 +20,24 @@ class Interpreteur_Tableaux:
 
     def lire_tableau(self, tableau: list, indices: list[int], ligne: int = -1, negatifs: bool = False):
         if len(indices) == 1:
-            self.verifier_bornes(tableau, indices[0], len(tableau), ligne)
+            self.verifier_bornes(tableau, indices[0], len(tableau), ligne, negatifs)
             return tableau[indices[0]]
         elif len(indices) == 2:
             self.verifier_bornes(tableau, indices[0], len(tableau), ligne)
             sous_tableau = tableau[indices[0]]
-            self.verifier_bornes(sous_tableau, indices[1], len(sous_tableau), ligne, negatifs)
+            self.verifier_bornes(sous_tableau, indices[1], len(sous_tableau), ligne)
             return sous_tableau[indices[1]]
         else:
             self.gestion_erreur(f"Tableau : {len(indices)} dimension(s) non supportée(s) (max 2)", ligne)
     
     def ecrire_tableau(self, tableau: list, indices: list[int], valeur, ligne: int = -1, negatifs: bool = False) -> None:
         if len(indices) == 1:
-            self.verifier_bornes(tableau, indices[0], len(tableau), ligne)
+            self.verifier_bornes(tableau, indices[0], len(tableau), ligne, negatifs)
             tableau[indices[0]] = valeur
         elif len(indices) == 2:
             self.verifier_bornes(tableau, indices[0], len(tableau), ligne)
             sous_tableau = tableau[indices[0]]
-            self.verifier_bornes(sous_tableau, indices[1], len(sous_tableau), ligne, negatifs)
+            self.verifier_bornes(sous_tableau, indices[1], len(sous_tableau), ligne)
             sous_tableau[indices[1]] = valeur
         else:
             self.gestion_erreur(f"Tableau : {len(indices)} dimension(s) non supportée(s) (max 2)", ligne)
