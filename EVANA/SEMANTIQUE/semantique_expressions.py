@@ -70,7 +70,7 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
                     ligne=expr.ligne,
                 )
         if nat.retour == "numerique":
-            retour: str = "reel" if "reel" in types_recus else "entier"
+            retour: str = "reel" if any("reel" in t for t in types_recus) else "entier"
         else:
             retour: str = nat.retour
         return retour
@@ -170,7 +170,12 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
                 return "reel"
 
             if expr.nom in BIBLIOTHEQUE_LISTES and expr.nom not in BIBLIOTHEQUE and not self.tables.est_declare(expr.nom):
-                self.tables.erreur(f"{expr.nom} est une instruction, elle ne renvoie pas de valeur // {expr.nom} is a statement, it returns no value 🚫", expr.ligne)
+                nat = BIBLIOTHEQUE_LISTES[expr.nom]
+                if nat.retour == "rien":
+                    self.tables.erreur(f"{expr.nom} est une instruction, elle ne renvoie pas de valeur // {expr.nom} is a statement, it returns no value 🚫", expr.ligne)
+                else:
+                    expr.natif = True
+                    return self.verifier_appel_bibliotheque(expr)
 
             if expr.nom in BIBLIOTHEQUE:    
                 if not self.tables.est_declare(expr.nom):

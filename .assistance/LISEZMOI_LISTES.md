@@ -79,7 +79,7 @@ Les exos sont ramassés automatiquement (`.TEST/*/exo*.algo`) : ils passent donc
                 morceaux.append(self.texte_valeur(valeur))
 ```
 
-**3.** 📁 `EVANA/INTERPRETEUR/interpreteur_expressions.py` → méthode `evaluer_expression`, branche `if isinstance(un_cas, Interpolation):`
+	**3.** 📁 `EVANA/INTERPRETEUR/interpreteur_expressions.py` → méthode `evaluer_expression`, branche `if isinstance(un_cas, Interpolation):`
 📍 Repère : `elif isinstance(val, (int, float)):` / `morceaux.append(self.formater(val))`. Juste **après**, avant le `else:`, ajoute :
 ```python
                 elif isinstance(val, list):

@@ -26,6 +26,8 @@ class Interpreteur_IO:
                 morceaux.append("VRAI" if valeur else "FAUX")
             elif isinstance(valeur, (int, float)):
                 morceaux.append(self.formater(valeur))
+            elif isinstance(valeur, list):
+                morceaux.append(self.texte_valeur(valeur))
             else:
                 morceaux.append(str(valeur))
 

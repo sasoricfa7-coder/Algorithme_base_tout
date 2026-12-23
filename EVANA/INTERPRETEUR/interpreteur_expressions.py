@@ -180,6 +180,8 @@ class Interpreteur_Expressions:
                     morceaux.append("VRAI" if val else "FAUX")
                 elif isinstance(val, (int, float)):
                     morceaux.append(self.formater(val))
+                elif isinstance(val, list):
+                    morceaux.append(self.texte_valeur(val))
                 else:
                     morceaux.append(str(val))
             return "".join(morceaux)

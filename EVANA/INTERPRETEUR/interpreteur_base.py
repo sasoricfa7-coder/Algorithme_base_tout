@@ -173,6 +173,16 @@ class Interpreteur_Base:
         except ValueError:
             self.gestion_erreur("Entier trop grand pour être affiché (plus de 4300 chiffres) // Integer too large to display")
 
+    def texte_valeur(self, valeur) -> str:
+        """Texte d'une valeur pour l'affichage ; une liste est affichée élément par élément."""
+        if isinstance(valeur, bool):
+            return "VRAI" if valeur else "FAUX"
+        if isinstance(valeur, (int, float)):
+            return self.formater(valeur)
+        if isinstance(valeur, list):
+            return "[" + ", ".join(repr(v) if isinstance(v, str) else self.texte_valeur(v) for v in valeur) + "]"
+        return str(valeur)
+
     def aide_moi(self, type_):
         match type_:
             case "entier": return 0
