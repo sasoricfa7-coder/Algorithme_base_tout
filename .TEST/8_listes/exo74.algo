@@ -1,0 +1,40 @@
+%
+Lire n entiers (0 à 50) et les ranger dans une liste TOUJOURS triée,
+en utilisant inserer à la bonne position (sans appeler trier).
+%
+
+algorithme insertion_triee
+
+variables
+	liste triee: entier
+	n: entier
+	i: entier
+	p: entier
+	x: entier
+	continuer: booleen
+
+debut
+	lire(n)
+	si n < 0 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			p ← 0
+			continuer ← VRAI
+			tant que continuer faire
+				si p >= longueur(triee) alors
+					continuer ← FAUX
+				sinon
+					si triee[p] <= x alors
+						p ← p + 1
+					sinon
+						continuer ← FAUX
+					fin si
+				fin si
+			fin tant que
+			inserer(triee, p, x)
+		fin pour
+		Ecrire(triee)
+	fin si
+fin

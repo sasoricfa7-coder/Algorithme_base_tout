@@ -1,0 +1,34 @@
+%
+Lire 4 mots dans une liste de chaînes, la trier, afficher pour chaque mot
+sa longueur et sa première lettre
+puis lire un 5e mot et dire s'il est dans la liste (et à quelle position).
+%
+
+algorithme mots_tries
+
+variables
+	liste mots: chaine
+	i: entier
+	m: chaine
+	cherche: chaine
+
+debut
+	pour i ← 1 à 4 pas 1 faire
+		lire(m)
+		ajouter(mots, m)
+	fin pour
+	trier(mots)
+	pour i ← 0 à longueur(mots) - 1 pas 1 faire
+		Ecrire(longueur(mots[i]))
+		si longueur(mots[i]) > 0 alors
+			Ecrire(sous_chaine(mots[i], 0, 1))
+		fin si
+	fin pour
+	lire(cherche)
+	si contient(mots, cherche) alors
+		Ecrire("trouve")
+		Ecrire(position(mots, cherche))
+	sinon
+		Ecrire("absent")
+	fin si
+fin

@@ -1,0 +1,58 @@
+%
+Fusion de deux listes triées. On lit la taille et les valeurs de chaque liste
+(0 à 30 éléments, déjà triées par ordre croissant), puis on fusionne
+en gardant l'ordre croissant.
+%
+
+algorithme fusion_triee
+
+variables
+	liste a: entier
+	liste b: entier
+	liste c: entier
+	na: entier
+	nb: entier
+	i: entier
+	j: entier
+	x: entier
+
+debut
+	lire(na)
+	si na < 0 ou na > 30 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à na pas 1 faire
+			lire(x)
+			ajouter(a, x)
+		fin pour
+		lire(nb)
+		si nb < 0 ou nb > 30 alors
+			Ecrire("Taille invalide // Invalid size")
+		sinon
+			pour i ← 1 à nb pas 1 faire
+				lire(x)
+				ajouter(b, x)
+			fin pour
+			i ← 0
+			j ← 0
+			tant que i < na et j < nb faire
+				si a[i] <= b[j] alors
+					ajouter(c, a[i])
+					i ← i + 1
+				sinon
+					ajouter(c, b[j])
+					j ← j + 1
+				fin si
+			fin tant que
+			tant que i < na faire
+				ajouter(c, a[i])
+				i ← i + 1
+			fin tant que
+			tant que j < nb faire
+				ajouter(c, b[j])
+				j ← j + 1
+			fin tant que
+			Ecrire(c)
+		fin si
+	fin si
+fin

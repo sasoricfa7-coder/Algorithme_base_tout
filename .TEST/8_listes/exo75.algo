@@ -1,0 +1,29 @@
+%
+Pile : on empile n entiers (0 à 50) avec ajouter,
+puis on dépile avec L[-1] et supprimer(L, -1). Afficher chaque valeur dépilée.
+%
+
+algorithme exercice_pile
+
+variables
+	liste stock: entier
+	n: entier
+	i: entier
+	x: entier
+
+debut
+	lire(n)
+	si n < 0 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			ajouter(stock, x)
+		fin pour
+		tant que longueur(stock) > 0 faire
+			Ecrire(stock[-1])
+			supprimer(stock, -1)
+		fin tant que
+		Ecrire(longueur(stock))
+	fin si
+fin

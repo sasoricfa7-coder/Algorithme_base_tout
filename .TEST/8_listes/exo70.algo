@@ -1,0 +1,44 @@
+%
+Lire n entiers (0 à 50) dans une liste.
+Afficher la somme, le maximum, le minimum puis le nombre d'éléments.
+(listes : ajouter, longueur, lecture par crochets)
+%
+
+algorithme stats_liste
+
+variables
+	liste notes: entier
+	n: entier
+	i: entier
+	x: entier
+	somme: entier
+	maxi: entier
+	mini: entier
+
+debut
+	lire(n)
+	si n < 1 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			ajouter(notes, x)
+		fin pour
+		somme ← 0
+		maxi ← notes[0]
+		mini ← notes[0]
+		pour i ← 0 à longueur(notes) - 1 pas 1 faire
+			somme ← somme + notes[i]
+			si notes[i] > maxi alors
+				maxi ← notes[i]
+			fin si
+			si notes[i] < mini alors
+				mini ← notes[i]
+			fin si
+		fin pour
+		Ecrire(somme)
+		Ecrire(maxi)
+		Ecrire(mini)
+		Ecrire(longueur(notes))
+	fin si
+fin

@@ -26,6 +26,8 @@ Usage :
     python3 lance_test.py --phase sans_moteur     # seulement l'option sans_moteur
     python3 lance_test.py --phase natifs          # seulement les fonctions natives (chaînes et maths)
     python3 lance_test.py --phase saisie          # seulement la re-demande des saisies invalides
+    python3 lance_test.py --phase listes          # seulement les listes (6 niveaux, du nominal au différentiel aléatoire)
+    python3 lance_test.py -d --phase listes       # les listes à fond (stress + 250 programmes aléatoires)
 
 Options avancées :
     --echantillon N    # seulement N exos par phase
@@ -48,9 +50,9 @@ NOMINAL = [6, 3, 8, 2, 5, 4, 7, 9, 1, 10, 12, 3] * 4
 # ═══════════════════════════════════════════════════════════════════
 
 MODES = {
-    "facile":    ["nominal", "saisie", "natifs", "moteurs", "sans_moteur"],
-    "normal":    ["entrees", "metier", "saisie", "natifs", "moteurs", "casse_moteurs", "sans_moteur"],
-    "difficile": ["entrees", "mutations", "limites", "securite", "metier", "saisie", "natifs", "moteurs", "casse_moteurs", "sans_moteur", "aleatoire"],
+    "facile":    ["nominal", "saisie", "natifs", "listes", "moteurs", "sans_moteur"],
+    "normal":    ["entrees", "metier", "saisie", "natifs", "listes", "moteurs", "casse_moteurs", "sans_moteur"],
+    "difficile": ["entrees", "mutations", "limites", "securite", "metier", "saisie", "natifs", "listes", "moteurs", "casse_moteurs", "sans_moteur", "aleatoire"],
 }
 
 # ═══════════════════════════════════════════════════════════════════
@@ -668,6 +670,578 @@ def tester_natifs():
     return res
 
 # ═══════════════════════════════════════════════════════════════════
+# PHASE LISTES : de plus en plus destructeur
+# ═══════════════════════════════════════════════════════════════════
+#   Niveau 1  nominal      : tout ce qui doit marcher, sortie exacte
+#   Niveau 2  limites      : bornes exactes, listes vides, un seul élément, valeurs extrêmes
+#   Niveau 3  abus         : types, arités, () / [] mélangés, natives mal employées, déclarations
+#                            -> erreur PROPRE, bilingue, et ARRÊTÉE AVANT l'exécution quand c'est du typage
+#   Niveau 4  copies       : alias, b ← a, copies en boucle, tableaux vs listes
+#   Niveau 5  stress       : 20 000 éléments, 2 000 insertions en tête, tri de 5 000 éléments (-d)
+#   Niveau 6  différentiel : programmes ALÉATOIRES comparés à un modèle Python (oracle) (-n et -d)
+#   « A_DECIDER » : comportements qui attendent une décision de Sasori (n'échouent pas le build)
+# Format d'un cas : (nom, code, attendu[, options])
+#   attendu = liste de lignes | "ERREUR" | "ERREUR@Etape" (Etape = Analyseur_semantique, Interpreteur, Parseur, Lexer)
+#   options = {"msg": fragment à trouver dans l'erreur, "bi": True (message FR // EN exigé), "cat": catégorie}
+# ═══════════════════════════════════════════════════════════════════
+
+def _nl(corps, variables=""):
+    """Comme _n, mais le programme s'appelle 'essai_liste' (pour pouvoir nommer une liste 'a', 'b'…)."""
+    return _n(corps, variables).replace("algorithme a\n", "algorithme essai_liste\n", 1)
+
+_LN = "liste n: entier"
+_LNM = "liste n: entier;liste m: entier"
+_AN = "Analyseur_semantique"
+_IN = "Interpreteur"
+_PA = "Parseur"
+_BI = {"bi": True}
+
+CAS_LISTES_N1 = [
+    ("n1_vide_affichee", _nl("Ecrire(n)", _LN), ["[]"]),
+    ("n1_ajouter_ordre", _nl("ajouter(n, 5);ajouter(n, 7);Ecrire(n)", _LN), ["[5, 7]"]),
+    ("n1_longueur", _nl("ajouter(n, 5);ajouter(n, 7);Ecrire(longueur(n))", _LN), ["2"]),
+    ("n1_longueur_vide", _nl("Ecrire(longueur(n))", _LN), ["0"]),
+    ("n1_lecture_crochets", _nl("ajouter(n, 5);ajouter(n, 7);Ecrire(n[0], n[1])", _LN), ["5 7"]),
+    ("n1_lecture_espaces", _nl("ajouter(n, 5);Ecrire(n[ 0 ])", _LN), ["5"]),
+    ("n1_ecriture_crochets", _nl("ajouter(n, 5);n[0] ← 9;Ecrire(n)", _LN), ["[9]"]),
+    ("n1_negatif_lecture", _nl("ajouter(n, 5);ajouter(n, 7);Ecrire(n[-1], n[-2])", _LN), ["7 5"]),
+    ("n1_negatif_ecriture", _nl("ajouter(n, 5);ajouter(n, 7);n[-1] ← 8;n[-2] ← 4;Ecrire(n)", _LN), ["[4, 8]"]),
+    ("n1_negatif_zero", _nl("ajouter(n, 5);ajouter(n, 7);Ecrire(n[-0])", _LN), ["5"]),
+    ("n1_indice_variable", _nl("ajouter(n, 5);ajouter(n, 7);i ← 1;Ecrire(n[i])", _LN + ";i: entier"), ["7"]),
+    ("n1_indice_expression", _nl("ajouter(n, 5);ajouter(n, 7);i ← 0;Ecrire(n[i + 1])", _LN + ";i: entier"), ["7"]),
+    ("n1_indice_native", _nl("ajouter(n, 5);ajouter(n, 7);Ecrire(n[longueur(n) - 1])", _LN), ["7"]),
+    ("n1_indice_autre_liste", _nl("ajouter(n, 1);ajouter(m, 40);ajouter(m, 50);Ecrire(m[n[0]])", _LNM), ["50"]),
+    ("n1_indice_negatif_variable", _nl("ajouter(n, 5);ajouter(n, 7);i ← -2;Ecrire(n[i])", _LN + ";i: entier"), ["5"]),
+    ("n1_inserer_debut", _nl("ajouter(n, 5);inserer(n, 0, 1);Ecrire(n)", _LN), ["[1, 5]"]),
+    ("n1_inserer_milieu", _nl("ajouter(n, 1);ajouter(n, 3);inserer(n, 1, 2);Ecrire(n)", _LN), ["[1, 2, 3]"]),
+    ("n1_inserer_fin", _nl("ajouter(n, 1);inserer(n, 1, 2);Ecrire(n)", _LN), ["[1, 2]"]),
+    ("n1_inserer_vide", _nl("inserer(n, 0, 7);Ecrire(n)", _LN), ["[7]"]),
+    ("n1_inserer_negatif", _nl("ajouter(n, 1);ajouter(n, 3);ajouter(n, 5);inserer(n, -1, 4);Ecrire(n)", _LN), ["[1, 3, 4, 5]"]),
+    ("n1_supprimer_debut", _nl("ajouter(n, 1);ajouter(n, 2);supprimer(n, 0);Ecrire(n)", _LN), ["[2]"]),
+    ("n1_supprimer_fin", _nl("ajouter(n, 1);ajouter(n, 2);supprimer(n, 1);Ecrire(n)", _LN), ["[1]"]),
+    ("n1_supprimer_negatif", _nl("ajouter(n, 1);ajouter(n, 2);supprimer(n, -1);Ecrire(n)", _LN), ["[1]"]),
+    ("n1_supprimer_dernier_restant", _nl("ajouter(n, 1);supprimer(n, 0);Ecrire(n)", _LN), ["[]"]),
+    ("n1_vider", _nl("ajouter(n, 1);ajouter(n, 2);vider(n);Ecrire(n, longueur(n))", _LN), ["[] 0"]),
+    ("n1_vider_puis_ajouter", _nl("ajouter(n, 1);vider(n);ajouter(n, 9);Ecrire(n)", _LN), ["[9]"]),
+    ("n1_trier_entiers", _nl("ajouter(n, 3);ajouter(n, -1);ajouter(n, 2);trier(n);Ecrire(n)", _LN), ["[-1, 2, 3]"]),
+    ("n1_trier_reels", _nl("ajouter(r, 2.5);ajouter(r, 1);ajouter(r, -0.5);trier(r);Ecrire(r)", "liste r: reel"), ["[-0.5, 1.0, 2.5]"]),
+    ("n1_trier_chaines_ordre", _nl('ajouter(c, "poire");ajouter(c, "abricot");ajouter(c, "pomme");trier(c);Ecrire(c[0]);Ecrire(c[1]);Ecrire(c[2])', "liste c: chaine"), ["abricot", "poire", "pomme"]),
+    ("n1_trier_doublons", _nl("ajouter(n, 2);ajouter(n, 1);ajouter(n, 2);ajouter(n, 1);trier(n);Ecrire(n)", _LN), ["[1, 1, 2, 2]"]),
+    ("n1_trier_deja_trie", _nl("ajouter(n, 1);ajouter(n, 2);trier(n);Ecrire(n)", _LN), ["[1, 2]"]),
+    ("n1_contient_oui", _nl("ajouter(n, 5);Ecrire(contient(n, 5))", _LN), ["VRAI"]),
+    ("n1_contient_non", _nl("ajouter(n, 5);Ecrire(contient(n, 6))", _LN), ["FAUX"]),
+    ("n1_contient_vide", _nl("Ecrire(contient(n, 6))", _LN), ["FAUX"]),
+    ("n1_contient_chaine", _nl('ajouter(c, "a");Ecrire(contient(c, "a"), contient(c, "A"))', "liste c: chaine"), ["VRAI FAUX"]),
+    ("n1_position_premiere", _nl("ajouter(n, 4);ajouter(n, 5);ajouter(n, 5);Ecrire(position(n, 5))", _LN), ["1"]),
+    ("n1_position_debut", _nl("ajouter(n, 4);Ecrire(position(n, 4))", _LN), ["0"]),
+    ("n1_condition_si", _nl('ajouter(n, 5);Si n[0] > 3 alors;Ecrire("grand");fin Si', _LN), ["grand"]),
+    ("n1_condition_contient", _nl('ajouter(n, 5);Si contient(n, 5) et longueur(n) = 1 alors;Ecrire("ok");fin Si', _LN), ["ok"]),
+    ("n1_condition_non_contient", _nl('ajouter(n, 5);Si non contient(n, 6) alors;Ecrire("ok");fin Si', _LN), ["ok"]),
+    ("n1_boucle_somme", _nl("ajouter(n, 1);ajouter(n, 2);ajouter(n, 3);s ← 0;pour i ← 0 à longueur(n) - 1 pas 1 faire;s ← s + n[i];fin pour;Ecrire(s)", _LN + ";i: entier;s: entier"), ["6"]),
+    ("n1_boucle_remplir", _nl("pour i ← 1 à 5 pas 1 faire;ajouter(n, i * i);fin pour;Ecrire(n)", _LN + ";i: entier"), ["[1, 4, 9, 16, 25]"]),
+    ("n1_boucle_vidage_negatif", _nl("ajouter(n, 1);ajouter(n, 2);ajouter(n, 3);tant que longueur(n) > 0 faire;Ecrire(n[-1]);supprimer(n, -1);fin tant que", _LN), ["3", "2", "1"]),
+    ("n1_arithmetique", _nl("ajouter(n, 3);ajouter(n, 4);Ecrire(n[0] + n[-1] * 2, n[0] > 2)", _LN), ["11 VRAI"]),
+    ("n1_ecriture_depuis_ecriture", _nl("ajouter(n, 3);n[0] ← n[0] + 1;n[0] ← n[0] * n[0];Ecrire(n)", _LN), ["[16]"]),
+    ("n1_natives_imbriquees", _nl("ajouter(n, 5);ajouter(n, longueur(n));ajouter(n, n[0]);inserer(n, 0, n[-1]);Ecrire(n)", _LN), ["[5, 5, 1, 5]"]),
+    ("n1_position_dans_ajouter", _nl("ajouter(n, 7);ajouter(n, position(n, 7));Ecrire(n)", _LN), ["[7, 0]"]),
+    ("n1_element_chaine_natives", _nl('ajouter(c, "abc");Ecrire(majuscule(c[0]), longueur(c[0]))', "liste c: chaine"), ["ABC 3"]),
+    ("n1_liste_caracteres", _nl("ajouter(k, 'x');Ecrire(k[0])", "liste k: caractere"), ["x"]),
+    ("n1_liste_booleens_element", _nl("ajouter(b, VRAI);ajouter(b, FAUX);Ecrire(b[0], b[1])", "liste b: booleen"), ["VRAI FAUX"]),
+    ("n1_affichage_liste_booleens", _nl("ajouter(b, VRAI);ajouter(b, FAUX);Ecrire(b)", "liste b: booleen"), ["[VRAI, FAUX]"]),
+    ("n1_affichage_reel_sans_bruit_flottant", _nl("ajouter(r, 0.1 + 0.2);Ecrire(r)", "liste r: reel"), ["[0.3]"]),
+    ("n1_affichage_reel_division", _nl("ajouter(r, 1.0 / 3.0);Ecrire(r)", "liste r: reel"), ["[0.333333333333]"]),
+    ("n1_affichage_reel_sans_notation_scientifique", _nl("ajouter(r, 10000000000000000000.0 * 1000000000000000.0);Ecrire(r)", "liste r: reel"), "PAS_SCIENTIFIQUE"),
+    ("n1_promotion_reel_ajouter", _nl("ajouter(r, 2);Ecrire(r)", "liste r: reel"), ["[2.0]"]),
+    ("n1_promotion_reel_ecriture", _nl("ajouter(r, 1.5);r[0] ← 7;Ecrire(r)", "liste r: reel"), ["[7.0]"]),
+    ("n1_promotion_reel_inserer", _nl("ajouter(r, 1.5);inserer(r, 0, 3);Ecrire(r)", "liste r: reel"), ["[3.0, 1.5]"]),
+    ("n1_deux_listes_independantes", _nl("ajouter(n, 1);ajouter(m, 2);Ecrire(n, m)", _LNM), ["[1] [2]"]),
+    ("n1_interpolation_dollar", _nl('ajouter(n, 5);ajouter(n, 7);Ecrire("e=$n[0] f=$n[1]")', _LN), ["e=5 f=7"]),
+    ("n1_interpolation_accolades_negatif", _nl('ajouter(n, 5);ajouter(n, 7);Ecrire("d=${n[-1]}")', _LN), ["d=7"]),
+    ("n1_interpolation_liste_entiere", _nl('ajouter(n, 5);Ecrire("t=$n")', _LN), ["t=[5]"]),
+    ("n1_interpolation_expression", _nl('ajouter(n, 5);ajouter(n, 7);Ecrire("s=${n[0] + n[1]}")', _LN), ["s=12"]),
+    ("n1_interpolation_deux_collees", _nl('ajouter(n, 5);ajouter(n, 7);Ecrire("$n[0]$n[1]")', _LN), ["57"]),
+    ("n1_interpolation_chaine", _nl('ajouter(c, "z");Ecrire("lettre=$c[0]!")', "liste c: chaine"), ["lettre=z!"]),
+    ("n1_interpolation_dollar_seul_apres", _nl('ajouter(n, 5);Ecrire("$n[0].")', _LN), ["5."]),
+    ("n1_tableau_inchange_parentheses", _nl("T(0) ← 4;T(-0) ← 5;Ecrire(T(0))", "tableau T(2): entier"), ["5"]),
+    ("n1_tableau_et_liste_ensemble", _nl("T(1) ← 8;ajouter(n, T(1));Ecrire(n, T(1))", _LN + ";tableau T(2): entier"), ["[8] 8"]),
+]
+
+CAS_LISTES_N2 = [
+    ("n2_inserer_position_len", _nl("ajouter(n, 1);ajouter(n, 2);inserer(n, 2, 3);Ecrire(n)", _LN), ["[1, 2, 3]"]),
+    ("n2_inserer_position_moins_len", _nl("ajouter(n, 1);ajouter(n, 2);inserer(n, -2, 0);Ecrire(n)", _LN), ["[0, 1, 2]"]),
+    ("n2_inserer_trop_loin", _nl("ajouter(n, 1);inserer(n, 2, 0)", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_inserer_trop_negatif", _nl("ajouter(n, 1);inserer(n, -2, 0)", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_inserer_negatif_liste_vide", _nl("inserer(n, -1, 0)", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_inserer_un_sur_vide", _nl("inserer(n, 1, 0)", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_supprimer_moins_len", _nl("ajouter(n, 1);ajouter(n, 2);supprimer(n, -2);Ecrire(n)", _LN), ["[2]"]),
+    ("n2_supprimer_len", _nl("ajouter(n, 1);supprimer(n, 1)", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_supprimer_trop_negatif", _nl("ajouter(n, 1);supprimer(n, -2)", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_supprimer_liste_vide", _nl("supprimer(n, 0)", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_supprimer_liste_vide_negatif", _nl("supprimer(n, -1)", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_supprimer_deux_fois_le_dernier", _nl("ajouter(n, 1);supprimer(n, 0);supprimer(n, 0)", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_lecture_len", _nl("ajouter(n, 1);Ecrire(n[1])", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_lecture_moins_len_moins_un", _nl("ajouter(n, 1);Ecrire(n[-2])", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_lecture_liste_vide", _nl("Ecrire(n[0])", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_lecture_negatif_liste_vide", _nl("Ecrire(n[-1])", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_ecriture_liste_vide", _nl("n[0] ← 1", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_ecriture_len", _nl("ajouter(n, 1);n[1] ← 5", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_ecriture_trop_negatif", _nl("ajouter(n, 1);n[-2] ← 5", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_indice_gigantesque", _nl("ajouter(n, 1);Ecrire(n[1000000000000000000])", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_indice_gigantesque_negatif", _nl("ajouter(n, 1);Ecrire(n[-1000000000000000000])", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_indice_hors_64_bits", _nl("ajouter(n, 1);Ecrire(n[99999999999999999999999])", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_position_absent", _nl("ajouter(n, 1);Ecrire(position(n, 2))", _LN), "ERREUR@Interpreteur", {"bi": True, "msg": "contient"}),
+    ("n2_position_liste_vide", _nl("Ecrire(position(n, 2))", _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_un_seul_element_debut_fin", _nl("ajouter(n, 8);Ecrire(n[0], n[-1])", _LN), ["8 8"]),
+    ("n2_trier_vide", _nl("trier(n);Ecrire(n)", _LN), ["[]"]),
+    ("n2_trier_un_element", _nl("ajouter(n, 1);trier(n);Ecrire(n)", _LN), ["[1]"]),
+    ("n2_trier_negatifs", _nl("ajouter(n, 0);ajouter(n, -5);ajouter(n, -10);trier(n);Ecrire(n)", _LN), ["[-10, -5, 0]"]),
+    ("n2_trier_reels_et_entiers_promus", _nl("ajouter(r, 2);ajouter(r, 1.5);trier(r);Ecrire(r)", "liste r: reel"), ["[1.5, 2.0]"]),
+    ("n2_trier_chaines_vides_et_accents", _nl('ajouter(c, "b");ajouter(c, "");ajouter(c, "a");trier(c);Ecrire(longueur(c[0]), c[1], c[2])', "liste c: chaine"), ["0 a b"]),
+    ("n2_vider_vide", _nl("vider(n);Ecrire(n)", _LN), ["[]"]),
+    ("n2_vider_deux_fois", _nl("ajouter(n, 1);vider(n);vider(n);Ecrire(longueur(n))", _LN), ["0"]),
+    ("n2_valeurs_extremes", _nl("ajouter(n, 9223372036854775807);ajouter(n, -9223372036854775808);Ecrire(n)", _LN), ["[9223372036854775807, -9223372036854775808]"], {"sans_separateur": True}),
+    ("n2_zero_negatif_reel_comme_le_scalaire", _nl("ajouter(r, -0.0);Ecrire(r)", "liste r: reel"), ["[0.0]"]),
+    ("n2_chaine_vide_dans_liste", _nl('ajouter(c, "");Ecrire(longueur(c[0]), longueur(c))', "liste c: chaine"), ["0 1"]),
+    ("n2_chaine_avec_accents_emoji", _nl('ajouter(c, "été 👍");Ecrire(c[0])', "liste c: chaine"), ["été 👍"]),
+    ("n2_chaine_avec_crochets", _nl('ajouter(c, "[0]");Ecrire(c[0])', "liste c: chaine"), ["[0]"]),
+    ("n2_interpolation_crochet_non_ferme", _nl('ajouter(n, 1);Ecrire("a=$n[0")', _LN), "ERREUR", _BI),
+    ("n2_interpolation_indice_hors_bornes", _nl('ajouter(n, 1);Ecrire("a=$n[5]")', _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_interpolation_liste_vide_indice", _nl('Ecrire("a=${n[0]}")', _LN), "ERREUR@Interpreteur", _BI),
+    ("n2_texte_avec_crochets_sans_dollar", _nl('Ecrire("tab [x] et [0] fin")'), ["tab [x] et [0] fin"]),
+    ("n2_lire_dans_liste_hors_bornes", _nl("lire(n[0]);Ecrire(n)", _LN), "ERREUR@Interpreteur", {"bi": True, "entrees": ["5"]}),
+    ("n2_lire_dans_liste", _nl("ajouter(n, 0);lire(n[0]);Ecrire(n)", _LN), "ENTREES:12|[12]"),
+    ("n2_lire_negatif_dans_liste", _nl("ajouter(n, 0);ajouter(n, 0);lire(n[-1]);Ecrire(n)", _LN), "ENTREES:5|[0, 5]"),
+    ("n2_lire_reel_dans_liste_reel", _nl("ajouter(r, 0);lire(r[0]);Ecrire(r)", "liste r: reel"), "ENTREES:3|[3.0]"),
+    ("n2_lire_saisie_invalide_redemande", _nl("ajouter(n, 0);lire(n[0]);Ecrire(n)", _LN), "ENTREES:abc,x,4|[4]"),
+]
+
+CAS_LISTES_N3 = [
+    # ── types des éléments ──
+    ("n3_ajouter_chaine_dans_entiers", _nl('ajouter(n, "a")', _LN), "ERREUR@" + _AN, _BI),
+    ("n3_ajouter_reel_dans_entiers", _nl("ajouter(n, 2.5)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_ajouter_booleen_dans_entiers", _nl("ajouter(n, VRAI)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_ajouter_entier_dans_chaines", _nl("ajouter(c, 5)", "liste c: chaine"), "ERREUR@" + _AN, _BI),
+    ("n3_ajouter_chaine_dans_reels", _nl('ajouter(r, "a")', "liste r: reel"), "ERREUR@" + _AN, _BI),
+    ("n3_ajouter_entier_dans_booleens", _nl("ajouter(b, 1)", "liste b: booleen"), "ERREUR@" + _AN, _BI),
+    ("n3_inserer_element_mauvais_type", _nl('inserer(n, 0, "a")', _LN), "ERREUR@" + _AN, _BI),
+    ("n3_inserer_position_chaine", _nl('inserer(n, "a", 1)', _LN), "ERREUR@" + _AN, _BI),
+    ("n3_inserer_position_reel", _nl("inserer(n, 1.5, 1)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_supprimer_position_chaine", _nl('supprimer(n, "a")', _LN), "ERREUR@" + _AN, _BI),
+    ("n3_supprimer_position_reel", _nl("supprimer(n, 1.5)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_contient_mauvais_type", _nl('Ecrire(contient(n, "a"))', _LN), "ERREUR@" + _AN, _BI),
+    ("n3_position_mauvais_type", _nl('Ecrire(position(n, "a"))', _LN), "ERREUR@" + _AN, _BI),
+    # ── arité ──
+    ("n3_ajouter_sans_element", _nl("ajouter(n)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_ajouter_trop_arguments", _nl("ajouter(n, 1, 2)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_inserer_deux_arguments", _nl("inserer(n, 1)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_supprimer_un_argument", _nl("supprimer(n)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_vider_deux_arguments", _nl("vider(n, 1)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_trier_sans_argument", _nl("trier()", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_longueur_deux_listes", _nl("Ecrire(longueur(n, n))", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_contient_un_argument", _nl("Ecrire(contient(n))", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_position_un_argument", _nl("Ecrire(position(n))", _LN), "ERREUR@" + _AN, _BI),
+    # ── premier argument qui n'est pas une liste ──
+    ("n3_ajouter_sur_entier", _nl("ajouter(x, 1)", "x: entier"), "ERREUR@" + _AN, _BI),
+    ("n3_ajouter_sur_litteral", _nl("ajouter(5, 1)"), "ERREUR@" + _AN, _BI),
+    ("n3_vider_sur_entier", _nl("vider(x);Ecrire(x)", "x: entier"), "ERREUR@" + _AN, _BI),
+    ("n3_ajouter_sur_tableau", _nl("ajouter(T, 1)", "tableau T(2): entier"), "ERREUR@" + _AN, _BI),
+    ("n3_ajouter_sur_chaine", _nl('ajouter(s, "a")', "s: chaine"), "ERREUR@" + _AN, _BI),
+    ("n3_ajouter_liste_inexistante", _nl("ajouter(fantome, 1)"), "ERREUR@" + _AN, _BI),
+    ("n3_trier_sur_entier", _nl("trier(x);Ecrire(x)", "x: entier"), "ERREUR@" + _AN, _BI),
+    # ── instruction utilisée comme valeur ──
+    ("n3_ajouter_dans_affectation", _nl("x ← ajouter(n, 1);Ecrire(x)", _LN + ";x: entier"), "ERREUR@" + _AN, {"bi": True, "msg": "instruction"}),
+    ("n3_ajouter_dans_ecrire", _nl("Ecrire(ajouter(n, 1))", _LN), "ERREUR@" + _AN, {"bi": True, "msg": "instruction"}),
+    ("n3_vider_dans_affectation", _nl("x ← vider(n);Ecrire(x)", _LN + ";x: entier"), "ERREUR@" + _AN, {"bi": True, "msg": "instruction"}),
+    ("n3_supprimer_dans_ecrire", _nl("ajouter(n, 1);Ecrire(supprimer(n, 0))", _LN), "ERREUR@" + _AN, {"bi": True, "msg": "instruction"}),
+    ("n3_trier_dans_condition", _nl('Si trier(n) alors;Ecrire("a");fin Si', _LN), "ERREUR@" + _AN, {"bi": True, "msg": "instruction"}),
+    # ── fonction à valeur utilisée comme instruction ──
+    ("n3_longueur_comme_instruction", _nl("longueur(n)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_contient_comme_instruction", _nl("contient(n, 1)", _LN), "ERREUR@" + _AN, _BI),
+    # ── résultat dans le mauvais type ──
+    ("n3_longueur_dans_chaine", _nl("s ← longueur(n);Ecrire(s)", _LN + ";s: chaine"), "ERREUR@" + _AN, _BI),
+    ("n3_contient_dans_entier", _nl("x ← contient(n, 1);Ecrire(x)", _LN + ";x: entier"), "ERREUR@" + _AN, _BI),
+    ("n3_element_chaine_dans_entier", _nl('ajouter(c, "a");x ← c[0];Ecrire(x)', "liste c: chaine;x: entier"), "ERREUR@" + _AN, _BI),
+    ("n3_element_reel_dans_entier", _nl("ajouter(r, 1);x ← r[0];Ecrire(x)", "liste r: reel;x: entier"), "ERREUR@" + _AN, _BI),
+    ("n3_element_entier_dans_chaine", _nl("ajouter(n, 1);s ← n[0];Ecrire(s)", _LN + ";s: chaine"), "ERREUR@" + _AN, _BI),
+    ("n3_element_dans_liste_mauvais_type", _nl('ajouter(c, "a");ajouter(n, c[0])', "liste n: entier;liste c: chaine"), "ERREUR@" + _AN, _BI),
+    ("n3_ecriture_element_mauvais_type", _nl('ajouter(n, 1);n[0] ← "a"', _LN), "ERREUR@" + _AN, _BI),
+    ("n3_ecriture_element_reel_dans_entier", _nl("ajouter(n, 1);n[0] ← 2.5", _LN), "ERREUR@" + _AN, _BI),
+    # ── () pour liste / [] pour tableau (K4 / K5) ──
+    ("n3_k4_lecture_parentheses", _nl("ajouter(n, 1);Ecrire(n(0))", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_k4_ecriture_parentheses", _nl("ajouter(n, 1);n(0) ← 5", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_k4_lire_parentheses", _nl("ajouter(n, 1);lire(n(0))", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_k4_dans_condition", _nl('ajouter(n, 1);Si n(0) = 1 alors;Ecrire("a");fin Si', _LN), "ERREUR@" + _AN, _BI),
+    ("n3_k4_dans_interpolation", _nl('ajouter(n, 1);Ecrire("a=$n(0)")', _LN), "ERREUR@" + _AN, _BI),
+    ("n3_k5_lecture_crochets", _nl("T(0) ← 1;Ecrire(T[0])", "tableau T(2): entier"), "ERREUR@" + _AN, _BI),
+    ("n3_k5_ecriture_crochets", _nl("T[0] ← 1;Ecrire(T(0))", "tableau T(2): entier"), "ERREUR@" + _AN, _BI),
+    ("n3_k5_lire_crochets", _nl("lire(T[0]);Ecrire(T(0))", "tableau T(2): entier"), "ERREUR@" + _AN, _BI),
+    ("n3_k5_tableau_2d_crochets", _nl("T[0, 0] ← 1;Ecrire(T(0, 0))", "tableau T(2, 2): entier"), "ERREUR@" + _AN, _BI),
+    ("n3_k5_dans_interpolation", _nl('T(0) ← 1;Ecrire("a=$T[0]")', "tableau T(2): entier"), "ERREUR@" + _AN, _BI),
+    # ── un seul indice (K6) ──
+    ("n3_k6_deux_indices_lecture", _nl("ajouter(n, 1);Ecrire(n[0, 1])", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_k6_deux_indices_ecriture", _nl("ajouter(n, 1);n[0, 1] ← 2", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_k6_deux_indices_lire", _nl("ajouter(n, 1);lire(n[0, 1])", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_k6_double_crochet", _nl("ajouter(n, 1);Ecrire(n[0][0])", _LN), "ERREUR"),
+    ("n3_k6_trois_indices", _nl("ajouter(n, 1);Ecrire(n[0, 0, 0])", _LN), "ERREUR@" + _AN, _BI),
+    # ── indices de mauvais type ──
+    ("n3_indice_chaine", _nl('ajouter(n, 1);Ecrire(n["a"])', _LN), "ERREUR@" + _AN, _BI),
+    ("n3_indice_reel", _nl("ajouter(n, 1);Ecrire(n[1.5])", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_indice_booleen", _nl("ajouter(n, 1);Ecrire(n[VRAI])", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_indice_liste", _nl("ajouter(n, 1);Ecrire(n[n])", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_indice_chaine_ecriture", _nl('ajouter(n, 1);n["a"] ← 1', _LN), "ERREUR@" + _AN, _BI),
+    ("n3_indice_reel_ecriture", _nl("ajouter(n, 1);n[0.5] ← 1", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_indice_variable_reelle", _nl("ajouter(n, 1);x ← 0.0;Ecrire(n[x])", _LN + ";x: reel"), "ERREUR@" + _AN, _BI),
+    # ── syntaxe des crochets ──
+    ("n3_crochet_vide", _nl("ajouter(n, 1);Ecrire(n[])", _LN), "ERREUR"),
+    ("n3_crochet_non_ferme", _nl("ajouter(n, 1);Ecrire(n[0)", _LN), "ERREUR"),
+    ("n3_crochet_non_ouvert", _nl("ajouter(n, 1);Ecrire(n0])", _LN), "ERREUR"),
+    ("n3_crochet_ferme_en_trop", _nl("ajouter(n, 1);Ecrire(n[0]])", _LN), "ERREUR"),
+    ("n3_crochet_nu", _nl("Ecrire([0])"), "ERREUR"),
+    ("n3_crochet_sur_entier", _nl("x ← 1;Ecrire(x[0])", "x: entier"), "ERREUR@" + _AN, _BI),
+    ("n3_crochet_sur_chaine", _nl('s ← "abc";Ecrire(s[0])', "s: chaine"), "ERREUR@" + _AN, _BI),
+    ("n3_crochet_sur_inconnu", _nl("Ecrire(fantome[0])"), "ERREUR@" + _AN, _BI),
+    ("n3_crochet_sur_litteral", _nl("Ecrire(5[0])"), "ERREUR"),
+    ("n3_litteral_liste", _nl("n ← [1, 2];Ecrire(n)", _LN), "ERREUR"),
+    # ── la liste entière n'est pas une valeur comme les autres ──
+    ("n3_liste_dans_entier", _nl("x ← n;Ecrire(x)", _LN + ";x: entier"), "ERREUR@" + _AN, _BI),
+    ("n3_entier_dans_liste", _nl("n ← 5;Ecrire(n)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_chaine_dans_liste", _nl('n ← "a";Ecrire(n)', _LN), "ERREUR@" + _AN, _BI),
+    ("n3_liste_entiers_dans_liste_chaines", _nl('ajouter(n, 1);c ← n;Ecrire(c)', _LN + ";liste c: chaine"), "ERREUR@" + _AN, _BI),
+    ("n3_liste_entiers_dans_liste_reels", _nl("ajouter(n, 1);r ← n;Ecrire(r)", _LN + ";liste r: reel"), "ERREUR@" + _AN, _BI),
+    ("n3_tableau_dans_liste", _nl("T(0) ← 1;n ← T;Ecrire(n)", _LN + ";tableau T(2): entier"), "ERREUR@" + _AN, _BI),
+    ("n3_liste_dans_tableau", _nl("ajouter(n, 1);T ← n;Ecrire(T(0))", _LN + ";tableau T(2): entier"), "ERREUR@" + _AN, _BI),
+    ("n3_comparaison_listes_egal", _nl('ajouter(n, 1);ajouter(m, 1);Si n = m alors;Ecrire("a");fin Si', _LNM), "ERREUR@" + _AN, _BI),
+    ("n3_comparaison_listes_inferieur", _nl('Si n < m alors;Ecrire("a");fin Si', _LNM), "ERREUR@" + _AN, _BI),
+    ("n3_liste_comme_condition", _nl('Si n alors;Ecrire("a");fin Si', _LN), "ERREUR@" + _AN, _BI),
+    ("n3_non_liste", _nl("Ecrire(non n)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_moins_liste", _nl("Ecrire(-n)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_addition_liste_entier", _nl("Ecrire(n + 1)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_multiplication_liste", _nl("Ecrire(n * 2)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_liste_dans_pour", _nl("pour i ← 0 à n pas 1 faire;Ecrire(i);fin pour", _LN + ";i: entier"), "ERREUR@" + _AN, _BI),
+    ("n3_liste_comme_pas", _nl("pour i ← 0 à 3 pas n faire;Ecrire(i);fin pour", _LN + ";i: entier"), "ERREUR@" + _AN, _BI),
+    ("n3_lire_liste_entiere", _nl("lire(n)", _LN), "ERREUR@" + _AN, _BI),
+    ("n3_liste_comme_valeur_de_retour", "algorithme a\nfonction f(): entier\ndebut\n\tretourne n\nfin fonction\nvariables\n\tliste n: entier\ndebut\n\tEcrire(f())\nfin\n", "ERREUR"),
+    # ── déclarations ──
+    ("n3_decl_taille", _nl("ajouter(n, 1);Ecrire(n)", "liste n(3): entier"), "ERREUR"),
+    ("n3_decl_sans_type", _nl("Ecrire(1)", "liste n"), "ERREUR"),
+    ("n3_decl_type_inconnu", _nl("Ecrire(1)", "liste n: inconnu"), "ERREUR"),
+    ("n3_decl_liste_de_liste", _nl("Ecrire(1)", "liste n: liste entier"), "ERREUR"),
+    ("n3_decl_liste_de_tableau", _nl("Ecrire(1)", "liste n: tableau"), "ERREUR"),
+    ("n3_decl_sans_nom", _nl("Ecrire(1)", "liste : entier"), "ERREUR"),
+    ("n3_decl_double", _nl("ajouter(n, 1);Ecrire(n)", "liste n: entier;liste n: entier"), "ERREUR@" + _AN, _BI),
+    ("n3_decl_double_types_differents", _nl("Ecrire(1)", "liste n: entier;n: entier"), "ERREUR@" + _AN, _BI),
+    ("n3_decl_nom_du_programme", "algorithme essai\nvariables\n\tliste essai: entier\ndebut\n\tajouter(essai, 1)\nfin\n", "ERREUR@" + _AN),
+    ("n3_decl_nom_mot_cle", _nl("ajouter(si, 1)", "liste si: entier"), "ERREUR"),
+    ("n3_decl_inutilisee_bloquee_avant_execution", _nl("Ecrire(1)", _LN), "ERREUR@" + _AN, {"bi": True, "msg": "jamais"}),
+    ("n3_decl_inutilisee_parmi_utilisees", _nl("ajouter(n, 1);Ecrire(n)", _LNM), "ERREUR@" + _AN, {"bi": True, "msg": "'m'"}),
+    ("n3_liste_a_la_declaration_de_constante", "algorithme a\nconstante n = [1, 2]\ndebut\n\tEcrire(1)\nfin\n", "ERREUR"),
+    # ── liste dans une fonction : à décider ──
+    ("n3_liste_en_parametre", "algorithme a\nfonction f(L: liste entier): entier\ndebut\n\tretourne longueur(L)\nfin fonction\nvariables\n\tliste n: entier\ndebut\n\tEcrire(f(n))\nfin\n", "ERREUR", {"cat": "LISTES_A_DECIDER"}),
+]
+
+CAS_LISTES_N4 = [
+    ("n4_copie_independante_ajouter", _nl("ajouter(a, 1);b ← a;ajouter(b, 2);Ecrire(a, b)", "liste a: entier;liste b: entier"), ["[1] [1, 2]"]),
+    ("n4_copie_independante_element", _nl("ajouter(a, 1);b ← a;b[0] ← 9;Ecrire(a, b)", "liste a: entier;liste b: entier"), ["[1] [9]"]),
+    ("n4_copie_independante_supprimer", _nl("ajouter(a, 1);ajouter(a, 2);b ← a;supprimer(b, 0);Ecrire(a, b)", "liste a: entier;liste b: entier"), ["[1, 2] [2]"]),
+    ("n4_copie_independante_inserer", _nl("ajouter(a, 1);b ← a;inserer(b, 0, 0);Ecrire(a, b)", "liste a: entier;liste b: entier"), ["[1] [0, 1]"]),
+    ("n4_copie_independante_trier", _nl("ajouter(a, 2);ajouter(a, 1);b ← a;trier(b);Ecrire(a, b)", "liste a: entier;liste b: entier"), ["[2, 1] [1, 2]"]),
+    ("n4_copie_independante_vider", _nl("ajouter(a, 1);b ← a;vider(b);Ecrire(a, b)", "liste a: entier;liste b: entier"), ["[1] []"]),
+    ("n4_copie_modif_source_apres", _nl("ajouter(a, 1);b ← a;a[0] ← 7;vider(a);Ecrire(a, b)", "liste a: entier;liste b: entier"), ["[] [1]"]),
+    ("n4_copie_vers_liste_non_vide", _nl("ajouter(a, 1);ajouter(b, 5);ajouter(b, 6);b ← a;Ecrire(b)", "liste a: entier;liste b: entier"), ["[1]"]),
+    ("n4_copie_en_chaine", _nl("ajouter(a, 1);b ← a;c ← b;c[0] ← 3;Ecrire(a, b, c)", "liste a: entier;liste b: entier;liste c: entier"), ["[1] [1] [3]"]),
+    ("n4_auto_affectation_interdite", _nl("ajouter(a, 1);a ← a;Ecrire(a)", "liste a: entier"), "ERREUR@" + _AN, {"bi": True, "msg": "elle-même"}),
+    ("n4_copie_dans_boucle", _nl("ajouter(a, 1);pour i ← 1 à 3 pas 1 faire;b ← a;ajouter(b, i);fin pour;Ecrire(a, b)", "liste a: entier;liste b: entier;i: entier"), ["[1] [1, 3]"]),
+    ("n4_copie_apres_croisement", _nl("ajouter(a, 1);b ← a;ajouter(b, 2);a ← b;ajouter(a, 3);Ecrire(a, b)", "liste a: entier;liste b: entier"), ["[1, 2, 3] [1, 2]"]),
+    ("n4_copie_liste_reels", _nl("ajouter(a, 1);b ← a;ajouter(b, 2);Ecrire(a, b)", "liste a: reel;liste b: reel"), ["[1.0] [1.0, 2.0]"]),
+    ("n4_copie_liste_chaines", _nl('ajouter(a, "x");b ← a;b[0] ← "y";Ecrire(a[0], b[0])', "liste a: chaine;liste b: chaine"), ["x y"]),
+    ("n4_element_est_une_copie", _nl("ajouter(a, 4);x ← a[0];x ← 9;Ecrire(a, x)", "liste a: entier;x: entier"), ["[4] 9"]),
+    ("n4_element_dans_liste_est_une_copie", _nl("x ← 4;ajouter(a, x);x ← 9;Ecrire(a, x)", "liste a: entier;x: entier"), ["[4] 9"]),
+    ("n4_une_liste_dans_elle_meme", _nl("ajouter(a, 1);ajouter(a, a[0]);a[0] ← 5;Ecrire(a)", "liste a: entier"), ["[5, 1]"]),
+    ("n4_tableau_affectation_globale_interdite", _nl("T(0) ← 1;U ← T;Ecrire(U(0))", "tableau T(2): entier;tableau U(2): entier"), "ERREUR@" + _AN, {"bi": True, "msg": "globale"}),
+    ("n4_tableau_2d_affectation_globale_interdite", _nl("T(0, 0) ← 1;U ← T;Ecrire(U(0, 0))", "tableau T(2, 2): entier;tableau U(2, 2): entier"), "ERREUR@" + _AN, {"bi": True, "msg": "globale"}),
+    ("n4_tableau_reel_promotion", _nl("T(0) ← 43;Ecrire(T(0))", "tableau T(2): reel"), ["43.0"]),
+    ("n4_listes_nommees_comme_natives_variable_gagne", _nl("ajouter(longueur, 3);Ecrire(longueur)", "liste longueur: entier"), ["[3]"], {"cat": "LISTES_A_DECIDER"}),
+    ("n4_liste_et_variable_meme_nom_interdit", _nl("n ← 1;ajouter(n, 1)", "liste n: entier;n: entier"), "ERREUR@" + _AN, _BI),
+]
+
+# Cas dont le comportement attend une décision (n'échouent pas le build, mais s'affichent) :
+CAS_LISTES_A_DECIDER = [
+    ("ad_trier_booleens_refuse", _nl("ajouter(b, VRAI);trier(b);Ecrire(b[0])", "liste b: booleen"), "ERREUR@" + _AN, _BI),
+    ("ad_liste_seulement_alimentee_par_ajouter", _nl("ajouter(n, 1)", _LN), "ERREUR@" + _AN, {"bi": True, "msg": "jamais"}),
+    ("ad_liste_entiers_groupes_comme_les_scalaires", _nl("ajouter(n, 1000);Ecrire(n, n[0])", _LN), ["[1_000] 1_000"]),
+    ("ad_et_court_circuit", _nl('Si FAUX et n[5] = 1 alors;Ecrire("x");sinon;Ecrire("court");fin Si', _LN), ["court"]),
+    ("ad_ou_court_circuit", _nl('Si VRAI ou n[5] = 1 alors;Ecrire("court");fin Si', _LN), ["court"]),
+    ("ad_et_garde_longueur", _nl('Si longueur(n) > 0 et n[0] = 1 alors;Ecrire("x");sinon;Ecrire("vide");fin Si', _LN), ["vide"]),
+]
+for _c in CAS_LISTES_A_DECIDER:
+    pass
+
+def _niveau_listes(cas, cat_defaut):
+    out = []
+    for c in cas:
+        opts = dict(c[3]) if len(c) > 3 else {}
+        opts.setdefault("cat", cat_defaut)
+        out.append((c[0], c[1], c[2], opts))
+    return out
+
+def _modele_fuzz(ops):
+    """Oracle Python : rejoue la suite d'opérations. Retourne (lignes attendues, erreur?)."""
+    n, r, b, sortie = [], [], None, []
+    for op in ops:
+        k = op[0]
+        if k == "ajouter":
+            n.append(op[1])
+        elif k == "ajouter_r":
+            r.append(float(op[1]))
+        elif k == "inserer":
+            p = op[1]
+            if p < -len(n) or p > len(n):
+                return sortie, True, None
+            n.insert(p, op[2])
+        elif k == "supprimer":
+            p = op[1]
+            if not n or p < -len(n) or p >= len(n):
+                return sortie, True, None
+            del n[p]
+        elif k == "vider":
+            n.clear()
+        elif k == "trier":
+            n.sort()
+        elif k == "trier_r":
+            r.sort()
+        elif k == "ecrire":
+            sortie.append(str(n))
+        elif k == "ecrire_r":
+            sortie.append(str(r))
+        elif k == "longueur":
+            sortie.append(str(len(n)))
+        elif k == "lire":
+            i = op[1]
+            if i < -len(n) or i >= len(n):
+                return sortie, True, None
+            sortie.append(str(n[i]))
+        elif k == "ecrire_elt":
+            i = op[1]
+            if i < -len(n) or i >= len(n):
+                return sortie, True, None
+            n[i] = op[2]
+        elif k == "contient":
+            sortie.append("VRAI" if op[1] in n else "FAUX")
+        elif k == "position":
+            if op[1] not in n:
+                return sortie, True, None
+            sortie.append(str(n.index(op[1])))
+        elif k == "copie":
+            b = list(n)
+        elif k == "modifie_copie":
+            if b is None:
+                continue
+            b.append(op[1])
+        elif k == "ecrire_copie":
+            if b is not None:
+                sortie.append(str(b))
+    fin = []
+    if r_utilise(ops): fin.append(str(r))
+    if b is not None: fin.append(str(b))
+    fin.append(str(len(n)))
+    return sortie, False, fin
+
+def r_utilise(ops):
+    return any(o[0] in ("ajouter_r", "trier_r", "ecrire_r") for o in ops)
+
+def _programme_fuzz(ops):
+    corps, utilise_r, utilise_b = [], False, False
+    for op in ops:
+        k = op[0]
+        if k == "ajouter": corps.append(f"ajouter(n, {op[1]})")
+        elif k == "ajouter_r": corps.append(f"ajouter(r, {op[1]})"); utilise_r = True
+        elif k == "inserer": corps.append(f"inserer(n, {op[1]}, {op[2]})")
+        elif k == "supprimer": corps.append(f"supprimer(n, {op[1]})")
+        elif k == "vider": corps.append("vider(n)")
+        elif k == "trier": corps.append("trier(n)")
+        elif k == "trier_r": corps.append("trier(r)"); utilise_r = True
+        elif k == "ecrire": corps.append("Ecrire(n)")
+        elif k == "ecrire_r": corps.append("Ecrire(r)"); utilise_r = True
+        elif k == "longueur": corps.append("Ecrire(longueur(n))")
+        elif k == "lire": corps.append(f"Ecrire(n[{op[1]}])")
+        elif k == "ecrire_elt": corps.append(f"n[{op[1]}] ← {op[2]}")
+        elif k == "contient": corps.append(f"Ecrire(contient(n, {op[1]}))")
+        elif k == "position": corps.append(f"Ecrire(position(n, {op[1]}))")
+        elif k == "copie": corps.append("b ← n"); utilise_b = True
+        elif k == "modifie_copie": corps.append(f"ajouter(b, {op[1]})"); utilise_b = True
+        elif k == "ecrire_copie": corps.append("Ecrire(b)"); utilise_b = True
+    # b doit être initialisée avant modifie_copie/ecrire_copie : le modèle les ignore tant qu'il n'y a pas eu de copie.
+    vus_copie, final = False, []
+    for ligne in corps:
+        if ligne == "b ← n":
+            vus_copie = True
+            final.append(ligne)
+        elif ligne.startswith("ajouter(b,") or ligne == "Ecrire(b)":
+            if vus_copie:
+                final.append(ligne)
+        else:
+            final.append(ligne)
+    corps = final
+    variables = ["liste n: entier"]
+    if utilise_r: variables.append("liste r: reel")
+    if utilise_b and vus_copie: variables.append("liste b: entier")
+    fin = (["Ecrire(r)"] if utilise_r else []) + (["Ecrire(b)"] if vus_copie else [])
+    texte = "\n".join(corps + fin + ["Ecrire(longueur(n))"])
+    return _nl(texte.replace("\n", ";"), ";".join(variables))
+
+def _idx(rnd, taille, marge):
+    bas, haut = -taille - marge, taille - 1 + marge
+    return rnd.randint(bas, haut) if bas <= haut else rnd.choice([0, -1])
+
+def _ops_aleatoires(rnd, longueur):
+    ops = []
+    taille = 0
+    for _ in range(longueur):
+        v = rnd.randint(-9, 9)
+        k = rnd.choices(
+            ["ajouter", "ajouter", "ajouter", "inserer", "supprimer", "vider", "trier", "ecrire", "longueur",
+             "lire", "ecrire_elt", "contient", "position", "copie", "modifie_copie", "ecrire_copie", "ajouter_r", "trier_r", "ecrire_r"],
+            k=1)[0]
+        marge = rnd.choice([0, 0, 0, 1, 2, 3])
+        if k == "ajouter": ops.append((k, v)); taille += 1
+        elif k == "ajouter_r": ops.append((k, v))
+        elif k == "inserer": ops.append((k, rnd.randint(-taille - marge, taille + marge), v)); taille += 1
+        elif k == "supprimer": ops.append((k, _idx(rnd, taille, marge))); taille = max(taille - 1, 0)
+        elif k == "vider": ops.append((k,)); taille = 0
+        elif k == "lire": ops.append((k, _idx(rnd, taille, marge)))
+        elif k == "ecrire_elt": ops.append((k, _idx(rnd, taille, marge), v))
+        elif k in ("contient", "position"): ops.append((k, v))
+        elif k == "modifie_copie": ops.append((k, v))
+        else: ops.append((k,))
+    return ops
+
+def _executer_cas_liste(cas):
+    """Retourne une liste de (catégorie, nom, détail) pour un cas."""
+    nom, code, attendu, opts = cas
+    erreurs = []
+    cat = opts.get("cat", "LISTES_NON_RESPECTE")
+    entrees = list(opts.get("entrees", []))
+    if isinstance(attendu, str) and attendu.startswith("ENTREES:"):
+        reste = attendu[len("ENTREES:"):]
+        ent, attendu_lignes = reste.split("|", 1)
+        entrees = ent.split(",")
+        attendu = [attendu_lignes]
+    etape = None
+    if isinstance(attendu, str) and attendu.startswith("ERREUR@"):
+        etape = attendu.split("@", 1)[1]
+        attendu = "ERREUR"
+    if etape in ("Analyseur_semantique",):
+        code = code.replace("debut\n", 'debut\n\tEcrire("AVANT")\n', 1)
+    timeout = opts.get("timeout", TIMEOUT_MUTATION + 3)
+    rc, sortie = lancer_code(code, entrees, timeout=timeout)
+    if rc == 124:
+        return [("TIMEOUT", nom, "")]
+    if not pas_de_traceback(sortie):
+        return [("CRASH_PYTHON_LISTES", nom, sortie.strip().splitlines()[-1][:110])]
+    if attendu == "ERREUR":
+        if rc != 1 or not est_erreur_propre(sortie):
+            return [(cat, nom, f"attendu ERREUR, obtenu rc={rc} : {_lignes_sortie(sortie)[:3]}")]
+        norm = _norm(sortie)
+        if "jamais utilis" in norm and opts.get("msg") not in ("jamais", "'m'"):
+            erreurs.append((cat, nom, "erreur parasite : variable 'déclarée mais jamais utilisée' (le test ne teste pas ce qu'il croit)"))
+        if etape and etape not in sortie:
+            erreurs.append((cat, nom, f"erreur détectée à une autre étape (attendu {etape}) : {norm[-100:]}"))
+        if etape == "Analyseur_semantique" and "AVANT" in sortie:
+            erreurs.append((cat, nom, "le programme a commencé à s'exécuter avant l'erreur (devrait être bloqué avant l'interprétation)"))
+        if opts.get("msg") and opts["msg"] not in sortie:
+            erreurs.append((cat, nom, f"message attendu contenant « {opts['msg']} » : {norm[-100:]}"))
+        if opts.get("bi") and " // " not in sortie:
+            erreurs.append(("LISTES_MESSAGE_FR_SEUL", nom, norm[-100:]))
+        if ("{" in sortie and "}" in sortie) or "'NOM'" in sortie:
+            erreurs.append((cat, nom, f"message mal formé (accolades ou NOM visibles) : {norm[-90:]}"))
+        return erreurs
+    lignes = [l for l in _lignes_sortie(sortie) if "Interpellation" not in l and "Essayez à nouveau" not in l]
+    if opts.get("sans_separateur"):
+        lignes = [re.sub(r"(?<=\d)_(?=\d)", "", l) for l in lignes]
+    if rc != 0 or lignes != attendu:
+        return [(cat, nom, f"attendu {attendu}, obtenu rc={rc} {lignes[:4]}")]
+    return []
+
+def _cas_stress():
+    return [
+        ("n5_20000_ajouts_et_somme", _nl("pour i ← 1 à 20000 pas 1 faire;ajouter(n, i);fin pour;s ← 0;pour i ← 0 à longueur(n) - 1 pas 1 faire;s ← s + n[i];fin pour;Ecrire(longueur(n), s, n[-1])", _LN + ";i: entier;s: entier"), ["20000 200010000 20000"], {"timeout": 25, "sans_separateur": True}),
+        ("n5_2000_inserer_en_tete", _nl("pour i ← 0 à 1999 pas 1 faire;inserer(n, 0, i);fin pour;Ecrire(n[0], n[-1], longueur(n))", _LN + ";i: entier"), ["1999 0 2000"], {"timeout": 25, "sans_separateur": True}),
+        ("n5_3000_supprimer_en_tete", _nl("pour i ← 1 à 3000 pas 1 faire;ajouter(n, i);fin pour;tant que longueur(n) > 1 faire;supprimer(n, 0);fin tant que;Ecrire(n)", _LN + ";i: entier"), ["[3000]"], {"timeout": 25, "sans_separateur": True}),
+        ("n5_tri_5000_decroissant", _nl("pour i ← 5000 à 1 pas -1 faire;ajouter(n, i);fin pour;trier(n);Ecrire(n[0], n[-1], n[2499])", _LN + ";i: entier"), ["1 5000 2500"], {"timeout": 25, "sans_separateur": True}),
+        ("n5_ecrire_liste_de_3000", _nl("pour i ← 1 à 3000 pas 1 faire;ajouter(n, i);fin pour;Ecrire(n)", _LN + ";i: entier"), "PLUS_DE:10000", {"timeout": 25, "sans_separateur": True}),
+        ("n5_contient_1000_fois", _nl("pour i ← 1 à 1000 pas 1 faire;ajouter(n, i);fin pour;c ← 0;pour i ← 1 à 1000 pas 1 faire;si contient(n, i * 2) alors;c ← c + 1;fin si;fin pour;Ecrire(c)", _LN + ";i: entier;c: entier"), ["500"], {"timeout": 25, "sans_separateur": True}),
+        ("n5_copie_en_boucle_500_fois", _nl("pour i ← 1 à 500 pas 1 faire;ajouter(a, i);fin pour;pour i ← 1 à 500 pas 1 faire;b ← a;fin pour;ajouter(b, 0);Ecrire(longueur(a), longueur(b))", "liste a: entier;liste b: entier;i: entier"), ["500 501"], {"timeout": 25, "sans_separateur": True}),
+        ("n5_vingt_listes", _nl(";".join(f"ajouter(l{i}, {i})" for i in range(20)) + ";Ecrire(" + " + ".join(f"l{i}[0]" for i in range(20)) + ")", ";".join(f"liste l{i}: entier" for i in range(20))), ["190"], {"timeout": 25, "sans_separateur": True}),
+        ("n5_alternance_ajout_suppression_10000", _nl("pour i ← 1 à 10000 pas 1 faire;ajouter(n, i);supprimer(n, -1);fin pour;Ecrire(n, longueur(n))", _LN + ";i: entier"), ["[] 0"], {"timeout": 25, "sans_separateur": True}),
+    ]
+
+def tester_listes(niveau_max=4, nb_fuzz=0, graine=20261222):
+    res = defaultdict(list)
+    cas = []
+    cas += _niveau_listes(CAS_LISTES_N1, "LISTES_NON_RESPECTE")
+    if niveau_max >= 2: cas += _niveau_listes(CAS_LISTES_N2, "LISTES_NON_RESPECTE")
+    if niveau_max >= 3: cas += _niveau_listes(CAS_LISTES_N3, "LISTES_NON_RESPECTE")
+    if niveau_max >= 4:
+        cas += _niveau_listes(CAS_LISTES_N4, "LISTES_NON_RESPECTE")
+        cas += _niveau_listes(CAS_LISTES_A_DECIDER, "LISTES_A_DECIDER")
+    if niveau_max >= 5:
+        cas += _niveau_listes(_cas_stress(), "LISTES_STRESS")
+    def un(c):
+        if c[2] == "PAS_SCIENTIFIQUE":
+            rc, sortie = lancer_code(c[1])
+            if not pas_de_traceback(sortie): return [("CRASH_PYTHON_LISTES", c[0], sortie.strip().splitlines()[-1][:110])]
+            if re.search(r"\d[eE][+-]\d", sortie): return [("LISTES_NON_RESPECTE", c[0], "notation scientifique dans l'affichage d'une liste : " + " ".join(_lignes_sortie(sortie))[:80])]
+            return []
+        if isinstance(c[2], str) and c[2].startswith("PLUS_DE:"):
+            seuil = int(c[2].split(":")[1])
+            rc, sortie = lancer_code(c[1], timeout=c[3].get("timeout", 20))
+            if rc == 124: return [("TIMEOUT", c[0], "")]
+            if not pas_de_traceback(sortie): return [("CRASH_PYTHON_LISTES", c[0], sortie.strip().splitlines()[-1][:110])]
+            if rc != 0 or len(sortie) < seuil: return [("LISTES_STRESS", c[0], f"sortie trop courte ({len(sortie)})")]
+            return []
+        return _executer_cas_liste(c)
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as ex:
+        for lot in ex.map(un, cas):
+            for cat, nom, detail in lot:
+                res[cat].append((nom, detail))
+    # niveau 6 : différentiel aléatoire
+    if nb_fuzz and niveau_max >= 4:
+        rnd = random.Random(graine)
+        programmes = []
+        for k in range(nb_fuzz):
+            ops = _ops_aleatoires(rnd, rnd.randint(3, 25))
+            programmes.append((f"fuzz#{k}", ops))
+        def un_fuzz(p):
+            nom, ops = p
+            attendu, erreur, fin = _modele_fuzz(ops)
+            code = _programme_fuzz(ops)
+            # les « ecrire_copie »/« modifie_copie » avant toute copie sont ignorés par le modèle ET par le générateur
+            rc, sortie = lancer_code(code, timeout=TIMEOUT_MUTATION + 3)
+            if rc == 124: return [("TIMEOUT", nom, "")]
+            if not pas_de_traceback(sortie):
+                return [("CRASH_PYTHON_LISTES", nom, sortie.strip().splitlines()[-1][:110] + f"  OPS={ops}")]
+            lignes = _lignes_sortie(sortie)
+            if erreur:
+                if rc != 1 or not est_erreur_propre(sortie):
+                    return [("LISTES_DIFFERENTIEL", nom, f"le modèle prévoit une erreur ; obtenu rc={rc} {lignes[-2:]}  OPS={ops}")]
+                avant = [l for l in lignes if not l.startswith(("Erreur grave", "À la ligne", "GUIDE"))]
+                if avant != attendu:
+                    return [("LISTES_DIFFERENTIEL", nom, f"sortie avant l'erreur : attendu {attendu[-3:]}, obtenu {avant[-3:]}  OPS={ops}")]
+                return []
+            attendu = attendu + fin
+            if rc != 0 or lignes != attendu:
+                if "jamais utilis" in sortie:
+                    return [("LISTES_DIFFERENTIEL", nom, "générateur : variable inutilisée (bug du test)")]
+                return [("LISTES_DIFFERENTIEL", nom, f"attendu {attendu[-3:]}, obtenu rc={rc} {lignes[-3:]}  OPS={ops}")]
+            return []
+        with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as ex:
+            for lot in ex.map(un_fuzz, programmes):
+                for cat, nom, detail in lot:
+                    res[cat].append((nom, detail))
+    return res
+
+
+# ═══════════════════════════════════════════════════════════════════
 # PHASE 6 : ALÉATOIRE
 # ═══════════════════════════════════════════════════════════════════
 
@@ -759,7 +1333,7 @@ def verifier_sortie(sortie, code):
     if re.search(r"\b(None|True|False)\b", corps):         pb.append("fuite Python")
     # Bruit flottant : plus de 12 chiffres significatifs (0.00411522633745 en a 12 : légitime)
     if any(len(m.replace(".", "").lstrip("0")) > 12 for m in re.findall(r"\d+\.\d{13,}", corps)): pb.append("bruit flottant")
-    if re.search(r"[\[{]\s*\d", corps) and "[" not in code: pb.append("liste Python affichée")
+    if re.search(r"[\[{]\s*\d", corps) and "[" not in code and not re.search(r"\bliste\s", code, re.I): pb.append("liste Python affichée")
     return pb
 
 def charger_ref(fichier):
@@ -942,6 +1516,7 @@ def afficher_bilan(total, duree):
         "ERREUR_SUR_NOMINAL", "CODE_SORTIE_INATTENDU",
         "CRASH_PYTHON_MOTEUR", "MOTEUR_NON_RESPECTE", "ERREUR_SANS_MESSAGE",
         "CRASH_PYTHON_NATIF", "NATIF_NON_RESPECTE", "SAISIE_NON_RESPECTEE",
+        "CRASH_PYTHON_LISTES", "LISTES_NON_RESPECTE", "LISTES_DIFFERENTIEL", "LISTES_STRESS",
     ))
 
 # ═══════════════════════════════════════════════════════════════════
@@ -977,7 +1552,11 @@ def main():
         if idx + 1 < len(args):
             echantillon = int(args[idx + 1])
 
-    dossier = next((a for a in args if not a.startswith("-") and not a.isdigit()), TESTS)
+    valeurs_options = set()
+    for opt in ("--phase", "--echantillon"):
+        if opt in args and args.index(opt) + 1 < len(args):
+            valeurs_options.add(args[args.index(opt) + 1])
+    dossier = next((a for a in args if not a.startswith("-") and not a.isdigit() and a not in valeurs_options), TESTS)
 
     fichiers = sorted(
         glob.glob(os.path.join(dossier, "*", "exo*.algo")),
@@ -1071,6 +1650,16 @@ def main():
         print(f"\n▶ Fonctions natives ({len(CAS_NATIFS)} cas)")
         res = tester_natifs()
         afficher_resultat("Natifs", res)
+        for cat, items in res.items():
+            total[cat] += len(items)
+
+    if "listes" in phases_a_lancer:
+        niveau = {"facile": 4, "normal": 4, "difficile": 5}[mode]
+        nb_fuzz = {"facile": 0, "normal": 40, "difficile": 250}[mode]
+        nb = sum(len(x) for x in (CAS_LISTES_N1, CAS_LISTES_N2, CAS_LISTES_N3, CAS_LISTES_N4, CAS_LISTES_A_DECIDER))
+        print(f"\n▶ Listes (niveaux 1-{niveau} : {nb} cas" + (f" + {len(_cas_stress())} stress" if niveau >= 5 else "") + (f" + {nb_fuzz} programmes aléatoires vs modèle Python)" if nb_fuzz else ")"))
+        res = tester_listes(niveau_max=niveau, nb_fuzz=nb_fuzz)
+        afficher_resultat("Listes", res)
         for cat, items in res.items():
             total[cat] += len(items)
 

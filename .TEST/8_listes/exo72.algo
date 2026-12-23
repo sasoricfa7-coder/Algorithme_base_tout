@@ -1,0 +1,30 @@
+%
+Lire n entiers (0 à 50). Construire la liste inversée SANS boucle à l'envers :
+on lit la source avec les indices négatifs L[-1], L[-2], ...
+%
+
+algorithme inverser_liste
+
+variables
+	liste source: entier
+	liste inverse: entier
+	n: entier
+	i: entier
+	x: entier
+
+debut
+	lire(n)
+	si n < 0 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			ajouter(source, x)
+		fin pour
+		pour i ← 1 à n pas 1 faire
+			ajouter(inverse, source[-i])
+		fin pour
+		Ecrire(source)
+		Ecrire(inverse)
+	fin si
+fin

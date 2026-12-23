@@ -1,0 +1,29 @@
+%
+File : on enfile n entiers (0 à 50) avec ajouter,
+puis on défile avec L[0] et supprimer(L, 0). Afficher chaque valeur défilée.
+%
+
+algorithme exercice_file
+
+variables
+	liste attente: entier
+	n: entier
+	i: entier
+	x: entier
+
+debut
+	lire(n)
+	si n < 0 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			ajouter(attente, x)
+		fin pour
+		tant que longueur(attente) > 0 faire
+			Ecrire(attente[0])
+			supprimer(attente, 0)
+		fin tant que
+		Ecrire(longueur(attente))
+	fin si
+fin

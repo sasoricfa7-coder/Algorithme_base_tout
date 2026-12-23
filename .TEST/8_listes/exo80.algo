@@ -1,0 +1,36 @@
+%
+Crible d'Ératosthène avec une liste d'indicateurs (0 ou 1) de taille n+1,
+n entre 2 et 200. Afficher la liste des nombres premiers <= n.
+%
+
+algorithme crible
+
+variables
+	liste indic: entier
+	liste premiers: entier
+	n: entier
+	i: entier
+	j: entier
+
+debut
+	lire(n)
+	si n < 2 ou n > 200 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 0 à n pas 1 faire
+			ajouter(indic, 1)
+		fin pour
+		indic[0] ← 0
+		indic[1] ← 0
+		pour i ← 2 à n pas 1 faire
+			si indic[i] = 1 alors
+				ajouter(premiers, i)
+				pour j ← i * i à n pas i faire
+					indic[j] ← 0
+				fin pour
+			fin si
+		fin pour
+		Ecrire(premiers)
+		Ecrire(longueur(premiers))
+	fin si
+fin

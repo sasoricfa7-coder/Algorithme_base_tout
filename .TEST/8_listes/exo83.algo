@@ -1,0 +1,32 @@
+%
+Rotation à gauche de k positions (0 à 50) d'une liste de n entiers (0 à 50)
+avec supprimer(L, 0) puis ajouter.
+%
+
+algorithme rotation
+
+variables
+	liste l: entier
+	n: entier
+	k: entier
+	i: entier
+	x: entier
+
+debut
+	lire(n)
+	lire(k)
+	si n < 1 ou n > 50 ou k < 0 ou k > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			ajouter(l, x)
+		fin pour
+		pour i ← 1 à k pas 1 faire
+			x ← l[0]
+			supprimer(l, 0)
+			ajouter(l, x)
+		fin pour
+		Ecrire(l)
+	fin si
+fin

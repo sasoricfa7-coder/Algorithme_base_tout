@@ -1,0 +1,27 @@
+%
+Copie à l'affectation : b ← a copie la liste. Modifier b ne change pas a
+(et inversement).
+%
+
+algorithme copie_liste
+
+variables
+	liste a: entier
+	liste b: entier
+	i: entier
+
+debut
+	pour i ← 1 à 4 pas 1 faire
+		ajouter(a, i * 10)
+	fin pour
+	b ← a
+	b[0] ← 99
+	ajouter(b, 50)
+	supprimer(a, -1)
+	Ecrire(a)
+	Ecrire(b)
+	a ← b
+	vider(b)
+	Ecrire(a)
+	Ecrire(b)
+fin

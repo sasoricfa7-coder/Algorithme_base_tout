@@ -1,0 +1,34 @@
+%
+Liste de réels : lire n réels (0 à 50), afficher la liste (chaque élément
+est un réel, 3 s'affiche 3.0), la somme et la moyenne.
+Une affectation d'un entier dans une liste de réels le convertit en réel.
+%
+
+algorithme liste_reels
+
+variables
+	liste r: reel
+	n: entier
+	i: entier
+	x: reel
+	somme: reel
+
+debut
+	lire(n)
+	si n < 1 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			ajouter(r, x)
+		fin pour
+		r[0] ← 7
+		somme ← 0
+		pour i ← 0 à longueur(r) - 1 pas 1 faire
+			somme ← somme + r[i]
+		fin pour
+		Ecrire(r)
+		Ecrire(somme)
+		Ecrire(somme / n)
+	fin si
+fin

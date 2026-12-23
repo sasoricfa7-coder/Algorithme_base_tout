@@ -1,0 +1,31 @@
+%
+Lire n entiers (0 à 50). Les répartir dans deux listes : pairs et impairs.
+Afficher les deux listes (une liste vide s'affiche []).
+%
+
+algorithme pairs_impairs
+
+variables
+	liste pairs: entier
+	liste impairs: entier
+	n: entier
+	i: entier
+	x: entier
+
+debut
+	lire(n)
+	si n < 0 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			si x mod 2 = 0 alors
+				ajouter(pairs, x)
+			sinon
+				ajouter(impairs, x)
+			fin si
+		fin pour
+		Ecrire(pairs)
+		Ecrire(impairs)
+	fin si
+fin

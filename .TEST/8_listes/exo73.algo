@@ -1,0 +1,28 @@
+%
+Lire n entiers (0 à 50). Garder chaque valeur une seule fois (ordre d'arrivée).
+Afficher la liste sans doublons puis son nombre d'éléments. (contient)
+%
+
+algorithme sans_doublons
+
+variables
+	liste uniques: entier
+	n: entier
+	i: entier
+	x: entier
+
+debut
+	lire(n)
+	si n < 0 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			si non contient(uniques, x) alors
+				ajouter(uniques, x)
+			fin si
+		fin pour
+		Ecrire(uniques)
+		Ecrire(longueur(uniques))
+	fin si
+fin

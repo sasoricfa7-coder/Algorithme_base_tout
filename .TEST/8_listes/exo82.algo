@@ -1,0 +1,21 @@
+%
+Interpolation de listes dans un texte : $n[0] (sans accolades),
+${n[-1]} (indice négatif) et $n (liste entière).
+%
+
+algorithme interpolation_liste
+
+variables
+	liste n: entier
+	liste s: chaine
+
+debut
+	ajouter(n, 5)
+	ajouter(n, 7)
+	ajouter(n, 8)
+	ajouter(s, "a")
+	ajouter(s, "b")
+	n[1] ← n[0] + n[2]
+	Ecrire("premier=$n[0] dernier=${n[-1]} milieu=${n[1] * 2} tout=$n")
+	Ecrire("lettre=$s[1]")
+fin
