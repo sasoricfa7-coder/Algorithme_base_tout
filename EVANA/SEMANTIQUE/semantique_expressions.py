@@ -52,13 +52,28 @@ La fonction '{expr.nom}' attend {len(nat.arguments)} argument(s), mais en reçoi
                 ok = True if recu in ("chaine", "caractere") else False
             elif attendu == "liste":
                 if recu.startswith("liste "):
+                    if type_element and recu != "liste " + type_element and nat.arguments.count("liste") > 1:
+                        self.tables.erreur(
+                            message=f"{expr.nom} : les deux listes doivent avoir le même type ('liste {type_element}' et '{recu}' reçus) // {expr.nom}: both lists must have the same type ('liste {type_element}' and '{recu}' received) 🚫",
+                            ligne=expr.ligne,
+                        )
                     type_element = recu[len("liste "):]
                     ok = True
+            elif attendu == "liste chaine":
+                ok = (recu == "liste chaine")
+            elif attendu == "liste numerique":
+                ok = recu in ("liste entier", "liste reel")
             elif attendu=="element":
                 ok = (recu == type_element) or (type_element == "reel" and recu == "entier")
             else:
                 ok = True if attendu == recu else False
+
             if not ok:
+                if attendu == "element":
+                    self.tables.erreur(
+                        message=f"{expr.nom} : la liste est de type '{type_element}', ses éléments doivent être de type '{type_element}', pas '{recu}' // {expr.nom}: the list is of type '{type_element}', its elements must be of type '{type_element}', not '{recu}' 🚫",
+                        ligne=expr.ligne,
+                    )
                 if attendu in ("liste", "element"):
                     attendu_affiche = type_element
                 else:
@@ -71,6 +86,8 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
                 )
         if nat.retour == "numerique":
             retour: str = "reel" if any("reel" in t for t in types_recus) else "entier"
+        elif nat.retour == "liste":
+            retour = types_recus[0] if types_recus[0].startswith("liste ") else "liste chaine"
         else:
             retour: str = nat.retour
         return retour

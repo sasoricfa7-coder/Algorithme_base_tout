@@ -1242,6 +1242,222 @@ def tester_listes(niveau_max=4, nb_fuzz=0, graine=20261222):
 
 
 # ═══════════════════════════════════════════════════════════════════
+# PHASE NATIFS (suite) : CHAQUE native est attaquée automatiquement
+# ═══════════════════════════════════════════════════════════════════
+# Pour chaque native : appel valide / trop peu d'arguments / trop d'arguments / mauvais type / valeur utilisée comme instruction.
+# Les erreurs de typage et d'arité doivent être levées AVANT l'exécution, avec un message bilingue.
+# (nom, appel valide, retour, type du 1er argument : "ch" chaîne | "num" nombre | "ent" entier | "liste" | "listech" | "listenum")
+_NATIFS_TOUS = [
+    ("longueur", 'longueur("salut")', "val", "ch"),
+    ("sous_chaine", 'sous_chaine("bonjour", 1, 3)', "val", "ch"),
+    ("majuscule", 'majuscule("a")', "val", "ch"),
+    ("minuscule", 'minuscule("A")', "val", "ch"),
+    ("nettoyer", 'nettoyer(" a ")', "val", "ch"),
+    ("position", 'position("abc", "b")', "val", "ch"),
+    ("contient", 'contient("abc", "b")', "val", "ch"),
+    ("remplacer", 'remplacer("abc", "b", "x")', "val", "ch"),
+    ("commence_par", 'commence_par("abc", "a")', "val", "ch"),
+    ("finit_par", 'finit_par("abc", "c")', "val", "ch"),
+    ("inverser", 'inverser("abc")', "val", "ch"),
+    ("compter", 'compter("banane", "an")', "val", "ch"),
+    ("est_numerique", 'est_numerique("12")', "val", "ch"),
+    ("decouper", 'decouper("a,b", ",")', "liste_chaine", "ch"),
+    ("joindre", 'joindre(c, "-")', "val", "listech"),
+    ("code_ascii", 'code_ascii("A")', "val", "ch"),
+    ("gauche", 'gauche("abc", 2)', "val", "ch"),
+    ("droite", 'droite("abc", 2)', "val", "ch"),
+    ("sans_espaces", 'sans_espaces(" a b ")', "val", "ch"),
+    ("abs", "abs(-3)", "val", "num"),
+    ("arrondi", "arrondi(2.5)", "val", "num"),
+    ("plancher", "plancher(2.5)", "val", "num"),
+    ("plafond", "plafond(2.5)", "val", "num"),
+    ("min", "min(1, 2)", "val", "num"),
+    ("max", "max(1, 2)", "val", "num"),
+    ("signe", "signe(-2)", "val", "num"),
+    ("puissance", "puissance(2, 3)", "val", "num"),
+    ("pgcd", "pgcd(12, 18)", "val", "ent"),
+    ("ppcm", "ppcm(4, 6)", "val", "ent"),
+    ("factorielle", "factorielle(5)", "val", "ent"),
+    ("est_premier", "est_premier(7)", "val", "ent"),
+    ("logarithme", "logarithme(2)", "val", "num"),
+    ("sinus", "sinus(1)", "val", "num"),
+    ("cosinus", "cosinus(1)", "val", "num"),
+    ("racine", "racine(16)", "val", "num"),
+    ("sqrt", "sqrt(16)", "val", "num"),
+    ("aleatoire", "aleatoire(1, 6)", "val", "ent"),
+    ("graine", "graine(42)", "rien", "ent"),
+    ("somme", "somme(n)", "val", "listenum"),
+    ("moyenne", "moyenne(n)", "val", "listenum"),
+    ("inverser_liste", "inverser_liste(n)", "liste_entier", "liste"),
+    ("sous_liste", "sous_liste(n, 0, 1)", "liste_entier", "liste"),
+    ("joindre_listes", "joindre_listes(n, n)", "liste_entier", "liste"),
+]
+_VARS_NATIFS = "liste n: entier;liste c: chaine"
+_PREP = 'ajouter(n, 3);ajouter(n, 1);ajouter(c, "a");ajouter(c, "b")'
+
+def _args_de(appel):
+    interieur = appel[appel.index("(") + 1:appel.rindex(")")]
+    out, prof, cur, dans_chaine = [], 0, "", False
+    for ch in interieur:
+        if ch == '"':
+            dans_chaine = not dans_chaine
+        if not dans_chaine:
+            if ch == "," and prof == 0:
+                out.append(cur.strip()); cur = ""
+                continue
+            if ch in "([":
+                prof += 1
+            elif ch in ")]":
+                prof -= 1
+        cur += ch
+    if cur.strip(): out.append(cur.strip())
+    return out
+
+def _cas_natifs_tous():
+    cas = []
+    for nom, appel, retour, t1 in _NATIFS_TOUS:
+        args = _args_de(appel)
+        def prog(expr):
+            if retour == "rien":
+                return _nl(f"{_PREP};{expr};Ecrire(longueur(n))", _VARS_NATIFS)
+            if retour.startswith("liste"):
+                return _nl(f"{_PREP};r ← {expr};Ecrire(r)", _VARS_NATIFS + f";liste r: {retour.split('_')[1]}")
+            return _nl(f"{_PREP};Ecrire({expr})", _VARS_NATIFS)
+        # 1. appel valide : doit s'exécuter sans erreur
+        cas.append((f"nat_{nom}_valide", prog(appel), "SANS_ERREUR", {}))
+        # 2. trop peu d'arguments
+        if args:
+            cas.append((f"nat_{nom}_trop_peu_d_arguments", prog(f"{nom}({', '.join(args[:-1])})"), "ERREUR@Analyseur_semantique", {"bi": True}))
+        # 3. trop d'arguments
+        cas.append((f"nat_{nom}_trop_d_arguments", prog(f"{nom}({', '.join(args + ['1'])})"), "ERREUR@Analyseur_semantique", {"bi": True}))
+        # 4. mauvais type du premier argument
+        mauvais = {"ch": "VRAI", "num": '"x"', "ent": '"x"', "liste": "5", "listech": "5", "listenum": "5"}[t1]
+        cas.append((f"nat_{nom}_mauvais_type_arg1", prog(f"{nom}({', '.join([mauvais] + args[1:])})"), "ERREUR@Analyseur_semantique", {"bi": True}))
+        # 5. valeur utilisée comme instruction (sans en faire rien)
+        if retour != "rien":
+            cas.append((f"nat_{nom}_valeur_jetee_comme_instruction", _nl(f"{_PREP};{appel};Ecrire(longueur(n))", _VARS_NATIFS), "ERREUR@Analyseur_semantique", {"bi": True}))
+    return cas
+
+_NATIFS_VALEURS = [
+    # (nom, corps, variables, attendu)  — valeurs exactes
+    ("racine_entier", "Ecrire(racine(16), sqrt(2))", "", ["4.0 1.41421356237"]),
+    ("racine_zero", "Ecrire(racine(0))", "", ["0.0"]),
+    ("racine_reel", "Ecrire(racine(2.25))", "", ["1.5"]),
+    ("racine_expression", "Ecrire(racine(3 * 3 + 7))", "", ["4.0"]),
+    ("inverser_texte", 'Ecrire(inverser("abc"))', "", ["cba"]),
+    ("compter_chevauchement", 'Ecrire(compter("aaaa", "aa"))', "", ["2"]),
+    ("est_numerique_cas", 'Ecrire(est_numerique("12"), est_numerique("1.5"), est_numerique("a"), est_numerique(""), est_numerique(" 7 "))', "", ["VRAI VRAI FAUX FAUX VRAI"]),
+    ("code_ascii_A", 'Ecrire(code_ascii("A"))', "", ["65"]),
+    ("gauche_droite", 'Ecrire(gauche("bonjour", 3), droite("bonjour", 4))', "", ["bon jour"]),
+    ("gauche_droite_zero", 'Ecrire(longueur(gauche("bonjour", 0)), longueur(droite("bonjour", 0)))', "", ["0 0"]),
+    ("gauche_droite_trop_grand", 'Ecrire(gauche("abc", 10), droite("abc", 10))', "", ["abc abc"]),
+    ("sans_espaces", 'Ecrire(sans_espaces(" a b  c "))', "", ["abc"]),
+    ("signe_cas", "Ecrire(signe(-5), signe(0), signe(2.5))", "", ["-1 0 1"]),
+    ("puissance_cas", "Ecrire(puissance(2, 10), puissance(2, -1), puissance(2.0, 3))", "", ["1_024 0.5 8.0"]),
+    ("pgcd_ppcm_cas", "Ecrire(pgcd(12, 18), ppcm(4, 6), pgcd(0, 5), ppcm(0, 5))", "", ["6 12 5 0"]),
+    ("pgcd_ppcm_negatifs", "Ecrire(pgcd(-12, 18), ppcm(-4, 6))", "", ["6 12"]),
+    ("factorielle_cas", "Ecrire(factorielle(0), factorielle(5), factorielle(20))", "", ["1 120 2_432_902_008_176_640_000"]),
+    ("est_premier_cas", "Ecrire(est_premier(1), est_premier(2), est_premier(97), est_premier(100), est_premier(-7))", "", ["FAUX VRAI VRAI FAUX FAUX"]),
+    ("logarithme_un", "Ecrire(logarithme(1))", "", ["0.0"]),
+    ("sinus_cosinus_zero", "Ecrire(sinus(0), cosinus(0))", "", ["0.0 1.0"]),
+    ("aleatoire_borne_unique", "Ecrire(aleatoire(5, 5))", "", ["5"]),
+    ("graine_reproductible", "graine(42);x ← aleatoire(1, 6);y ← aleatoire(1, 6);graine(42);z ← aleatoire(1, 6);Ecrire(x = z, y >= 1)", "x: entier;y: entier;z: entier", ["VRAI VRAI"]),
+    ("somme_moyenne_entiers", "ajouter(n, 1);ajouter(n, 2);ajouter(n, 4);Ecrire(somme(n), moyenne(n))", _LN, ["7 2.33333333333"]),
+    ("somme_moyenne_reels", "ajouter(r, 1.5);ajouter(r, 2);Ecrire(somme(r), moyenne(r))", "liste r: reel", ["3.5 1.75"]),
+    ("somme_vide", "Ecrire(somme(n))", _LN, ["0"]),
+    ("somme_dans_entier", "ajouter(n, 4);x ← somme(n);Ecrire(x)", _LN + ";x: entier", ["4"]),
+    ("somme_dans_reel", "ajouter(n, 4);x ← somme(n);Ecrire(x)", _LN + ";x: reel", ["4.0"]),
+    ("moyenne_plus_un", "ajouter(n, 2);Ecrire(moyenne(n) + 1)", _LN, ["3.0"]),
+    ("inverser_liste_copie", "ajouter(n, 1);ajouter(n, 2);m ← inverser_liste(n);Ecrire(m, n)", _LN + ";liste m: entier", ["[2, 1] [1, 2]"]),
+    ("inverser_liste_vide", "m ← inverser_liste(n);Ecrire(m)", _LN + ";liste m: entier", ["[]"]),
+    ("sous_liste_milieu", "ajouter(n, 1);ajouter(n, 2);ajouter(n, 3);m ← sous_liste(n, 1, 2);Ecrire(m)", _LN + ";liste m: entier", ["[2, 3]"]),
+    ("joindre_listes_copie", "ajouter(n, 1);ajouter(m, 2);k ← joindre_listes(n, m);Ecrire(k, n, m)", _LN + ";liste m: entier;liste k: entier", ["[1, 2] [1] [2]"]),
+    ("decouper_simple", 'c ← decouper("a,b,c", ",");Ecrire(c, longueur(c))', "liste c: chaine", ["['a', 'b', 'c'] 3"]),
+    ("decouper_sans_separateur_present", 'c ← decouper("abc", ",");Ecrire(c)', "liste c: chaine", ["['abc']"]),
+    ("decouper_vide", 'c ← decouper("", ",");Ecrire(longueur(c))', "liste c: chaine", ["1"]),
+    ("decouper_puis_ajouter_joindre", 'c ← decouper("a b", " ");ajouter(c, "z");Ecrire(joindre(c, "+"))', "liste c: chaine", ["a+b+z"]),
+    ("joindre_liste", 'ajouter(c, "x");ajouter(c, "y");Ecrire(joindre(c, "-"))', "liste c: chaine", ["x-y"]),
+    ("natives_imbriquees_listes", 'Ecrire(joindre(decouper("a,b", ","), "/"))', "", ["a/b"]),
+    ("natives_imbriquees_longueur_decouper", 'Ecrire(longueur(decouper("a,b,c", ",")))', "", ["3"]),
+    ("natives_imbriquees_somme_inverser", "ajouter(n, 1);Ecrire(somme(inverser_liste(n)))", _LN, ["1"]),
+]
+_NATIFS_ERREURS = [
+    ("racine_negative", "Ecrire(racine(-1))", "", "ERREUR@Interpreteur"),
+    ("sqrt_negative", "Ecrire(sqrt(-4))", "", "ERREUR@Interpreteur"),
+    ("racine_chaine", 'Ecrire(racine("a"))', "", "ERREUR@Analyseur_semantique"),
+    ("racine_booleen", "Ecrire(racine(VRAI))", "", "ERREUR@Analyseur_semantique"),
+    ("racine_deux_arguments", "Ecrire(racine(4, 2))", "", "ERREUR@Analyseur_semantique"),
+    ("puissance_racine_negative", "Ecrire(puissance(-8, 0.5))", "", "ERREUR@Interpreteur"),
+    ("puissance_zero_negatif", "Ecrire(puissance(0, -1))", "", "ERREUR@Interpreteur"),
+    ("factorielle_negative", "Ecrire(factorielle(-1))", "", "ERREUR@Interpreteur"),
+    ("factorielle_enorme", "Ecrire(factorielle(10001))", "", "ERREUR@Interpreteur"),
+    ("logarithme_zero", "Ecrire(logarithme(0))", "", "ERREUR@Interpreteur"),
+    ("logarithme_negatif", "Ecrire(logarithme(-3))", "", "ERREUR@Interpreteur"),
+    ("aleatoire_bornes_inversees", "Ecrire(aleatoire(6, 1))", "", "ERREUR@Interpreteur"),
+    ("moyenne_liste_vide", "Ecrire(moyenne(n))", _LN, "ERREUR@Interpreteur"),
+    ("somme_liste_chaines", 'ajouter(c, "a");Ecrire(somme(c))', "liste c: chaine", "ERREUR@Analyseur_semantique"),
+    ("somme_liste_booleens", "ajouter(b, VRAI);Ecrire(somme(b))", "liste b: booleen", "ERREUR@Analyseur_semantique"),
+    ("somme_dans_entier_depuis_reels", "ajouter(r, 1.5);x ← somme(r);Ecrire(x)", "liste r: reel;x: entier", "ERREUR@Analyseur_semantique"),
+    ("joindre_liste_entiers", 'ajouter(n, 1);Ecrire(joindre(n, "-"))', _LN, "ERREUR@Analyseur_semantique"),
+    ("joindre_liste_entiers_vide", 'Ecrire(joindre(n, "-"))', _LN, "ERREUR@Analyseur_semantique"),
+    ("sous_liste_trop_longue", "ajouter(n, 1);m ← sous_liste(n, 0, 2);Ecrire(m)", _LN + ";liste m: entier", "ERREUR@Interpreteur"),
+    ("sous_liste_zero_element", "ajouter(n, 1);m ← sous_liste(n, 0, 0);Ecrire(m)", _LN + ";liste m: entier", "ERREUR@Interpreteur"),
+    ("joindre_listes_types_differents", 'ajouter(n, 1);ajouter(c, "a");k ← joindre_listes(n, c);Ecrire(k)', _LN + ";liste c: chaine;liste k: entier", "ERREUR@Analyseur_semantique"),
+    ("decouper_dans_chaine", 'x ← decouper("a,b", ",");Ecrire(x)', "x: chaine", "ERREUR@Analyseur_semantique"),
+    ("decouper_separateur_vide", 'c ← decouper("a", "");Ecrire(c)', "liste c: chaine", "ERREUR@Interpreteur"),
+    ("compter_motif_vide", 'Ecrire(compter("a", ""))', "", "ERREUR@Interpreteur"),
+    ("code_ascii_deux_caracteres", 'Ecrire(code_ascii("ab"))', "", "ERREUR@Interpreteur"),
+    ("gauche_negatif", 'Ecrire(gauche("abc", -1))', "", "ERREUR@Interpreteur"),
+    ("droite_negatif", 'Ecrire(droite("abc", -1))', "", "ERREUR@Interpreteur"),
+]
+_NATIFS_A_DECIDER = [
+    ("nat_ad_remplacer_motif_vide_comme_compter_et_decouper", 'Ecrire(remplacer("abc", "", "x"))', "", "ERREUR@Interpreteur"),
+    ("nat_ad_nom_pour_chr_depuis_ascii", "Ecrire(depuis_ascii(65))", "", ["A"]),
+    ("nat_ad_ancien_nom_caractere_est_un_mot_cle", "Ecrire(caractere(65))", "", ["A"]),
+]
+
+_MESSAGES = [
+    # (nom, corps, variables, attendu, fragment obligatoire du message)
+    ("tableau_une_seule_case", "n(0) ← 1.5;Ecrire(n(0))", "tableau n(1): reel", "ERREUR@Analyseur_semantique", "une seule case"),
+    ("tableau_une_seule_case_2d", "n(0, 0) ← 1;Ecrire(n(0, 0))", "tableau n(1, 3): entier", "ERREUR@Analyseur_semantique", "une seule case"),
+    ("tableau_zero_case", "n(0) ← 1;Ecrire(n(0))", "tableau n(0): entier", "ERREUR@Analyseur_semantique", "ne peut pas avoir 0 case"),
+    ("tableau_taille_negative", "n(0) ← 1;Ecrire(n(0))", "tableau n(-3): entier", "ERREUR@Analyseur_semantique", "taille négative"),
+    ("element_tableau_mauvais_type", 'm(0) ← "a";Ecrire(m(0))', "tableau m(3): entier", "ERREUR@Analyseur_semantique", "ses éléments doivent être de type 'entier'"),
+    ("element_liste_mauvais_type", 'ajouter(n, 1);n[0] ← "a";Ecrire(n)', _LN, "ERREUR@Analyseur_semantique", "La liste 'n' est de type 'entier'"),
+    ("ajouter_element_mauvais_type", 'ajouter(n, "a");Ecrire(n)', _LN, "ERREUR@Analyseur_semantique", "ses éléments doivent être de type 'entier'"),
+    ("variable_mauvais_type", 'x ← "a";Ecrire(x)', "x: entier", "ERREUR@Analyseur_semantique", "Incompatible type"),
+]
+
+def tester_natifs_tous():
+    res = defaultdict(list)
+    cas = []
+    for nom, code, attendu, opts in _cas_natifs_tous():
+        cas.append((nom, code, attendu, dict(opts, cat="NATIF_NON_RESPECTE")))
+    for nom, corps, variables, attendu in _NATIFS_VALEURS:
+        cas.append(("nat_val_" + nom, _nl(corps, variables), attendu, {"cat": "NATIF_NON_RESPECTE"}))
+    for nom, corps, variables, attendu in _NATIFS_ERREURS:
+        cas.append(("nat_err_" + nom, _nl(corps, variables), attendu, {"cat": "NATIF_NON_RESPECTE", "bi": True}))
+    for nom, corps, variables, attendu, fragment in _MESSAGES:
+        cas.append(("msg_" + nom, _nl(corps, variables), attendu, {"cat": "NATIF_NON_RESPECTE", "bi": True, "msg": fragment}))
+    for nom, corps, variables, attendu in _NATIFS_A_DECIDER:
+        cas.append((nom, _nl(corps, variables), attendu, {"cat": "NATIFS_A_DECIDER"}))
+    def un(c):
+        nom, code, attendu, opts = c
+        if attendu == "SANS_ERREUR":
+            rc, sortie = lancer_code(code, timeout=TIMEOUT_MUTATION + 3)
+            if rc == 124: return [("TIMEOUT", nom, "")]
+            if not pas_de_traceback(sortie): return [("CRASH_PYTHON_NATIF", nom, sortie.strip().splitlines()[-1][:110])]
+            if rc != 0: return [("NATIF_NON_RESPECTE", nom, "appel valide refusé : " + _norm(sortie)[-130:])]
+            return []
+        return _executer_cas_liste(c)
+    with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 2) // 2)) as ex:
+        for lot in ex.map(un, cas):
+            for cat, nom, detail in lot:
+                res[cat].append((nom, detail))
+    return res, len(cas)
+
+
+# ═══════════════════════════════════════════════════════════════════
 # PHASE 6 : ALÉATOIRE
 # ═══════════════════════════════════════════════════════════════════
 
@@ -1276,7 +1492,19 @@ def lancer_fichier(fichier, entrees, timeout=TIMEOUT):
         )
         return p.returncode, ANSI.sub("", p.stdout + p.stderr)
     except subprocess.TimeoutExpired:
+        # Machine surchargée (plusieurs processus en parallèle) : un vrai timeout se confirme seul, avec 3x plus de temps.
+        if _machine_chargee() and not _deja_retente.get(fichier):
+            _deja_retente[fichier] = True
+            return lancer_fichier(fichier, entrees, timeout * 3)
         return 124, "TIMEOUT"
+
+_deja_retente = {}
+
+def _machine_chargee():
+    try:
+        return os.getloadavg()[0] > (os.cpu_count() or 2) * 0.75
+    except (OSError, AttributeError):
+        return False
 
 def lancer_code(code, entrees=None, timeout=TIMEOUT_MUTATION):
     entrees = entrees or []
@@ -1649,6 +1877,10 @@ def main():
     if "natifs" in phases_a_lancer:
         print(f"\n▶ Fonctions natives ({len(CAS_NATIFS)} cas)")
         res = tester_natifs()
+        res_tous, nb_tous = tester_natifs_tous()
+        for cat, items in res_tous.items():
+            res[cat].extend(items)
+        print(f"   (+ {nb_tous} cas générés : chaque native est attaquée — arité, types, valeur jetée, valeurs exactes, erreurs)")
         afficher_resultat("Natifs", res)
         for cat, items in res.items():
             total[cat] += len(items)

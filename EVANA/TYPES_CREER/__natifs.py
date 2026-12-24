@@ -317,7 +317,7 @@ BIBLIOTHEQUE: dict[str, Native] = {
     "compter":        Native(("chaine", "chaine"), "entier", _compter),
     "est_numerique":  Native(("chaine",), "booleen", _est_numerique),
     "decouper":       Native(("chaine", "chaine"), "liste", _decouper),
-    "joindre":        Native(("liste", "chaine"), "chaine", _joindre),
+    "joindre":        Native(("liste chaine", "chaine"), "chaine", _joindre),
     "code_ascii":     Native(("chaine",), "entier", _code_ascii),
     "caractere":      Native(("entier",), "chaine", _caractere),
     "gauche":         Native(("chaine", "entier"), "chaine", _gauche),
@@ -367,8 +367,8 @@ BIBLIOTHEQUE_LISTES: dict[str, Native] = {
     "position":       Native(("liste", "element"), "entier", _position),
 
     # ── NOUVEAU ───────────────────────────────────────────────────────────
-    "somme":          Native(("liste",), "numerique", _somme),
-    "moyenne":        Native(("liste",), "reel", _moyenne),
+    "somme":          Native(("liste numerique",), "numerique", _somme),
+    "moyenne":        Native(("liste numerique",), "reel", _moyenne),
     "inverser_liste": Native(("liste",), "liste", _inverser_liste),
     "sous_liste":     Native(("liste", "entier", "entier"), "liste", _sous_liste),
     "joindre_listes": Native(("liste", "liste"), "liste", _joindre_listes),
