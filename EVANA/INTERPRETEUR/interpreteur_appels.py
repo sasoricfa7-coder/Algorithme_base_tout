@@ -51,6 +51,14 @@ class Interpreteur_Appels:
                 self.gestion_erreur(str(e), inst.ligne)
             return
             
+        if inst.nom in BIBLIOTHEQUE and inst.nom not in self.procedures:
+            nat = BIBLIOTHEQUE[inst.nom]
+            arguments = [self.evaluer_expression(arg) for arg in inst.arguments]
+            try:
+                nat.fonction(*arguments)
+            except ErreurNative as e:
+                self.gestion_erreur(str(e), inst.ligne)
+            return
 
         procedure: Procedure = self.procedures[inst.nom]
         arguments = [self.evaluer_expression(arg) for arg in inst.arguments]

@@ -99,7 +99,14 @@ class Interpreteur_IO:
                     saisie = self.convertir_saisie(nom, type_base, saisie)
                     break
                 except ValueError as e:
-                    self.gestion_erreur(str(e), inst.ligne, warning=True)
+                    message = str(e)
+                    if not isinstance(cible, Identifiant) and type_base in ("entier", "reel", "caractere"):
+                        genre_fr, genre_en = ("Le tableau", "The array") if type_cible.startswith("tableau ") else ("La liste", "The list")
+                        attendu_fr, attendu_en = {"entier": ("des entiers", "integers"), "reel": ("des réels", "real numbers"), "caractere": ("des caractères (un seul signe)", "characters (a single sign)")}[type_base]
+                        vue = repr(saisie if len(saisie) <= 40 else saisie[:40] + "…")
+                        message = (f"{genre_fr} '{nom}' est de type '{type_base}' : ses éléments doivent être {attendu_fr}, {vue} est refusé // "
+                                   f"{genre_en} '{nom}' is of type '{type_base}': its elements must be {attendu_en}, {vue} is rejected")
+                    self.gestion_erreur(message, inst.ligne, warning=True)
                     print("Essayez à nouveau : ")
 
             if isinstance(cible, Identifiant):

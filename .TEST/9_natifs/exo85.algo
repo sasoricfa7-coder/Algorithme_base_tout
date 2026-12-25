@@ -1,0 +1,22 @@
+%
+decouper / joindre / inverser_liste : découper une phrase en mots,
+compter les mots, les rejoindre avec "-", puis les rejoindre à l'envers.
+%
+
+algorithme decoupage_phrase
+
+variables
+	phrase: chaine
+	liste mots: chaine
+	liste envers: chaine
+
+debut
+	lire(phrase)
+	mots ← decouper(phrase, " ")
+	envers ← inverser_liste(mots)
+	Ecrire(longueur(mots))
+	Ecrire(joindre(mots, "-"))
+	Ecrire(joindre(envers, " "))
+	Ecrire(mots[0])
+	Ecrire(mots[-1])
+fin

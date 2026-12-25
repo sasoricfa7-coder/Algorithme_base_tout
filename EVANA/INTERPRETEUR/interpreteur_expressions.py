@@ -69,15 +69,6 @@ class Interpreteur_Expressions:
                     moteur.erreur(e, un_cas.ligne)
                 return moteur.depuis_moteur(resultat, un_cas.ligne)
 
-            if un_cas.nom in NATIFS: # C'est exprès
-                valeur = self.evaluer_expression(un_cas.arguments[0])
-                if not isinstance(valeur, (int, float)):
-                    self.gestion_erreur("L'argument de 'racine' doit être un nombre.", un_cas.ligne)
-                if valeur < 0:
-                    self.gestion_erreur("Impossible de calculer la racine carrée d'un nombre négatif.", un_cas.ligne)
-                import math
-                return math.sqrt(valeur)
-
             if un_cas.natif:
                 arguments = [
                     self.evaluer_expression(arg)

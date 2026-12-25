@@ -176,16 +176,6 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
                     self.obtenir_type_expression(arg, est_condition=False)
                 return "inconnu"
 
-            if expr.nom in NATIFS:
-                if len(expr.arguments) != 1:
-                    self.tables.erreur("La fonction 'racine/sqrt' prend exactement un argument.", expr.ligne)
-                type_arg = self.obtenir_type_expression(expr.arguments[0])
-
-                if type_arg not in ("entier", "reel"):
-                    self.tables.erreur(f"L'argument de 'racine' doit être numérique, pas '{type_arg}'.", expr.ligne)
-
-                return "reel"
-
             if expr.nom in BIBLIOTHEQUE_LISTES and expr.nom not in BIBLIOTHEQUE and not self.tables.est_declare(expr.nom):
                 nat = BIBLIOTHEQUE_LISTES[expr.nom]
                 if nat.retour == "rien":

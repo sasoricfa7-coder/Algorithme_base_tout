@@ -1,0 +1,29 @@
+%
+graine / aleatoire : avec la même graine on obtient la même valeur ; 50 tirages
+entre 1 et 6 restent dans [1, 6] ; aleatoire(5, 5) donne toujours 5.
+%
+
+algorithme aleatoire_natives
+
+variables
+	x: entier
+	y: entier
+	i: entier
+	hors: entier
+
+debut
+	graine(7)
+	x ← aleatoire(1, 100)
+	graine(7)
+	y ← aleatoire(1, 100)
+	Ecrire(x = y)
+	hors ← 0
+	pour i ← 1 à 50 pas 1 faire
+		x ← aleatoire(1, 6)
+		si x < 1 ou x > 6 alors
+			hors ← hors + 1
+		fin si
+	fin pour
+	Ecrire(hors)
+	Ecrire(aleatoire(5, 5))
+fin

@@ -1,0 +1,26 @@
+%
+Natives de chaînes : lire une phrase puis afficher, une valeur par ligne :
+longueur du texte nettoyé, majuscule, minuscule, inverser, sans_espaces,
+compter les "o", position de "Monde", commence_par "Bon", finit_par "de", remplacer "o" par "0".
+%
+
+algorithme chaines_natives
+
+variables
+	phrase: chaine
+	propre: chaine
+
+debut
+	lire(phrase)
+	propre ← nettoyer(phrase)
+	Ecrire(longueur(propre))
+	Ecrire(majuscule(propre))
+	Ecrire(minuscule(propre))
+	Ecrire(inverser(propre))
+	Ecrire(sans_espaces(phrase))
+	Ecrire(compter(phrase, "o"))
+	Ecrire(position(propre, "Monde"))
+	Ecrire(commence_par(propre, "Bon"))
+	Ecrire(finit_par(propre, "de"))
+	Ecrire(remplacer(propre, "o", "0"))
+fin

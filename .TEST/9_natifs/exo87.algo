@@ -1,0 +1,18 @@
+%
+Arrondis sur un réel : arrondi (moitié vers le haut en valeur absolue),
+plancher, plafond, abs, signe.
+%
+
+algorithme arrondis_natives
+
+variables
+	x: reel
+
+debut
+	lire(x)
+	Ecrire(arrondi(x))
+	Ecrire(plancher(x))
+	Ecrire(plafond(x))
+	Ecrire(abs(x))
+	Ecrire(signe(x))
+fin

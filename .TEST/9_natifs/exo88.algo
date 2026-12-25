@@ -1,0 +1,20 @@
+%
+factorielle, est_premier, pgcd : lire n (0 à 20) puis afficher n!, si n est premier
+et le pgcd de n! avec 100.
+%
+
+algorithme factorielle_natives
+
+variables
+	n: entier
+
+debut
+	lire(n)
+	si n < 0 ou n > 20 alors
+		Ecrire("n invalide // Invalid n")
+	sinon
+		Ecrire(factorielle(n))
+		Ecrire(est_premier(n))
+		Ecrire(pgcd(factorielle(n), 100))
+	fin si
+fin

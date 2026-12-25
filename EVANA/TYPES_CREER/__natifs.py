@@ -117,7 +117,7 @@ def _code_ascii(s: str) -> int:
     return ord(s)
 
 
-def _caractere(n: int) -> str:
+def _depuis_ascii(n: int) -> str:
     if n < 0 or n > 0x10FFFF:
         leve_erreur(f"caractere : code {n} hors de la plage Unicode (0 à {0x10FFFF})")
     try:
@@ -206,6 +206,13 @@ def _sinus(x: int | float) -> float:
 def _cosinus(x: int | float) -> float:
     return math.cos(x)
 
+def _racine(x: int | float) -> float:
+    if x < 0:
+        leve_erreur(
+            f"racine : impossible de calculer la racine carrée d'un nombre négatif (reçu : {x}) // "
+            f"racine: cannot compute the square root of a negative number (got: {x})"
+        )
+    return math.sqrt(x)
 
 # ═══════════════════════════════════════════════════════════════════════════
 #   HELPERS — LISTES
@@ -319,7 +326,7 @@ BIBLIOTHEQUE: dict[str, Native] = {
     "decouper":       Native(("chaine", "chaine"), "liste", _decouper),
     "joindre":        Native(("liste chaine", "chaine"), "chaine", _joindre),
     "code_ascii":     Native(("chaine",), "entier", _code_ascii),
-    "caractere":      Native(("entier",), "chaine", _caractere),
+    "depuis_ascii":      Native(("entier",), "chaine", _depuis_ascii),
     "gauche":         Native(("chaine", "entier"), "chaine", _gauche),
     "droite":         Native(("chaine", "entier"), "chaine", _droite),
     "sans_espaces":   Native(("chaine",), "chaine", _sans_espaces),
@@ -342,6 +349,8 @@ BIBLIOTHEQUE: dict[str, Native] = {
     "logarithme":     Native(("numerique",), "reel", _logarithme),
     "sinus":          Native(("numerique",), "reel", _sinus),
     "cosinus":        Native(("numerique",), "reel", _cosinus),
+    "racine":         Native(("numerique",), "reel", _racine),
+    "sqrt":           Native(("numerique",), "reel", _racine),
 
     # ── ALÉATOIRE ─────────────────────────────────────────────────────────
     "aleatoire":      Native(("entier", "entier"), "entier", _aleatoire),

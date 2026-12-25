@@ -103,12 +103,22 @@ class semantique_instructions:
                 type_cible = symbole.type
         
         # ✅ Compatibilité Hassan El Bahi : "a" (chaine de 1) affecté à un caractere
+
+        if isinstance(instruction.cible, Indexation):
+            genre_fr = "Le tableau" if symbole.nature == "tableau" else "La liste"
+            genre_en = "The array" if symbole.nature == "tableau" else "The list"
+            msg_type = (f"{genre_fr} '{symbole.nom}' est de type '{type_cible}' : ses éléments doivent être de type '{type_cible}', pas '{type_affecte}' // "
+                        f"{genre_en} '{symbole.nom}' is of type '{type_cible}': its elements must be of type '{type_cible}', not '{type_affecte}' 🚫")
+        else:
+            msg_type = (f"Type incompatible : impossible d'affecter un '{type_affecte}' à une variable de type '{type_cible}' // "
+                        f"Incompatible type: cannot assign a '{type_affecte}' to a variable of type '{type_cible}' 🚫")
+
         if type_cible == "caractere" and type_affecte == "chaine":
             if isinstance(instruction.valeur, ChaineCaractere) and len(instruction.valeur.valeur) == 1:
                 pass  # accepté
             else:
                 self.tables.erreur(
-                    f"Type incompatible : impossible d'affecter un '{type_affecte}' à une variable de type '{type_cible}'.",
+                    msg_type,
                     instruction.ligne
                 )
 
@@ -124,7 +134,7 @@ class semantique_instructions:
                 )
             if not (type_cible == "reel" and type_affecte == "entier"):
                 self.tables.erreur(
-                    f"Type incompatible : impossible d'affecter un '{type_affecte}' à une variable de type '{type_cible}'.",
+                    msg_type,
                     instruction.ligne
                 )
         symbole.est_initialise = True
@@ -193,7 +203,7 @@ class semantique_instructions:
                     )
 
     def visiter_appel_instruction(self, instruction: AppelInstruction) -> None:
-        if instruction.nom in BIBLIOTHEQUE_LISTES and not self.tables.est_declare(instruction.nom):
+        if (instruction.nom in BIBLIOTHEQUE_LISTES or instruction.nom in BIBLIOTHEQUE) and not self.tables.est_declare(instruction.nom):
             retour = self.verifier_appel_bibliotheque(instruction)
             if retour != "rien":
                 self.tables.erreur(

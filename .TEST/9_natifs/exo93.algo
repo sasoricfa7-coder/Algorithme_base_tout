@@ -1,0 +1,21 @@
+%
+Un mot est-il un nombre ? lire un texte : est_numerique, puis (si oui)
+afficher la longueur. Teste "42", "3.5" et "abc" via trois lectures.
+%
+
+algorithme texte_numerique
+
+variables
+	a: chaine
+	b: chaine
+	c: chaine
+
+debut
+	lire(a)
+	lire(b)
+	lire(c)
+	Ecrire(est_numerique(a))
+	Ecrire(est_numerique(b))
+	Ecrire(est_numerique(c))
+	Ecrire(est_numerique(nettoyer(a)))
+fin

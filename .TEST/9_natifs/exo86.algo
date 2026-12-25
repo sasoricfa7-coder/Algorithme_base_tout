@@ -1,0 +1,29 @@
+%
+Natives numériques sur deux entiers (b entre 0 et 10) : abs, min, max, signe,
+puissance, pgcd, ppcm, est_premier, racine et sqrt.
+%
+
+algorithme numeriques_natives
+
+variables
+	a: entier
+	b: entier
+
+debut
+	lire(a)
+	lire(b)
+	si b < 0 ou b > 10 alors
+		Ecrire("Exposant invalide // Invalid exponent")
+	sinon
+		Ecrire(abs(a - b))
+		Ecrire(min(a, b))
+		Ecrire(max(a, b))
+		Ecrire(signe(a))
+		Ecrire(puissance(a, b))
+		Ecrire(pgcd(a, b))
+		Ecrire(ppcm(a, b))
+		Ecrire(est_premier(a))
+		Ecrire(racine(abs(a)))
+		Ecrire(sqrt(abs(b)))
+	fin si
+fin

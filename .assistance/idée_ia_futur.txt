@@ -1,0 +1,101 @@
+1. La Propagation automatique (zéro boucle triviale)
+Le principe : Tu n'as plus besoin d'écrire de boucle pour dès que tu veux appliquer une opération simple ou une fonction à tous les éléments d'une liste. Si l'opérateur reçoit un nombre, il traite le nombre ; s'il reçoit une liste, le compilateur génère la boucle tout seul.
+
+Avant (code classique) :
+
+Plaintext
+variable prix : liste reel = [100.0, 250.0, 50.0]
+
+pour i de 0 à taille(prix) - 1 faire
+    prix[i] = prix[i] * 1.18
+fin pour
+
+pour i de 0 à taille(prix) - 1 faire
+    prix[i] = arrondi(prix[i], 2)
+fin pour
+Après (avec propagation automatique) :
+
+Plaintext
+variable prix : liste reel = [100.0, 250.0, 50.0]
+
+prix = prix * 1.18
+prix = arrondi(prix, 2)
+Ce que ça apporte : Tu divises le nombre de lignes par 4 tout en gardant un contrôle total sur ce qui est calculé. C'est aussi valable pour les comparaisons (ex. majeurs = ages >= 18) ou l'addition de deux listes de même taille (totaux = prix_ht + tva).
+
+2. Les Types vivants / Contrats (contraintes collées au type)
+Le principe : Au lieu de répéter les mêmes si ... sinon erreur à chaque entrée de fonction pour vérifier que tes données sont valides, tu définis la règle une seule fois dans le type lui-même. Le compilateur se charge ensuite de faire respecter le contrat partout où ce type est utilisé.
+
+Avant (code classique) :
+
+Plaintext
+fonction calculer_moyenne(n1 : reel, n2 : reel) : reel
+    si n1 < 0 ou n1 > 20 alors
+        erreur("Note invalide : n1 doit être entre 0 et 20")
+    fin si
+    si n2 < 0 ou n2 > 20 alors
+        erreur("Note invalide : n2 doit être entre 0 et 20")
+    fin si
+    retourner (n1 + n2) / 2
+fin fonction
+
+fonction mention(note : reel) : chaine
+    si note < 0 ou note > 20 alors
+        erreur("Note invalide : doit être entre 0 et 20")
+    fin si
+    si note >= 16 alors
+        retourner "Très bien"
+    fin si
+    ...
+fin fonction
+Après (avec types vivants) :
+
+Plaintext
+type Note = reel dans [0..20]
+
+fonction calculer_moyenne(n1 : Note, n2 : Note) : Note
+    retourner (n1 + n2) / 2
+fin fonction
+
+fonction mention(note : Note) : chaine
+    si note >= 16 alors
+        retourner "Très bien"
+    fin si
+    ...
+fin fonction
+Ce que ça apporte : Plus aucune plomberie de validation répétée. Si quelqu'un écrit calculer_moyenne(25, 10) en dur dans le code, le compilateur bloque directement à la compilation. Si la note vient d'un lire() au clavier, le compilateur injecte le contrôle automatiquement à l'exécution.
+
+3. Le Flux continu / Pipelines (enchaînement explicite)
+Le principe : Quand tu enchaînes plusieurs transformations sur une donnée, au lieu d'imbriquer des parenthèses à l'envers (difficile à lire) ou de créer une montagne de variables temporaires (tmp1, tmp2, res), tu fais circuler la donnée étape par étape dans l'ordre naturel de lecture.
+
+Avant (code classique — version variables temporaires) :
+
+Plaintext
+variable etape1 : liste chaine = nettoyer(noms)
+variable etape2 : liste chaine = filtrer_non_vides(etape1)
+variable etape3 : liste chaine = trier(etape2)
+variable resultat : chaine = joindre(etape3, ", ")
+Avant (code classique — version imbriquée illisible) :
+
+Plaintext
+variable resultat : chaine = joindre(trier(filtrer_non_vides(nettoyer(noms))), ", ")
+Après (avec le flux / pipeline |>) :
+
+Plaintext
+variable resultat : chaine = noms
+    |> nettoyer()
+    |> filtrer_non_vides()
+    |> trier()
+    |> joindre(", ")
+Ce que ça apporte : Zéro variable inutile, zéro parenthèse imbriquée. Tu lis le code exactement dans l'ordre où les données sont transformées : "je prends noms, je nettoie, je filtre, je trie, je joins avec une virgule."
+
+Et si on combine les trois dans un seul petit programme ?
+Plaintext
+type Note = reel dans [0..20]
+
+variable notes : liste Note = [12, 18, 9, 15, 7, 19]
+
+variable bonnes_notes_ajustees : liste Note = notes
+    |> filtrer_min(10)   // garde seulement les notes >= 10
+    |> ajouter(1)        // propagation : ajoute 1 à chaque note (vérifié par le type Note)
+    |> trier()           // trie la liste obtenue
+Tu obtiens un code ultra-court, sans boucle manuelle, sans if de sécurité répétitif, et pourtant 100 % explicite sur les types, les retours et les algorithmes.

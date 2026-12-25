@@ -1,0 +1,36 @@
+%
+Natives de listes numériques : lire n entiers (1 à 30), puis somme, moyenne,
+inverser_liste, sous_liste (2 premiers éléments) et joindre_listes.
+%
+
+algorithme stats_natives
+
+variables
+	liste l: entier
+	liste envers: entier
+	liste debut_liste: entier
+	liste double: entier
+	n: entier
+	i: entier
+	x: entier
+
+debut
+	lire(n)
+	si n < 2 ou n > 30 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			ajouter(l, x)
+		fin pour
+		Ecrire(somme(l))
+		Ecrire(moyenne(l))
+		envers ← inverser_liste(l)
+		debut_liste ← sous_liste(l, 0, 2)
+		double ← joindre_listes(l, envers)
+		Ecrire(envers)
+		Ecrire(debut_liste)
+		Ecrire(longueur(double))
+		Ecrire(l)
+	fin si
+fin

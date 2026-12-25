@@ -48,8 +48,6 @@ class semantique_base:
     def visiter_algorithme(self) -> None:
         self.tables.entrer_portee()
         self.tables.noms_globaux.add(self.ast.nom)
-        self.tables.noms_globaux.add("racine")
-        self.tables.noms_globaux.add("sqrt")
 
         # V1 : traiter les lignes de moteur
         for m in self.ast.moteurs:
@@ -286,7 +284,13 @@ class semantique_base:
                     for dim in decl.dimensions:
 
                         if isinstance(dim, OperationUnaire) and dim.operateur == "-" and isinstance(dim.operande, Nombre):
-                            self.tables.erreur(f"Les dimensions du tableau {decl.nom} doivent etre > 1", decl.ligne)
+                            if int(dim.valeur) == 1:
+                                msg = f"Le tableau '{decl.nom}' a une seule case : un tableau doit en avoir au moins 2 par dimension. Pour une seule valeur, déclarez une variable simple ('{decl.nom}: type') // The array '{decl.nom}' has a single cell: an array needs at least 2 per dimension. For a single value, declare a plain variable ('{decl.nom}: type') 🚫"
+                            elif int(dim.valeur) == 0:
+                                msg=f"Le tableau '{decl.nom}' ne peut pas avoir {int(dim.valeur)} case : la taille doit être au moins 2 // The array '{decl.nom}' cannot have {int(dim.valeur)} cells: the size must be at least 2 🚫"
+                            else:
+                                msg=f"Le tableau '{decl.nom}' ne peut pas avoir une taille négative (-{dim.operande.valeur}) // The array '{decl.nom}' cannot have a negative size (-{dim.operande.valeur}) 🚫"
+                            self.tables.erreur(msg, decl.ligne)
                     
                         if isinstance(dim, Nombre):
                             dims_statiques.append(int(dim.valeur))

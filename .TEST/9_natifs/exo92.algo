@@ -1,0 +1,23 @@
+%
+code_ascii, est_numerique, gauche, droite, sous_chaine : lire un mot d'au moins 6 lettres.
+%
+
+algorithme extraction_natives
+
+variables
+	mot: chaine
+
+debut
+	lire(mot)
+	si longueur(mot) < 6 alors
+		Ecrire("Mot trop court // Word too short")
+	sinon
+		Ecrire(code_ascii(gauche(mot, 1)))
+		Ecrire(est_numerique(mot))
+		Ecrire(gauche(mot, 3))
+		Ecrire(droite(mot, 3))
+		Ecrire(sous_chaine(mot, 2, 3))
+		Ecrire(contient(mot, "rit"))
+		Ecrire(position(mot, "rit"))
+	fin si
+fin

@@ -1,0 +1,20 @@
+%
+sinus, cosinus, logarithme : lire x > 0 puis afficher arrondi(sin(x)*1000),
+arrondi(cos(x)*1000) et le logarithme de x.
+%
+
+algorithme trigo_natives
+
+variables
+	x: reel
+
+debut
+	lire(x)
+	si x <= 0 ou x > 1000 alors
+		Ecrire("x invalide // Invalid x")
+	sinon
+		Ecrire(arrondi(sinus(x) * 1000))
+		Ecrire(arrondi(cosinus(x) * 1000))
+		Ecrire(logarithme(x))
+	fin si
+fin
