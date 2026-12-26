@@ -138,12 +138,16 @@ class Interpreteur_Expressions:
             for arg in un_cas.arguments:
                 arguments.append(self.evaluer_expression(arg))
             ancien_env = self.env_courant
+            anciens_types = dict(self.tout_type)
             env_fonction = Environnement(parent=None)
             self.env_courant = env_fonction
 
             for parametre, arg in zip(noeud.parametres, arguments):
-                if parametre.est_tableau and isinstance(arg, list):
+                if (
+                    (parametre.est_tableau or parametre.est_liste) and isinstance(arg, list)
+                ):
                     arg = self.copie_profonde(arg)
+                    self.tout_type[parametre.nom] = ("tableau " if parametre.est_tableau else "liste " if parametre.est_liste else "") + parametre.type
                 # ✅ Promotion entier → reel à l'entrée de la fonction
                 if parametre.type == "reel" and isinstance(arg, int) and not isinstance(arg, bool):
                     arg = float(arg)
@@ -160,6 +164,7 @@ class Interpreteur_Expressions:
                 if noeud.type_retour == "reel" and isinstance(valeur_retour, int) and not isinstance(valeur_retour, bool):
                     valeur_retour = float(valeur_retour)
 
+            self.tout_type = anciens_types
             self.env_courant = ancien_env
             return valeur_retour
 

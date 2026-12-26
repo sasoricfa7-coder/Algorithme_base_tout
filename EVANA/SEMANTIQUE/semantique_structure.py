@@ -31,6 +31,13 @@ class semantique_structure:
                         param.nom,
                         Symbole(param.nom, param.type, nature="tableau", nb_dimensions=1, est_initialise=True, ligne=param.ligne)
                     )
+
+                elif param.est_liste:
+                    self.tables.declarer(
+                        param.nom,
+                        Symbole(param.nom, param.type, nature="liste", nb_dimensions=1, est_initialise=True, ligne=param.ligne)
+                    )
+
                 else:
                     self.tables.declarer(param.nom, Symbole(param.nom, param.type, nature="parametre", est_initialise=True, ligne=param.ligne))
 
@@ -84,6 +91,13 @@ class semantique_structure:
                         param.nom,
                         Symbole(param.nom, param.type, nature="tableau", nb_dimensions=1, est_initialise=True, ligne=param.ligne)
                     )
+
+                elif param.est_liste:
+                    self.tables.declarer(
+                        param.nom,
+                        Symbole(param.nom, param.type, nature="liste", nb_dimensions=1, est_initialise=True, ligne=param.ligne)
+                    )
+
                 else:
                     self.tables.declarer(param.nom, Symbole(param.nom, param.type, nature="parametre", est_initialise=True, ligne=param.ligne))
             self.visiter_declarations(procedure.declarations)
@@ -100,7 +114,12 @@ class semantique_structure:
         if self.fonction_courante is None:
             self.tables.erreur("L'instruction 'retourne' est interdite dans une procédure.", instruction.ligne)
 
-        type_retour_attendu: str = f"tableau {self.fonction_courante.type_retour}" if self.fonction_courante.retour_est_tableau else self.fonction_courante.type_retour
+        if self.fonction_courante.retour_est_tableau:
+            type_retour_attendu: str = f"tableau {self.fonction_courante.type_retour}"
+        elif self.fonction_courante.retour_est_liste:
+            type_retour_attendu = f"liste {self.fonction_courante.type_retour}"
+        else:
+            type_retour_attendu = self.fonction_courante.type_retour
         type_retour_reel: str = self.obtenir_type_expression(instruction.valeur)
 
         if type_retour_attendu != type_retour_reel:

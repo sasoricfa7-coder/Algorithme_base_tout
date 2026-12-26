@@ -76,6 +76,7 @@ class Fonction:
     retour_est_tableau: bool = False
     ligne: int = -1
     nom_original: str = ""
+    retour_est_liste: bool = False
 
 @dataclass
 class Procedure:
@@ -93,6 +94,8 @@ class Parametre:
     est_tableau: bool = False
     ligne: int = -1
     nom_original: str = ""
+    est_liste: bool = False
+    
 
 @dataclass
 class DeclarationVariable:

@@ -194,6 +194,10 @@ class Parse_Structure:
         if self.token_courant()["valeur"] == "tableau":
             retour_est_tableau = True
             self.consommer("mots_cles", "tableau")
+
+        elif self.token_courant()["valeur"] == "liste":
+            retour_est_liste = True
+            self.consommer("mots_cles", "liste")
         
         type_retour: str = str(self.token_courant()["valeur"])
         if type_retour not in LES_TYPES_PRIS :
@@ -212,6 +216,7 @@ class Parse_Structure:
             retour_est_tableau=retour_est_tableau,
             ligne=token_debut["ligne"],
             nom_original=nom_original,
+            retour_est_liste=retour_est_liste,
         )
 
     def parse_retourne(self) -> Retourne:
@@ -251,6 +256,10 @@ class Parse_Structure:
             est_tableau = True
             self.consommer("mots_cles", "tableau")
 
+        elif self.token_courant()["valeur"] == "liste":
+            est_liste = True
+            self.consommer("mots_cles", "liste")
+
         le_type: str = self.token_courant()["valeur"]
         if self.token_courant()["valeur"] not in LES_TYPES_PRIS :
             self.erreur(f"{self.token_courant()['valeur']} type non pris en charge.", token_debut["ligne"])
@@ -262,6 +271,7 @@ class Parse_Structure:
             est_tableau=est_tableau,
             ligne=token_debut["ligne"],
             nom_original=nom_original,
+            est_liste=est_liste,
         )
 
     def parse_parametres(self) -> list[Parametre]:

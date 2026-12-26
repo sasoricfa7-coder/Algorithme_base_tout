@@ -64,12 +64,16 @@ class Interpreteur_Appels:
         arguments = [self.evaluer_expression(arg) for arg in inst.arguments]
 
         ancien_env = self.env_courant
+        anciens_types = dict(self.tout_type)
         env_proc = Environnement(parent=None)
         self.env_courant = env_proc
 
         for parametre, arg in zip(procedure.parametres, arguments):
-            if parametre.est_tableau and isinstance(arg, list):
+            if (
+                (parametre.est_tableau or parametre.est_liste) and isinstance(arg, list)
+            ):
                 arg = self.copie_profonde(arg)
+                self.tout_type[parametre.nom] = ("tableau " if parametre.est_tableau else "liste " if parametre.est_liste else "") + parametre.type
 
             if parametre.type == "reel" and isinstance(arg, int) and not isinstance(arg, bool):
                 arg = float(arg)
@@ -81,4 +85,5 @@ class Interpreteur_Appels:
         for sub_inst in procedure.corps:
             self.executer_instruction(sub_inst)
 
+        self.tout_type = anciens_types
         self.env_courant = ancien_env

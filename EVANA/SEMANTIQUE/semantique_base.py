@@ -61,11 +61,15 @@ class semantique_base:
             for p in fonction.parametres:
                 if p.est_tableau:
                     types_params.append(f"tableau {p.type}")
+                elif p.est_liste:
+                    types_params.append(f"liste {p.type}")
                 else:
                     types_params.append(p.type)
             
             if fonction.retour_est_tableau:
                 type_retour = f"tableau {fonction.type_retour}"
+            elif fonction.retour_est_liste:
+                type_retour = f"liste {fonction.type_retour}"
             else:
                 type_retour = fonction.type_retour
             
@@ -79,6 +83,8 @@ class semantique_base:
             for p in procedure.parametres:
                 if p.est_tableau:
                     types_params.append(f"tableau {p.type}")
+                elif p.est_liste:
+                    types_params.append(f"liste {p.type}")
                 else:
                     types_params.append(p.type)
             
