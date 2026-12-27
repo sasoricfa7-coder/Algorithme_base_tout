@@ -191,6 +191,7 @@ class Parse_Structure:
         self.consommer("declaration_type")
         
         retour_est_tableau = False
+        retour_est_liste = False
         if self.token_courant()["valeur"] == "tableau":
             retour_est_tableau = True
             self.consommer("mots_cles", "tableau")
@@ -252,6 +253,7 @@ class Parse_Structure:
         self.consommer("declaration_type")
         
         est_tableau = False
+        est_liste = False
         if self.token_courant()["valeur"] == "tableau":
             est_tableau = True
             self.consommer("mots_cles", "tableau")
