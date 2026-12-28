@@ -10,6 +10,6 @@ def _horaire()->str:
     return (jj.strftime("%H:%M:%S"))
 
 BIBLIOTHEQUE_HORAIRE: dict[str, Native] = {
-    "date":    Native((), "rien", _date),
-    "horaire":    Native((), "rien", _horaire),
+    "date":    Native((), "chaine", _date),
+    "horaire":    Native((), "chaine", _horaire),
 }
