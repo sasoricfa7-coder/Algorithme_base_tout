@@ -1,0 +1,36 @@
+%
+Compter les occurrences d'un mot dans une liste de chaînes passée en paramètre.
+%
+
+algorithme compte_mot
+
+fonction occurrences(L: liste chaine, m: chaine): entier
+variables
+	c: entier
+	k: entier
+debut
+	c ← 0
+	pour k ← 0 à longueur(L) - 1 pas 1 faire
+		si L[k] = m alors
+			c ← c + 1
+		fin si
+	fin pour
+	retourne c
+fin fonction
+
+variables
+	liste mots: chaine
+	cherche: chaine
+	mot: chaine
+	n: entier
+	i: entier
+
+debut
+	lire(n)
+	pour i ← 1 à n pas 1 faire
+		lire(mot)
+		ajouter(mots, mot)
+	fin pour
+	lire(cherche)
+	Ecrire(occurrences(mots, cherche))
+fin

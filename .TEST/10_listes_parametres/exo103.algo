@@ -1,0 +1,52 @@
+%
+Liste de réels : écarts à la moyenne avec une fonction qui retourne une liste de réels.
+%
+
+algorithme ecarts_moyenne
+
+fonction moy(L: liste reel): reel
+variables
+	s: reel
+	k: entier
+debut
+	s ← 0
+	pour k ← 0 à longueur(L) - 1 pas 1 faire
+		s ← s + L[k]
+	fin pour
+	retourne s / longueur(L)
+fin fonction
+
+fonction ecarts(L: liste reel): liste reel
+variables
+	liste R: reel
+	m: reel
+	k: entier
+debut
+	m ← moy(L)
+	pour k ← 0 à longueur(L) - 1 pas 1 faire
+		ajouter(R, L[k] - m)
+	fin pour
+	retourne R
+fin fonction
+
+variables
+	liste l: reel
+	liste e: reel
+	n: entier
+	i: entier
+	x: reel
+
+debut
+	lire(n)
+	si n < 1 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			ajouter(l, x)
+		fin pour
+		e ← ecarts(l)
+		Ecrire(moy(l))
+		Ecrire(e)
+	fin si
+fin

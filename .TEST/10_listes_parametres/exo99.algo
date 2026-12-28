@@ -1,0 +1,39 @@
+%
+Supprimer les doublons avec une fonction qui reçoit une liste et retourne une liste.
+%
+
+algorithme sans_doublons
+
+fonction unique(L: liste entier): liste entier
+variables
+	liste R: entier
+	k: entier
+debut
+	pour k ← 0 à longueur(L) - 1 pas 1 faire
+		si non contient(R, L[k]) alors
+			ajouter(R, L[k])
+		fin si
+	fin pour
+	retourne R
+fin fonction
+
+variables
+	liste l: entier
+	n: entier
+	i: entier
+	x: entier
+
+debut
+	lire(n)
+	si n < 1 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			ajouter(l, x)
+		fin pour
+		l ← unique(l)
+		Ecrire(l)
+		Ecrire(longueur(l))
+	fin si
+fin

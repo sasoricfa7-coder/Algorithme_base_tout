@@ -1,0 +1,46 @@
+%
+Fusion de deux listes puis tri : fonction avec DEUX listes en paramètres.
+%
+
+algorithme fusion_triee
+
+fonction fusion(A: liste entier, B: liste entier): liste entier
+variables
+	liste R: entier
+	k: entier
+debut
+	pour k ← 0 à longueur(A) - 1 pas 1 faire
+		ajouter(R, A[k])
+	fin pour
+	pour k ← 0 à longueur(B) - 1 pas 1 faire
+		ajouter(R, B[k])
+	fin pour
+	trier(R)
+	retourne R
+fin fonction
+
+variables
+	liste a: entier
+	liste b: entier
+	liste c: entier
+	na: entier
+	nb: entier
+	i: entier
+	x: entier
+
+debut
+	lire(na)
+	lire(nb)
+	pour i ← 1 à na pas 1 faire
+		lire(x)
+		ajouter(a, x)
+	fin pour
+	pour i ← 1 à nb pas 1 faire
+		lire(x)
+		ajouter(b, x)
+	fin pour
+	c ← fusion(a, b)
+	Ecrire(a)
+	Ecrire(b)
+	Ecrire(c)
+fin

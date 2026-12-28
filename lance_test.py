@@ -936,7 +936,6 @@ CAS_LISTES_N3 = [
     ("n3_decl_inutilisee_parmi_utilisees", _nl("ajouter(n, 1);Ecrire(n)", _LNM), "ERREUR@" + _AN, {"bi": True, "msg": "'m'"}),
     ("n3_liste_a_la_declaration_de_constante", "algorithme a\nconstante n = [1, 2]\ndebut\n\tEcrire(1)\nfin\n", "ERREUR"),
     # ── liste dans une fonction : à décider ──
-    ("n3_liste_en_parametre", "algorithme a\nfonction f(L: liste entier): entier\ndebut\n\tretourne longueur(L)\nfin fonction\nvariables\n\tliste n: entier\ndebut\n\tEcrire(f(n))\nfin\n", "ERREUR", {"cat": "LISTES_A_DECIDER"}),
 ]
 
 CAS_LISTES_N4 = [
@@ -965,6 +964,65 @@ CAS_LISTES_N4 = [
 ]
 
 # Cas dont le comportement attend une décision (n'échouent pas le build, mais s'affichent) :
+# ───────────── LISTES EN PARAMÈTRE / EN RETOUR (par valeur, comme tableaux et « b ← a ») ─────────────
+def _pl(defs, variables, corps):
+    """Programme 'essai_liste' avec des fonctions/procédures AVANT « variables »."""
+    s = "algorithme essai_liste\n" + defs + "\n"
+    if variables:
+        s += "variables\n" + "".join(f"\t{v}\n" for v in variables.split(";"))
+    return s + "debut\n" + "".join(f"\t{c}\n" for c in corps.split(";")) + "fin\n"
+
+_PL_PROC_ECRIT = "procedure p(L: liste entier)\ndebut\n\tEcrire(L)\nfin procedure"
+_PL_F_ID = "fonction f(L: liste entier): liste entier\ndebut\n\tretourne L\nfin fonction"
+_PL_FUSION = ("fonction fusion(A: liste entier, B: liste entier): liste entier\nvariables\n\tliste R: entier\n\tk: entier\ndebut\n"
+              "\tpour k ← 0 à longueur(A) - 1 pas 1 faire\n\t\tajouter(R, A[k])\n\tfin pour\n"
+              "\tpour k ← 0 à longueur(B) - 1 pas 1 faire\n\t\tajouter(R, B[k])\n\tfin pour\n\tretourne R\nfin fonction")
+_PL_DOUBLE = ("fonction doublee(L: liste entier): liste entier\nvariables\n\tliste R: entier\n\ti: entier\ndebut\n"
+              "\tpour i ← 0 à longueur(L) - 1 pas 1 faire\n\t\tajouter(R, L[i] * 2)\n\tfin pour\n\tretourne R\nfin fonction")
+
+CAS_LISTES_PARAMS = [
+    # ── copie (passage par valeur)
+    ("pl_procedure_modifie_sa_copie", _pl("procedure modif(L: liste entier)\ndebut\n\tajouter(L, 99)\n\tEcrire(L)\nfin procedure", "liste n: entier", "ajouter(n, 1);modif(n);Ecrire(n)"), ["[1, 99]", "[1]"]),
+    ("pl_fonction_modifie_sa_copie_et_la_retourne", _pl("fonction f(L: liste entier): liste entier\ndebut\n\tajouter(L, 7)\n\tretourne L\nfin fonction", "liste n: entier", "ajouter(n, 1);Ecrire(f(n));Ecrire(n)"), ["[1, 7]", "[1]"]),
+    ("pl_trier_dans_la_procedure_ne_trie_pas_l_original", _pl("procedure tri(L: liste entier)\ndebut\n\ttrier(L)\n\tEcrire(L)\nfin procedure", "liste n: entier", "ajouter(n, 3);ajouter(n, 1);tri(n);Ecrire(n)"), ["[1, 3]", "[3, 1]"]),
+    ("pl_appel_repete_ne_cumule_pas", _pl("procedure p(L: liste entier)\ndebut\n\tajouter(L, 1)\n\tajouter(L, 2)\n\tEcrire(longueur(L))\nfin procedure", "liste n: entier", "p(n);p(n);Ecrire(longueur(n))"), ["2", "2", "0"]),
+    ("pl_liste_vide_en_parametre", _pl("fonction taille(L: liste entier): entier\ndebut\n\tretourne longueur(L)\nfin fonction", "liste n: entier", "Ecrire(taille(n))"), ["0"]),
+    ("pl_vider_la_copie_garde_l_original", _pl("procedure vider(L: liste entier)\ndebut\n\ttant que longueur(L) > 0 faire\n\t\tsupprimer(L, 0)\n\tfin tant que\n\tEcrire(longueur(L))\nfin procedure", "liste n: entier", "ajouter(n, 4);ajouter(n, 5);vider(n);Ecrire(longueur(n), n)"), ["0", "2 [4, 5]"]),
+    # ── valeur de retour
+    ("pl_retour_liste_dans_une_autre_liste", _pl(_PL_DOUBLE, "liste n: entier;liste m: entier", "ajouter(n, 1);ajouter(n, 2);m ← doublee(n);Ecrire(n, m)"), ["[1, 2] [2, 4]"]),
+    ("pl_n_prend_le_resultat_de_f_n", _pl(_PL_DOUBLE, "liste n: entier", "ajouter(n, 1);ajouter(n, 2);n ← doublee(n);Ecrire(n)"), ["[2, 4]"]),
+    ("pl_retour_liste_vide", _pl("fonction vide(): liste entier\nvariables\n\tliste R: entier\ndebut\n\tretourne R\nfin fonction", "liste n: entier", "ajouter(n, 1);n ← vide();Ecrire(n, longueur(n))"), ["[] 0"]),
+    ("pl_retour_natif_inverser_liste", _pl("fonction rev(L: liste entier): liste entier\ndebut\n\tretourne inverser_liste(L)\nfin fonction", "liste n: entier;liste m: entier", "ajouter(n, 1);ajouter(n, 2);m ← rev(n);Ecrire(n, m)"), ["[1, 2] [2, 1]"]),
+    ("pl_deux_listes_en_parametres", _pl(_PL_FUSION, "liste a: entier;liste b: entier;liste c: entier", "ajouter(a, 1);ajouter(b, 2);ajouter(b, 3);c ← fusion(a, b);Ecrire(c, a, b)"), ["[1, 2, 3] [1] [2, 3]"]),
+    ("pl_meme_liste_deux_fois", _pl(_PL_FUSION, "liste a: entier;liste c: entier", "ajouter(a, 1);ajouter(a, 2);c ← fusion(a, a);Ecrire(c, a)"), ["[1, 2, 1, 2] [1, 2]"]),
+    ("pl_composition_f_de_f", _pl(_PL_DOUBLE, "liste n: entier", "ajouter(n, 1);Ecrire(doublee(doublee(n)));Ecrire(n)"), ["[4]", "[1]"]),
+    ("pl_liste_de_chaines", _pl("fonction f(L: liste chaine): chaine\ndebut\n\tretourne L[0]\nfin fonction", "liste s: chaine", 'ajouter(s, "bonjour");Ecrire(f(s))'), ["bonjour"]),
+    ("pl_liste_de_reels", _pl("fonction f(L: liste reel): reel\ndebut\n\tretourne L[0] + L[1]\nfin fonction", "liste r: reel", "ajouter(r, 1.5);ajouter(r, 2.25);Ecrire(f(r))"), ["3.75"]),
+    ("pl_parametre_de_meme_nom_que_la_liste_globale", _pl("fonction f(n: liste reel): reel\ndebut\n\tretourne n[0]\nfin fonction", "liste n: entier;liste r: reel", "ajouter(n, 1);ajouter(r, 2.5);Ecrire(f(r), n[0])"), ["2.5 1"]),
+    ("pl_recursion_inverse", _pl("fonction inv(L: liste entier): liste entier\nvariables\n\tliste R: entier\n\tx: entier\ndebut\n\tsi longueur(L) <= 1 alors\n\t\tretourne L\n\tfin si\n\tx ← L[0]\n\tsupprimer(L, 0)\n\tR ← inv(L)\n\tajouter(R, x)\n\tretourne R\nfin fonction", "liste n: entier", "ajouter(n, 1);ajouter(n, 2);ajouter(n, 3);n ← inv(n);Ecrire(n)"), ["[3, 2, 1]"]),
+    ("pl_recursion_profondeur_50", _pl("fonction f(L: liste entier, k: entier): entier\ndebut\n\tsi k = 0 alors\n\t\tretourne longueur(L)\n\tfin si\n\tajouter(L, k)\n\tretourne f(L, k - 1)\nfin fonction", "liste n: entier", "Ecrire(f(n, 50), longueur(n))"), ["50 0"]),
+    ("pl_recursion_profondeur_300", _pl("fonction f(L: liste entier, k: entier): entier\ndebut\n\tsi k = 0 alors\n\t\tretourne longueur(L)\n\tfin si\n\tajouter(L, k)\n\tretourne f(L, k - 1)\nfin fonction", "liste n: entier", "Ecrire(f(n, 300), longueur(n))"), ["300 0"], {"timeout": 25}),
+    # ── erreurs : mauvais types (attendu : erreur sémantique propre et bilingue)
+    ("pl_err_liste_reel_pour_liste_entier", _pl(_PL_PROC_ECRIT, "liste r: reel", "ajouter(r, 1.5);p(r)"), "ERREUR@Analyseur_semantique", {"msg": "liste entier", "bi": True}),
+    ("pl_err_entier_pour_liste", _pl(_PL_PROC_ECRIT, "x: entier", "x ← 3;p(x)"), "ERREUR@Analyseur_semantique", {"msg": "liste entier", "bi": True}),
+    ("pl_err_liste_pour_entier", _pl("procedure p(x: entier)\ndebut\n\tEcrire(x)\nfin procedure", "liste n: entier", "ajouter(n, 3);p(n)"), "ERREUR@Analyseur_semantique", {"msg": "liste entier", "bi": True}),
+    ("pl_err_liste_pour_tableau", _pl("procedure p(t: tableau entier)\ndebut\n\tEcrire(t(0))\nfin procedure", "liste n: entier", "ajouter(n, 1);p(n)"), "ERREUR@Analyseur_semantique", {"msg": "tableau", "bi": True}),
+    ("pl_err_expression_pour_liste", _pl(_PL_PROC_ECRIT, "liste n: entier", "ajouter(n, 1);p(n + 1)"), "ERREUR@Analyseur_semantique", {"bi": True}),
+    ("pl_err_trop_peu_d_arguments", _pl(_PL_PROC_ECRIT, "liste n: entier", "p()"), "ERREUR@Analyseur_semantique", {"bi": True}),
+    ("pl_err_trop_d_arguments", _pl(_PL_PROC_ECRIT, "liste n: entier", "p(n, n)"), "ERREUR@Analyseur_semantique", {"bi": True}),
+    ("pl_err_retourne_un_entier_au_lieu_d_une_liste", _pl("fonction f(): liste entier\ndebut\n\tretourne 3\nfin fonction", "", "Ecrire(f())"), "ERREUR@Analyseur_semantique", {"msg": "liste entier", "bi": True, "cat": "LISTES_MESSAGE_FR_SEUL"}),
+    ("pl_err_retourne_liste_reel_au_lieu_de_liste_entier", _pl("fonction f(L: liste entier): liste reel\ndebut\n\tretourne L\nfin fonction", "liste n: entier", "ajouter(n, 1);Ecrire(f(n))"), "ERREUR@Analyseur_semantique", {"msg": "liste reel", "bi": True, "cat": "LISTES_MESSAGE_FR_SEUL"}),
+    ("pl_err_resultat_liste_dans_un_entier", _pl(_PL_F_ID, "liste n: entier;x: entier", "ajouter(n, 1);x ← f(n);Ecrire(x)"), "ERREUR@Analyseur_semantique", {"bi": True}),
+    ("pl_err_resultat_liste_reel_dans_liste_entier", _pl("fonction f(L: liste reel): liste reel\ndebut\n\tretourne L\nfin fonction", "liste n: entier;liste r: reel", "ajouter(r, 1.5);n ← f(r);Ecrire(n)"), "ERREUR@Analyseur_semantique", {"bi": True}),
+    ("pl_err_fonction_liste_sans_retourne", _pl("fonction f(L: liste entier): liste entier\ndebut\n\tEcrire(1)\nfin fonction", "liste n: entier", "ajouter(n, 1);n ← f(n)"), "ERREUR@Analyseur_semantique", {"bi": True, "cat": "LISTES_MESSAGE_FR_SEUL"}),
+    ("pl_err_parametre_liste_jamais_utilise", _pl("procedure p(L: liste entier)\ndebut\n\tEcrire(1)\nfin procedure", "liste n: entier", "ajouter(n, 1);p(n)"), "ERREUR@Analyseur_semantique", {"msg": "jamais", "bi": True, "cat": "LISTES_MESSAGE_FR_SEUL"}),
+    ("pl_err_indexer_directement_un_appel", _pl(_PL_F_ID, "liste n: entier", "ajouter(n, 5);Ecrire(f(n)[0])"), "ERREUR", {"bi": True, "cat": "LISTES_MESSAGE_FR_SEUL"}),
+    ("pl_err_type_inconnu_apres_liste", _pl("procedure p(L: liste truc)\ndebut\n\tEcrire(L)\nfin procedure", "liste n: entier", "p(n)"), "ERREUR", {"bi": True}),
+    ("pl_err_liste_sans_type", _pl("procedure p(L: liste)\ndebut\n\tEcrire(L)\nfin procedure", "liste n: entier", "p(n)"), "ERREUR", {"bi": True}),
+    ("pl_err_liste_tableau_melanges", _pl("procedure p(L: liste tableau entier)\ndebut\n\tEcrire(L)\nfin procedure", "liste n: entier", "p(n)"), "ERREUR", {"bi": True}),
+    ("pl_err_acces_hors_limites_dans_la_fonction", _pl("fonction f(L: liste entier): entier\ndebut\n\tretourne L[5]\nfin fonction", "liste n: entier", "ajouter(n, 1);Ecrire(f(n))"), "ERREUR", {"bi": True}),
+]
+
 CAS_LISTES_A_DECIDER = [
     ("ad_trier_booleens_refuse", _nl("ajouter(b, VRAI);trier(b);Ecrire(b[0])", "liste b: booleen"), "ERREUR@" + _AN, _BI),
     ("ad_liste_seulement_alimentee_par_ajouter", _nl("ajouter(n, 1)", _LN), "ERREUR@" + _AN, {"bi": True, "msg": "jamais"}),
@@ -1180,6 +1238,7 @@ def tester_listes(niveau_max=4, nb_fuzz=0, graine=20261222):
     cas = []
     cas += _niveau_listes(CAS_LISTES_N1, "LISTES_NON_RESPECTE")
     if niveau_max >= 2: cas += _niveau_listes(CAS_LISTES_N2, "LISTES_NON_RESPECTE")
+    if niveau_max >= 2: cas += _niveau_listes(CAS_LISTES_PARAMS, "LISTES_NON_RESPECTE")
     if niveau_max >= 3: cas += _niveau_listes(CAS_LISTES_N3, "LISTES_NON_RESPECTE")
     if niveau_max >= 4:
         cas += _niveau_listes(CAS_LISTES_N4, "LISTES_NON_RESPECTE")
@@ -1413,7 +1472,6 @@ _NATIFS_ERREURS = [
 _NATIFS_A_DECIDER = [
     ("nat_ad_remplacer_motif_vide_comme_compter_et_decouper", 'Ecrire(remplacer("abc", "", "x"))', "", "ERREUR@Interpreteur"),
     ("nat_ad_nom_pour_chr_depuis_ascii", "Ecrire(depuis_ascii(65))", "", ["A"]),
-    ("nat_ad_ancien_nom_caractere_est_un_mot_cle", "Ecrire(caractere(65))", "", ["A"]),
 ]
 
 _MESSAGES = [

@@ -1,0 +1,40 @@
+%
+Inversion RÉCURSIVE d'une liste : la fonction s'appelle elle-même avec une liste.
+%
+
+algorithme inverse_recursif
+
+fonction inv(L: liste entier): liste entier
+variables
+	liste R: entier
+	x: entier
+debut
+	si longueur(L) <= 1 alors
+		retourne L
+	fin si
+	x ← L[0]
+	supprimer(L, 0)
+	R ← inv(L)
+	ajouter(R, x)
+	retourne R
+fin fonction
+
+variables
+	liste l: entier
+	n: entier
+	i: entier
+	x: entier
+
+debut
+	lire(n)
+	si n < 1 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			ajouter(l, x)
+		fin pour
+		l ← inv(l)
+		Ecrire(l)
+	fin si
+fin

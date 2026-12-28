@@ -1,0 +1,55 @@
+%
+Chaîne de traitements : n ← positifs(n) puis n ← carres(n), puis somme.
+%
+
+algorithme pipeline
+
+fonction positifs(L: liste entier): liste entier
+variables
+	liste R: entier
+	k: entier
+debut
+	pour k ← 0 à longueur(L) - 1 pas 1 faire
+		si L[k] > 0 alors
+			ajouter(R, L[k])
+		fin si
+	fin pour
+	retourne R
+fin fonction
+
+fonction carres(L: liste entier): liste entier
+variables
+	liste R: entier
+	k: entier
+debut
+	pour k ← 0 à longueur(L) - 1 pas 1 faire
+		ajouter(R, L[k] * L[k])
+	fin pour
+	retourne R
+fin fonction
+
+variables
+	liste l: entier
+	n: entier
+	i: entier
+	x: entier
+
+debut
+	lire(n)
+	si n < 1 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			ajouter(l, x)
+		fin pour
+		l ← positifs(l)
+		l ← carres(l)
+		Ecrire(l)
+		si longueur(l) > 0 alors
+			Ecrire(somme(l))
+		sinon
+			Ecrire("vide")
+		fin si
+	fin si
+fin

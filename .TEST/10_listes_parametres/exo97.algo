@@ -1,0 +1,64 @@
+%
+Minimum, maximum et somme d'une liste passée à trois fonctions.
+%
+
+algorithme min_max_somme
+
+fonction minimum(L: liste entier): entier
+variables
+	m: entier
+	k: entier
+debut
+	m ← L[0]
+	pour k ← 1 à longueur(L) - 1 pas 1 faire
+		si L[k] < m alors
+			m ← L[k]
+		fin si
+	fin pour
+	retourne m
+fin fonction
+
+fonction maximum(L: liste entier): entier
+variables
+	m: entier
+	k: entier
+debut
+	m ← L[0]
+	pour k ← 1 à longueur(L) - 1 pas 1 faire
+		si L[k] > m alors
+			m ← L[k]
+		fin si
+	fin pour
+	retourne m
+fin fonction
+
+fonction total(L: liste entier): entier
+variables
+	s: entier
+	k: entier
+debut
+	s ← 0
+	pour k ← 0 à longueur(L) - 1 pas 1 faire
+		s ← s + L[k]
+	fin pour
+	retourne s
+fin fonction
+
+variables
+	liste l: entier
+	n: entier
+	i: entier
+	x: entier
+
+debut
+	lire(n)
+	si n < 1 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			ajouter(l, x)
+		fin pour
+		Ecrire(minimum(l), maximum(l), total(l))
+	fin si
+fin

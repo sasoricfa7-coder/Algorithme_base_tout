@@ -1,0 +1,34 @@
+%
+Passage par valeur : la procédure vide SA copie, la liste d'origine reste intacte.
+%
+
+algorithme copie_locale
+
+procedure vider(L: liste entier)
+debut
+	tant que longueur(L) > 0 faire
+		supprimer(L, 0)
+	fin tant que
+	Ecrire(longueur(L))
+fin procedure
+
+variables
+	liste l: entier
+	n: entier
+	i: entier
+	x: entier
+
+debut
+	lire(n)
+	si n < 1 ou n > 50 alors
+		Ecrire("Taille invalide // Invalid size")
+	sinon
+		pour i ← 1 à n pas 1 faire
+			lire(x)
+			ajouter(l, x)
+		fin pour
+		vider(l)
+		Ecrire(longueur(l))
+		Ecrire(l)
+	fin si
+fin
