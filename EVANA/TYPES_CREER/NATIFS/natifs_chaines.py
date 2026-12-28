@@ -31,8 +31,29 @@ def _remplacer(s: str, ancien: str, nouveau: str) -> str:
             "remplacer : le texte à remplacer et le nouveau texte sont identiques, l'opération est inutile // "
             "remplacer: the text to replace and the new text are identical, the operation is useless"
         )
+    if ancien == "":
+        leve_erreur(
+            "remplacer : le texte à remplacer est vide, utilisez intercaler ou parsemer // "
+            "remplacer: the text to replace is empty, use intercaler or parsemer"
+        )
     return s.replace(ancien, nouveau)
 
+def _intercaler(s: str, separateur: str) -> str:
+    if separateur == "":
+        leve_erreur(
+            "intercaler : le séparateur est vide, l'opération est inutile // "
+            "intercaler: the separator is empty, the operation is useless"
+        )
+    return separateur.join(s)
+
+
+def _parsemer(s: str, separateur: str) -> str:
+    if separateur == "":
+        leve_erreur(
+            "parsemer : le séparateur est vide, l'opération est inutile // "
+            "parsemer: the separator is empty, the operation is useless"
+        )
+    return s.replace("", separateur)
 
 def _compter(s: str, motif: str) -> int:
     if motif == "":
@@ -118,6 +139,8 @@ BIBLIOTHEQUE_CHAINES: dict[str, Native] = {
     "position":       Native(("chaine", "chaine"), "entier", str.find),
     "contient":       Native(("chaine", "chaine"), "booleen", lambda s, m: m in s),
     "remplacer":      Native(("chaine", "chaine", "chaine"), "chaine", _remplacer),
+    "intercaler":     Native(("chaine", "chaine"), "chaine", _intercaler),
+    "parsemer":       Native(("chaine", "chaine"), "chaine", _parsemer),
     "commence_par":   Native(("chaine", "chaine"), "booleen", str.startswith),
     "finit_par":      Native(("chaine", "chaine"), "booleen", str.endswith),
     "inverser":       Native(("chaine",), "chaine", lambda s: s[::-1]),

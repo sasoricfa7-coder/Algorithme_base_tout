@@ -9,8 +9,10 @@ from .natifs_chaines import BIBLIOTHEQUE_CHAINES
 from .natifs_maths import BIBLIOTHEQUE_MATHS
 from .natifs_aleatoire import BIBLIOTHEQUE_ALEATOIRE
 from .natifs_listes import BIBLIOTHEQUE_LISTES
+from .natif_horaires import BIBLIOTHEQUE_HORAIRE
 
 BIBLIOTHEQUE: dict[str, Native] = {}
 BIBLIOTHEQUE.update(BIBLIOTHEQUE_CHAINES)
 BIBLIOTHEQUE.update(BIBLIOTHEQUE_MATHS)
 BIBLIOTHEQUE.update(BIBLIOTHEQUE_ALEATOIRE)
+BIBLIOTHEQUE.update(BIBLIOTHEQUE_HORAIRE)

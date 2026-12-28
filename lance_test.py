@@ -18,9 +18,9 @@
 """Fuzzer EVANA — 3 modes.
 
 Usage :
-    python3 lance_test.py -f         # FACILE : les 68 exos nominaux (~30s)
-    python3 lance_test.py -n         # NORMAL : entrées + métier (~2min)
-    python3 lance_test.py -d         # DIFFICILE : tout (~5min)
+    python3 lance_test.py -f         # FACILE : les 68 exos nominaux
+    python3 lance_test.py -n         # NORMAL : entrées + métier
+    python3 lance_test.py -d         # DIFFICILE : tout
     python3 lance_test.py --phase moteurs         # seulement les tests de moteurs externes
     python3 lance_test.py --phase casse_moteurs   # seulement les cas piégés de moteurs
     python3 lance_test.py --phase sans_moteur     # seulement l'option sans_moteur
@@ -584,7 +584,6 @@ CAS_NATIFS = [
     ("remplacer_plusieurs_lettres", _n('Ecrire(remplacer("bonjour le monde", "le", "la"))'), ["bonjour la monde"]),
     ("remplacer_absent", _n('Ecrire(remplacer("abc", "z", "x"))'), ["abc"]),
     ("remplacer_supprime", _n('Ecrire("[${remplacer("a-b-c", "-", "")}]")'), ["[abc]"]),
-    ("remplacer_motif_vide_autorise", _n('Ecrire(remplacer("abc", "", "-"))'), ["-a-b-c-"]),
     ("remplacer_casse", _n('Ecrire(remplacer("Evana", "e", "a"))'), ["Evana"]),
     ("caractere_accepte_comme_chaine", _n("c ← 'a';Ecrire(majuscule(c))", "c: caractere"), ["A"]),
     ("imbrication", _n('Ecrire(longueur(majuscule("ab")))'), ["2"]),
@@ -1468,9 +1467,9 @@ _NATIFS_ERREURS = [
     ("code_ascii_deux_caracteres", 'Ecrire(code_ascii("ab"))', "", "ERREUR@Interpreteur"),
     ("gauche_negatif", 'Ecrire(gauche("abc", -1))', "", "ERREUR@Interpreteur"),
     ("droite_negatif", 'Ecrire(droite("abc", -1))', "", "ERREUR@Interpreteur"),
+    ("remplacer_motif_vide_refuse", 'Ecrire(remplacer("abc", "", "x"))', "", "ERREUR@Interpreteur"),
 ]
 _NATIFS_A_DECIDER = [
-    ("nat_ad_remplacer_motif_vide_comme_compter_et_decouper", 'Ecrire(remplacer("abc", "", "x"))', "", "ERREUR@Interpreteur"),
     ("nat_ad_nom_pour_chr_depuis_ascii", "Ecrire(depuis_ascii(65))", "", ["A"]),
 ]
 

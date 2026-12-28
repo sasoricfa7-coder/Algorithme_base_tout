@@ -40,6 +40,10 @@ class Interpreteur_Expressions:
 
         if isinstance(un_cas, OperationBinaire):
             gauche = self.evaluer_expression(un_cas.gauche)
+            if un_cas.operateur == "et" and gauche is False:
+                return False
+            if un_cas.operateur == "ou" and gauche is True:
+                return True
             droite = self.evaluer_expression(un_cas.droite)
             self.verifier_operandes(gauche, droite, un_cas.operateur, un_cas.ligne)
             return self.operation_binaire(gauche, droite, un_cas.operateur, un_cas.ligne)
