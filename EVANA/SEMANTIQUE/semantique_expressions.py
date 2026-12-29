@@ -43,6 +43,12 @@ La fonction '{expr.nom}' attend {len(nat.arguments)} argument(s), mais en reçoi
                 ligne=expr.ligne,
             )
 
+        if expr.nom == "trier" and types_recus[0] == "liste booleen":
+            self.tables.erreur(
+                message=f"{expr.nom} : impossible de trier une liste de booléens, ils n'ont pas d'ordre // {expr.nom}: cannot sort a list of booleans, they have no order 🚫",
+                ligne=expr.ligne,
+            )
+
         type_element: str = ""
         for position, (recu, attendu) in enumerate(zip(types_recus, nat.arguments), start=1):
             ok: bool = False
