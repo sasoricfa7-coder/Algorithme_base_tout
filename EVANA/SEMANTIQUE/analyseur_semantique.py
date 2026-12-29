@@ -26,7 +26,7 @@ from SEMANTIQUE.semantique_expressions import semantique_expressions
 from SEMANTIQUE.semantique_structure import semantique_structure
 from SEMANTIQUE.semantique_controle import semantique_controle
 from SEMANTIQUE.semantique_instructions import semantique_instructions
-
+from SEMANTIQUE.semantique_inutile import semantique_inutile
 
 @dataclass
 class AnalyseurSemantique(
@@ -35,6 +35,7 @@ class AnalyseurSemantique(
     semantique_structure,     # fonctions/procédures
     semantique_controle,      # si, cas, pour, etc.
     semantique_instructions,  # affectation, ecrire, lire, appel
+    semantique_inutile,       # tout ce qui est inutile
 ):
     ast: Algorithme
     tables: TableSymboles = field(default_factory=TableSymboles)

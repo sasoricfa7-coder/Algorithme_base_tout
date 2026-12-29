@@ -105,6 +105,7 @@ class semantique_base:
             )
         self.visiter_corps()
 
+        self.verifier_inutile()
         # ✅ V4.3 : règle Go — tout import doit être utilisé
         for nom in self.moteurs_importes:
             if nom not in self.moteurs_utilises:

@@ -258,7 +258,7 @@ class semantique_instructions:
             for position, (recu, attendu) in enumerate(zip(arguments, symbole.parametres), start=1):
                 if recu != attendu:
                     # ✅ Promotion entier → reel (comme en C)
-                    if not (recu == "entier" and attendu == "reel"):
+                    if not (recu == "entier" and attendu == "reel") and not (recu == "liste vide" and attendu.startswith("liste ")):
                         self.tables.erreur(
                             f"Argument {position} de '{instruction.nom}' : type '{attendu}' attendu, '{recu}' reçu // Argument {position} of '{instruction.nom}': expected '{attendu}', got '{recu}' 🚫",
                             instruction.ligne
