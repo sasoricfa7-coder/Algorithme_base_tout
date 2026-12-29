@@ -126,6 +126,9 @@ class semantique_instructions:
             # ✅ V4.1 : le type sera vérifié à l'exécution via exiger_type
             pass
 
+        elif type_affecte == "liste vide" and type_cible.startswith("liste "):
+            pass  # [] accepté : le type vient de la cible
+
         elif type_cible != type_affecte:
             if "liste" in type_cible and "liste" in type_affecte:
                 self.tables.erreur(

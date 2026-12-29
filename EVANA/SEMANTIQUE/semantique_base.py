@@ -100,7 +100,7 @@ class semantique_base:
         # Analyse du corps principal
         if not self.ast.corps:
             self.tables.erreur(
-                f"Le corps de l'Algorithme {self.ast.nom_original} est vide",
+                f"Le corps de l'Algorithme {self.ast.nom_original} est vide // The body of Algorithm {self.ast.nom_original} is empty 🚫",
                 self.ast.ligne,
             )
         self.visiter_corps()

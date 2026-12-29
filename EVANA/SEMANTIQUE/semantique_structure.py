@@ -47,7 +47,7 @@ class semantique_structure:
 
             if not fonction.corps:
                 self.tables.erreur(
-                    f"Le corps de la fonction {fonction.nom} est vide",
+                    f"Le corps de la fonction {fonction.nom} est vide // The body of function {fonction.nom} is empty 🚫",
                     fonction.ligne,
                 )
 
@@ -112,7 +112,7 @@ class semantique_structure:
 
             if not procedure.corps:
                 self.tables.erreur(
-                    f"La procedure {procedure.nom} est vide",
+                    f"Le corps de la procédure {procedure.nom} est vide // The body of procedure {procedure.nom} is empty 🚫",
                     procedure.ligne,
                 )
             for param in procedure.parametres:
@@ -134,8 +134,7 @@ class semantique_structure:
             type_retour_attendu = self.fonction_courante.type_retour
         type_retour_reel: str = self.obtenir_type_expression(instruction.valeur)
 
-        if type_retour_attendu != type_retour_reel:
+        if type_retour_attendu != type_retour_reel and not (type_retour_reel == "liste vide" and type_retour_attendu.startswith("liste ")):
             # ✅ Promotion entier -> reel au retour (comme pour les arguments)
             if not (type_retour_attendu == "reel" and type_retour_reel == "entier"):
                 self.tables.erreur(f"Type de retour invalide : la fonction attend '{type_retour_attendu}', mais l'expression est de type '{type_retour_reel}'.", instruction.ligne)
-

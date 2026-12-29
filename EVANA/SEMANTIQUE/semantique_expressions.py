@@ -251,7 +251,7 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
                 if len(types_args) != len(symbole.parametres):
                     self.tables.erreur(f"La fonction '{expr.nom}' attend {len(symbole.parametres)} argument(s), mais en reçoit {len(types_args)} // Function '{expr.nom}' expects {len(symbole.parametres)} argument(s), got {len(types_args)} 🚫", expr.ligne)
                 for position, (recu, attendu) in enumerate(zip(types_args, symbole.parametres), start=1):
-                    if recu != attendu and not (recu == "entier" and attendu == "reel"):
+                    if recu != attendu and not (recu == "entier" and attendu == "reel") and not (recu == "liste vide" and attendu.startswith("liste ")):
                         self.tables.erreur(f"Argument {position} de '{expr.nom}' : type '{attendu}' attendu, '{recu}' reçu // Argument {position} of '{expr.nom}': expected '{attendu}', got '{recu}' 🚫", expr.ligne)
                 return symbole.type
 
@@ -317,11 +317,14 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
 
         elif isinstance(expr, ListeLitterale):
             if not expr.elements:
-                self.tables.erreur("Liste vide : impossible d'inférer le type", expr.ligne)
+                return "liste vide"
             type_elem = self.obtenir_type_expression(expr.elements[0])
             for elem in expr.elements[1:]:
                 if self.obtenir_type_expression(elem) != type_elem:
-                    self.tables.erreur("Tous les éléments d'une liste doivent être du même type", expr.ligne)
+                    self.tables.erreur(
+                        f"Tous les éléments d'une liste doivent être du même type : '{type_elem}' attendu, '{type_autre}' reçu // All elements of a list must have the same type: '{type_elem}' expected, '{type_autre}' received 🚫",
+                        expr.ligne,
+                    )
             return f"liste {type_elem}"
 
         elif isinstance(expr, Interpolation):
