@@ -39,9 +39,11 @@ class Parse_Declarations:
         token_debut = self.token_courant()
         self.consommer("mots_cles", "constante")
         resultats: list[Declaration] = []
-        while self.token_courant()["valeur"] == "tableau" or self.token_courant()["type"] == "identifiant" :
+        while self.token_courant()["valeur"] in ("tableau", "liste") or self.token_courant()["type"] == "identifiant" :
             if self.token_courant()["valeur"] == "tableau" :
                 resultats.append(self.aide_constante_tableau())
+            elif self.token_courant()["valeur"] == "liste" :
+                resultats.append(self.aide_constante_liste())
             else :
                 resultats.append(self.parse_aide_constante())
 
@@ -74,6 +76,24 @@ class Parse_Declarations:
             type=None,
             ligne=token_debut["ligne"],
             nom_original=nom_original,
+        )
+
+    def aide_constante_liste(self) -> DeclarationListe:
+        token_debut = self.token_courant()
+        self.consommer("mots_cles", "liste")
+        nom: str = self.token_courant()["valeur"]
+        nom_original: str = self.token_courant()["valeur_original"]
+        self.consommer("identifiant")
+        self.consommer("operateurs_affectation")
+        les_arguments = self.parse_arguments()
+
+        self.fin_de_ligne()
+        return DeclarationListe(
+            nom=nom,
+            type=None,
+            ligne=token_debut["ligne"],
+            nom_original=nom_original,
+            valeurs_initiales=les_arguments,
         )
 
     def aide_constante_tableau(self) -> DeclarationTableau:

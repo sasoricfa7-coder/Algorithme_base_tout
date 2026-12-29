@@ -214,6 +214,16 @@ class semantique_base:
         self.moteurs_importes.add(m.nom_evana)  # V4.3
         return
 
+    def nom_identifiant_dans(self, expr) -> str:
+        """Retourne le nom du premier identifiant trouvé dans expr, ou "".   """
+        if isinstance(expr, Identifiant):
+            return expr.nom_original
+        if isinstance(expr, OperationBinaire):
+            return self.nom_identifiant_dans(expr.gauche) or self.nom_identifiant_dans(expr.droite)
+        if isinstance(expr, OperationUnaire):
+            return self.nom_identifiant_dans(expr.operande)
+        return ""
+
     def visiter_declarations(self, declarations) -> None:
         for decl in declarations:
             if isinstance(decl, DeclarationVariable):
@@ -221,8 +231,13 @@ class semantique_base:
 
             elif isinstance(decl, DeclarationConstante):
                 # ✅ Empêche l'initialisation d'une constante par un autre Identifiant
-                if self.contient_identifiant(decl.valeur):
-                    self.tables.erreur(f"La constante '{decl.nom}' doit être initialisée par une valeur littérale directe, pas par une autre constante ou variable.", decl.ligne)
+
+                fautif = self.nom_identifiant_dans(decl.valeur)
+                if fautif:
+                    self.tables.erreur(
+                        f"La constante '{decl.nom}' doit être initialisée par une valeur littérale directe, pas '{fautif}'",
+                        decl.ligne,
+                    )
 
                 type_constante = self.obtenir_type_expression(decl.valeur)
                 self.tables.declarer(
@@ -238,17 +253,60 @@ class semantique_base:
                 )
 
             elif isinstance(decl, DeclarationListe):
-                self.tables.declarer(
-                    decl.nom,
-                    Symbole(
+                if decl.type is None:
+                    if decl.valeurs_initiales:
+                        dims_statiques = len(decl.valeurs_initiales)
+                        if dims_statiques <= 1:
+                            self.tables.erreur(
+                                f"Une liste de constantes doit contenir au minimum deux éléments : {decl.nom}",
+                                decl.ligne,
+                            )
+
+                        for element in decl.valeurs_initiales:
+                            fautif = self.nom_identifiant_dans(element)
+                            if fautif:
+                                self.tables.erreur(
+                                    f"{decl.nom} ne doit contenir que des valeurs litterrales remplacer {fautif}",
+                                    decl.ligne,
+                                )
+
+                        # Déduction du type et validation des éléments par le sémantique
+                        type_liste = self.obtenir_type_expression(decl.valeurs_initiales[0])
+
+                        for elem in decl.valeurs_initiales[1:]:
+                            if self.obtenir_type_expression(elem) != type_liste:
+                                self.tables.erreur("Tous les éléments d'une liste constant doivent être du même type.", elem.ligne)
+
+                        self.tables.declarer(
+                            decl.nom,
+                            Symbole(
+                                nom=decl.nom,
+                                type=type_liste,
+                                est_constante=True,
+                                nature="liste",
+                                nb_dimensions=1,
+                                est_initialise=True,
+                                ligne=decl.ligne,
+                            )
+                        )
+                    else:
+                        self.tables.erreur(
+                            f"{decl.nom} etant une constante doit obliagtoirement avoir des valeurs initiales",
+                            decl.ligne,
+                        )
+                    
+                else:
+                    self.tables.declarer(
                         decl.nom,
-                        type=decl.type,
-                        nature="liste",
-                        nb_dimensions=1,
-                        est_initialise=True,
-                        ligne=decl.ligne,
+                        Symbole(
+                            decl.nom,
+                            type=decl.type,
+                            nature="liste",
+                            nb_dimensions=1,
+                            est_initialise=True,
+                            ligne=decl.ligne,
+                        )
                     )
-                )
 
             else:
                 # Gestion des tableaux (DeclarationTableau)
@@ -265,25 +323,40 @@ class semantique_base:
                                 f"Un tableau de constantes doit contenir au minimum deux éléments : {decl.nom}",
                                 decl.ligne,
                             )
+
+                        for element in decl.valeurs_initiales:
+                            fautif = self.nom_identifiant_dans(element)
+                            if fautif:
+                                self.tables.erreur(
+                                    f"{decl.nom} ne doit contenir que des valeurs litterrales remplacer {fautif}",
+                                    decl.ligne,
+                                )
+
                         # Déduction du type et validation des éléments par le sémantique
                         type_tableau = self.obtenir_type_expression(decl.valeurs_initiales[0])
+
                         for elem in decl.valeurs_initiales[1:]:
                             if self.obtenir_type_expression(elem) != type_tableau:
                                 self.tables.erreur("Tous les éléments d'un tableau constant doivent être du même type.", elem.ligne)
 
-                    self.tables.declarer(
-                        decl.nom,
-                        Symbole(
-                            nom=decl.nom,
-                            type=type_tableau,
-                            est_constante=True,
-                            nature="tableau",
-                            nb_dimensions=nb_dim,
-                            est_initialise=True,
-                            dimensions_statiques=dims_statiques,
-                            ligne=decl.ligne,
+                        self.tables.declarer(
+                            decl.nom,
+                            Symbole(
+                                nom=decl.nom,
+                                type=type_tableau,
+                                est_constante=True,
+                                nature="tableau",
+                                nb_dimensions=nb_dim,
+                                est_initialise=True,
+                                dimensions_statiques=dims_statiques,
+                                ligne=decl.ligne,
+                            )
                         )
-                    )
+                    else:
+                        self.tables.erreur(
+                            f"{decl.nom} etant une constante doit obliagtoirement avoir des valeurs initiales",
+                            decl.ligne,
+                        )
                 else:
                     # Tableau standard déclaré avec des dimensions
                     nb_dim = len(decl.dimensions)

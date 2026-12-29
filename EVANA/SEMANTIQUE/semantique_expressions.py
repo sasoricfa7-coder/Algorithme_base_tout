@@ -98,16 +98,6 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
             retour: str = nat.retour
         return retour
 
-    def contient_identifiant(self, expr) -> bool:
-        """Vérifie si une expression contient un identifiant (variable ou constante)."""
-        if isinstance(expr, Identifiant):
-            return True
-        if isinstance(expr, OperationBinaire):
-            return self.contient_identifiant(expr.gauche) or self.contient_identifiant(expr.droite)
-        if isinstance(expr, OperationUnaire):
-            return self.contient_identifiant(expr.operande)
-        return False
-
     def obtenir_type_expression(self, expr: Expression, est_condition: bool = False) -> str:
         if isinstance(expr, Nombre):
             return "entier" if isinstance(expr.valeur, int) else "reel"
@@ -331,7 +321,7 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
                 if type_partie.startswith("tableau"):
                     self.tables.erreur(
                         f"Un tableau ne peut pas être interpolé dans une chaîne : "
-                        f"utilisez ses éléments un par un 🚫",
+                        f"interpolé ses éléments un par un 🚫",
                         expr.ligne,
                     )
             return "chaine"

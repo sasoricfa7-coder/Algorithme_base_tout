@@ -48,5 +48,21 @@ class Interpreteur_Declarations:
         self.env_courant.definir(inst.nom, tableau)
 
     def executer_declaration_liste(self, inst)->None:
-        self.tout_type[inst.nom] = f"liste {inst.type}"
-        self.env_courant.definir(inst.nom, [])
+        if inst.valeurs_initiales is not None:
+            # Liste constante : évaluer les valeurs initiales et les stocker
+            valeurs = [self.evaluer_expression(el) for el in inst.valeurs_initiales]
+            if valeurs:
+                premier = valeurs[0]
+                if isinstance(premier, bool):   type_elem = "booleen"
+                elif isinstance(premier, int):  type_elem = "entier"
+                elif isinstance(premier, float): type_elem = "reel"
+                elif isinstance(premier, str):  type_elem = "chaine"
+                else:                           type_elem = "element"
+            else:
+                type_elem = inst.type or "element"
+            self.tout_type[inst.nom] = f"liste {type_elem}"
+            self.env_courant.definir(inst.nom, valeurs)
+        else:
+            # Liste variable avec type explicite : initialisée vide
+            self.tout_type[inst.nom] = f"liste {inst.type}"
+            self.env_courant.definir(inst.nom, [])

@@ -16,7 +16,7 @@ class Native:
     arguments: tuple[str, ...]
     retour: str
     fonction: Callable[..., Any]
-
+    mute: tuple[int, ...] = ()   # ✅ indices des arguments mutés (0 = 1er argument)
 
 def leve_erreur(m: str = "") -> None:
     raise ErreurNative(m)

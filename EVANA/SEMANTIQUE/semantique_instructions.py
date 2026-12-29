@@ -204,12 +204,37 @@ class semantique_instructions:
 
     def visiter_appel_instruction(self, instruction: AppelInstruction) -> None:
         if (instruction.nom in BIBLIOTHEQUE_LISTES or instruction.nom in BIBLIOTHEQUE) and not self.tables.est_declare(instruction.nom):
+
+            liste = None
+            if instruction.nom in BIBLIOTHEQUE_LISTES and instruction.arguments and isinstance(instruction.arguments[0], Identifiant):
+                liste = self.tables.rechercher(instruction.arguments[0].nom, instruction.ligne)
+                deja_utilise = liste.est_utilise
+
             retour = self.verifier_appel_bibliotheque(instruction)
+            if liste is not None:
+                liste.est_utilise = deja_utilise
+
             if retour != "rien":
                 self.tables.erreur(
                     message=f"{instruction.nom} renvoie une valeur : utilisez-la (par exemple Ecrire({instruction.nom}(...))) // {instruction.nom} returns a value: use it (for example Ecrire({instruction.nom}(...))) 🚫",
                     ligne=instruction.ligne,
                 )
+
+            # ✅ Vérifie chaque argument déclaré muté par la native
+            native = BIBLIOTHEQUE_LISTES.get(instruction.nom) or BIBLIOTHEQUE.get(instruction.nom)
+            if native and native.mute:
+                for idx in native.mute:
+                    if idx >= len(instruction.arguments):
+                        continue
+                    arg = instruction.arguments[idx]
+                    if isinstance(arg, Identifiant):
+                        sym = self.tables.rechercher(arg.nom, instruction.ligne)
+                        if sym.est_constante:
+                            self.tables.erreur(
+                                f"Impossible de modifier '{sym.nom}' : c'est une constante // "
+                                f"Impossible to modify '{sym.nom}': it is a constant 🚫",
+                                instruction.ligne,
+                            )
             return
         # V1 : appel de moteur externe en instruction
         if instruction.nom in self.moteurs_noms:

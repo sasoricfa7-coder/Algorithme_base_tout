@@ -539,13 +539,17 @@ def tester_saisie():
 #   (mentalité « Go » : on bloque ce qui est inutile).
 # ═══════════════════════════════════════════════════════════════════
 
-def _n(corps, variables=""):
+def _n(corps, variables="", lire_listes=True):
     """Petit programme EVANA autour de quelques instructions."""
     s = "algorithme a\n"
     if variables:
         s += "variables\n" + "".join(f"\t{v}\n" for v in variables.split(";"))
-    s += "debut\n" + "".join(f"\t{c}\n" for c in corps.split(";")) + "fin\n"
-    return s
+    s += "debut\n" + "".join(f"\t{c}\n" for c in corps.split(";"))
+    # Règle « comme en Go » : chaque liste déclarée doit être lue. Lecture muette en fin de programme.
+    if lire_listes and not re.search(r"\blongueur\s*:", variables):
+        for nom in re.findall(r"(?:^|;)liste (\w+):", variables):
+            s += f"\tsi longueur({nom}) < 0 alors\n\t\tEcrire(0)\n\tfin si\n"
+    return s + "fin\n"
 
 def _lignes_sortie(sortie):
     """Lignes écrites par le programme (sans l'en-tête '=== fichier ===' ni les vides)."""
@@ -684,9 +688,9 @@ def tester_natifs():
 #   options = {"msg": fragment à trouver dans l'erreur, "bi": True (message FR // EN exigé), "cat": catégorie}
 # ═══════════════════════════════════════════════════════════════════
 
-def _nl(corps, variables=""):
+def _nl(corps, variables="", lire_listes=True):
     """Comme _n, mais le programme s'appelle 'essai_liste' (pour pouvoir nommer une liste 'a', 'b'…)."""
-    return _n(corps, variables).replace("algorithme a\n", "algorithme essai_liste\n", 1)
+    return _n(corps, variables, lire_listes).replace("algorithme a\n", "algorithme essai_liste\n", 1)
 
 _LN = "liste n: entier"
 _LNM = "liste n: entier;liste m: entier"
@@ -931,8 +935,8 @@ CAS_LISTES_N3 = [
     ("n3_decl_double_types_differents", _nl("Ecrire(1)", "liste n: entier;n: entier"), "ERREUR@" + _AN, _BI),
     ("n3_decl_nom_du_programme", "algorithme essai\nvariables\n\tliste essai: entier\ndebut\n\tajouter(essai, 1)\nfin\n", "ERREUR@" + _AN),
     ("n3_decl_nom_mot_cle", _nl("ajouter(si, 1)", "liste si: entier"), "ERREUR"),
-    ("n3_decl_inutilisee_bloquee_avant_execution", _nl("Ecrire(1)", _LN), "ERREUR@" + _AN, {"bi": True, "msg": "jamais"}),
-    ("n3_decl_inutilisee_parmi_utilisees", _nl("ajouter(n, 1);Ecrire(n)", _LNM), "ERREUR@" + _AN, {"bi": True, "msg": "'m'"}),
+    ("n3_decl_inutilisee_bloquee_avant_execution", _nl("Ecrire(1)", _LN, lire_listes=False), "ERREUR@" + _AN, {"bi": True, "msg": "jamais"}),
+    ("n3_decl_inutilisee_parmi_utilisees", _nl("ajouter(n, 1);Ecrire(n)", _LNM, lire_listes=False), "ERREUR@" + _AN, {"bi": True, "msg": "'m'"}),
     ("n3_liste_a_la_declaration_de_constante", "algorithme a\nconstante n = [1, 2]\ndebut\n\tEcrire(1)\nfin\n", "ERREUR"),
     # ── liste dans une fonction : à décider ──
 ]
@@ -1024,7 +1028,7 @@ CAS_LISTES_PARAMS = [
 
 CAS_LISTES_A_DECIDER = [
     ("ad_trier_booleens_refuse", _nl("ajouter(b, VRAI);trier(b);Ecrire(b[0])", "liste b: booleen"), "ERREUR@" + _AN, _BI),
-    ("ad_liste_seulement_alimentee_par_ajouter", _nl("ajouter(n, 1)", _LN), "ERREUR@" + _AN, {"bi": True, "msg": "jamais"}),
+    ("ad_liste_seulement_alimentee_par_ajouter", _nl("ajouter(n, 1)", _LN, lire_listes=False), "ERREUR@" + _AN, {"bi": True, "msg": "jamais"}),
     ("ad_liste_entiers_groupes_comme_les_scalaires", _nl("ajouter(n, 1000);Ecrire(n, n[0])", _LN), ["[1_000] 1_000"]),
     ("ad_et_court_circuit", _nl('Si FAUX et n[5] = 1 alors;Ecrire("x");sinon;Ecrire("court");fin Si', _LN), ["court"]),
     ("ad_ou_court_circuit", _nl('Si VRAI ou n[5] = 1 alors;Ecrire("court");fin Si', _LN), ["court"]),

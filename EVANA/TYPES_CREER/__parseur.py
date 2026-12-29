@@ -124,15 +124,17 @@ class DeclarationTableau:
 @dataclass
 class DeclarationListe:
     nom: str
-    type: str                 # le type des éléments : "chaine", "entier"…
+    type: str | None = None                 # le type des éléments : "chaine", "entier"…
     ligne: int = -1
     nom_original: str = ""
+    valeurs_initiales: list[Expression] | None = None
 
 @dataclass
 class Affectation:
     cible: Identifiant | Indexation
     valeur: Expression
     ligne: int = -1
+    
 
 @dataclass
 class Ecrire:

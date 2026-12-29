@@ -83,14 +83,14 @@ def _joindre_listes(L1: list, L2: list) -> list:
 # ═══════════════════════════════════════════════════════════════════════════
 
 BIBLIOTHEQUE_LISTES: dict[str, Native] = {
-    # ── INSTRUCTIONS (retour "rien") ──────────────────────────────────────
-    "ajouter":        Native(("liste", "element"), "rien", list.append),
-    "inserer":        Native(("liste", "entier", "element"), "rien", _inserer),
-    "supprimer":      Native(("liste", "entier"), "rien", _supprimer),
-    "vider":          Native(("liste",), "rien", list.clear),
-    "trier":          Native(("liste",), "rien", list.sort),
+    # ── INSTRUCTIONS (retour "rien") ── MUTENT l'argument 0 (mute=(0,))
+    "ajouter":        Native(("liste", "element"),            "rien", list.append, mute=(0,)),
+    "inserer":        Native(("liste", "entier", "element"),  "rien", _inserer,   mute=(0,)),
+    "supprimer":      Native(("liste", "entier"),             "rien", _supprimer, mute=(0,)),
+    "vider":          Native(("liste",),                      "rien", list.clear, mute=(0,)),
+    "trier":          Native(("liste",),                      "rien", list.sort,  mute=(0,)),
 
-    # ── EXPRESSIONS ───────────────────────────────────────────────────────
+    # ── EXPRESSIONS ── ne mutent PAS (mute=() par défaut)
     "longueur":       Native(("liste",), "entier", len),
     "contient":       Native(("liste", "element"), "booleen", lambda L, x: x in L),
     "position":       Native(("liste", "element"), "entier", _position),
