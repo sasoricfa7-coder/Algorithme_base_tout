@@ -186,6 +186,9 @@ class Interpreteur_Expressions:
                     morceaux.append(str(val))
             return "".join(morceaux)
 
+        if isinstance(un_cas, ListeLitterale):
+            return [self.evaluer_expression(el) for el in un_cas.elements]
+
         if isinstance(un_cas, Indexation):
             tableau = self.env_courant.obtenir(un_cas.nom, un_cas.ligne)
 

@@ -158,22 +158,18 @@ class Parse_Instructions:
         return les_arguments
 
     def parse_arguments(self) -> list[Expression]:
-        token_debut = self.token_courant()
-        if self.token_courant()["type"] == "PAREN_OUVRANT":
-            self.consommer("PAREN_OUVRANT")
-        elif self.token_courant()["type"] == "CROCHET_OUVRANT":
-            self.consommer("CROCHET_OUVRANT")
+        est_crochet = self.token_courant()["type"] == "CROCHET_OUVRANT"
+        fermant = "CROCHET_FERMANT" if est_crochet else "PAREN_FERMANT"
+        self.consommer("CROCHET_OUVRANT" if est_crochet else "PAREN_OUVRANT")
+    
         les_arguments: list[Expression] = []
-        if self.token_courant()["type"] != "PAREN_FERMANT" or self.token_courant()["type"] != "CROCHET_OUVRANT":
+        if self.token_courant()["type"] != fermant:
             les_arguments.append(self.parse_expression())
             while self.token_courant()["type"] == "separateur":
                 self.consommer("separateur")
                 les_arguments.append(self.parse_expression())
-
-        if self.token_courant()["type"] == "PAREN_FERMANT":
-            self.consommer("PAREN_FERMANT")
-        elif self.token_courant()["type"] == "CROCHET_FERMANT":
-            self.consommer("CROCHET_FERMANT")
+    
+        self.consommer(fermant)
         return les_arguments
 
 

@@ -31,7 +31,7 @@ def _remplacer(s: str, ancien: str, nouveau: str) -> str:
             "remplacer : le texte à remplacer et le nouveau texte sont identiques, l'opération est inutile // "
             "remplacer: the text to replace and the new text are identical, the operation is useless"
         )
-    if ancien == ""or nouveau == "":
+    if ancien == "":
         leve_erreur(
             "remplacer : le texte à remplacer est vide, utilisez intercaler ou parsemer // "
             "remplacer: the text to replace is empty, use intercaler or parsemer"

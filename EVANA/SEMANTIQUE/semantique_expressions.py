@@ -315,6 +315,15 @@ Argument {position} : type '{attendu_affiche}' attendu, {recu} reçu // Argument
                 self.tables.erreur(f"L'opérateur unaire '{expr.operateur}' exige un nombre, pas '{type_op}' // Unary '{expr.operateur}' requires a number 🚫", expr.ligne)
             return type_op
 
+        elif isinstance(expr, ListeLitterale):
+            if not expr.elements:
+                self.tables.erreur("Liste vide : impossible d'inférer le type", expr.ligne)
+            type_elem = self.obtenir_type_expression(expr.elements[0])
+            for elem in expr.elements[1:]:
+                if self.obtenir_type_expression(elem) != type_elem:
+                    self.tables.erreur("Tous les éléments d'une liste doivent être du même type", expr.ligne)
+            return f"liste {type_elem}"
+
         elif isinstance(expr, Interpolation):
             for partie in expr.parties:
                 type_partie = self.obtenir_type_expression(partie, est_condition)

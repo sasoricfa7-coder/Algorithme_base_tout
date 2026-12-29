@@ -45,6 +45,12 @@ class semantique_structure:
 
             self.appel_instruction(fonction.corps)
 
+            if not fonction.corps:
+                self.tables.erreur(
+                    f"Le corps de la fonction {fonction.nom} est vide",
+                    fonction.ligne,
+                )
+
             if not self.verifier_chemins_retour(fonction.corps):
                 self.tables.erreur(f"La fonction '{fonction.nom}' ne garantit pas de 'retourne' dans tous ses chemins d'exécution.", fonction.ligne)
 
@@ -103,6 +109,12 @@ class semantique_structure:
             self.visiter_declarations(procedure.declarations)
 
             self.appel_instruction(procedure.corps)
+
+            if not procedure.corps:
+                self.tables.erreur(
+                    f"La procedure {procedure.nom} est vide",
+                    procedure.ligne,
+                )
             for param in procedure.parametres:
                 symbole = self.tables.rechercher(param.nom, param.ligne)
                 if not symbole.est_utilise:

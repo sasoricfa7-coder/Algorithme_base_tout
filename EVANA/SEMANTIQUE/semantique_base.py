@@ -98,6 +98,11 @@ class semantique_base:
         self.visiter_procedures()
         
         # Analyse du corps principal
+        if not self.ast.corps:
+            self.tables.erreur(
+                f"Le corps de l'Algorithme {self.ast.nom_original} est vide",
+                self.ast.ligne,
+            )
         self.visiter_corps()
 
         # ✅ V4.3 : règle Go — tout import doit être utilisé

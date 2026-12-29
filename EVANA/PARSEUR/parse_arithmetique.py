@@ -110,6 +110,17 @@ class Parse_Arithmetique:
             self.consommer("PAREN_FERMANT")
             return expr
 
+        elif type_token == "CROCHET_OUVRANT":
+            self.consommer("CROCHET_OUVRANT")
+            elements: list[Expression] = []
+            if self.token_courant()["type"] != "CROCHET_FERMANT":
+                elements.append(self.parse_expression())
+                while self.token_courant()["type"] == "separateur":
+                    self.consommer("separateur")
+                    elements.append(self.parse_expression())
+            self.consommer("CROCHET_FERMANT")
+            return ListeLitterale(elements, token["ligne"])
+
         elif type_token == "mots_cles" and valeur_token in self.fonctions_bases:
             nom: str = str(valeur_token)
             self.consommer("mots_cles")

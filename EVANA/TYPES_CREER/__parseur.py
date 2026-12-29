@@ -130,6 +130,11 @@ class DeclarationListe:
     valeurs_initiales: list[Expression] | None = None
 
 @dataclass
+class ListeLitterale:
+    elements: list[Expression]
+    ligne: int = -1
+
+@dataclass
 class Affectation:
     cible: Identifiant | Indexation
     valeur: Expression
@@ -262,7 +267,7 @@ class Indexation:
 
 
 Expression = Union[Nombre, ChaineCaractere, Caractere, Booleen, Identifiant,
-                   OperationBinaire, OperationUnaire, AppelFonction, Indexation, Interpolation]
+                   OperationBinaire, OperationUnaire, AppelFonction, Indexation, Interpolation, ListeLitterale]
 
 Instruction = Union[Affectation, Ecrire, Lire, Si, Cas, Pour, TantQue,
                     Repeter, Retourne, AppelInstruction]
